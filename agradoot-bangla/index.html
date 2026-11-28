@@ -1,0 +1,1538 @@
+<!DOCTYPE html>
+<html lang="bn" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>অগ্রদূত বাংলা ২০২৬–২৭ মাস্টার</title>
+  <meta name="theme-color" content="#10b981" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['"Hind Siliguri"', 'system-ui', 'sans-serif'] },
+          colors: {
+            slatebg: '#0b1120',
+            cardbg: '#111827',
+            accent: '#10b981'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: 'Hind Siliguri', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .svg-box svg { width: 100%; height: auto; border-radius: 0.75rem; display: block; }
+    @keyframes pulseBorder { 0%,100% { box-shadow: 0 0 0 0 rgba(239,68,68,.55); } 50% { box-shadow: 0 0 0 6px rgba(239,68,68,0); } }
+    .low-time { animation: pulseBorder 1.1s infinite; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-[#0b1120] dark:text-slate-100 min-h-screen pb-24 transition-colors">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 backdrop-blur-md bg-white/85 dark:bg-[#0b1120]/90 border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-4xl mx-auto px-3 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold text-sm shrink-0">অ</span>
+        <div class="truncate">
+          <h1 class="text-sm sm:text-base font-bold leading-tight truncate">অগ্রদূত বাংলা মাস্টার</h1>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">৪০ অধ্যায় • সাহিত্য, ব্যাকরণ ও বিসিএস</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="installBtn" class="hidden px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-semibold">ইনস্টল</button>
+        <button id="syncPill" onclick="openSyncModal()" class="px-2.5 py-1 rounded-full text-xs font-semibold border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/80 flex items-center gap-1">
+          <span id="syncDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span id="syncLabel">নম্বর যোগ করুন</span>
+        </button>
+        <button onclick="toggleTheme()" id="themeBtn" class="p-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs" title="থিম পরিবর্তন">🌙</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main id="appMain" class="max-w-4xl mx-auto px-3 pt-4">
+    <div id="loadingBanner" class="text-center py-16 text-slate-400">পাঠ্যক্রম লোড হচ্ছে...</div>
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-[#0f172a]/95 backdrop-blur border-t border-slate-200 dark:border-slate-800">
+    <div class="max-w-4xl mx-auto grid grid-cols-5 text-[11px] font-semibold">
+      <button onclick="switchTab('learn')" data-tab="learn" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-emerald-500"><span>📚</span><span>শিখুন</span></button>
+      <button onclick="switchTab('mock')" data-tab="mock" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-slate-500 dark:text-slate-400"><span>📝</span><span>মক টেস্ট</span></button>
+      <button onclick="switchTab('drill')" data-tab="drill" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-slate-500 dark:text-slate-400"><span>🃏</span><span>র‍্যাপিড ড্রিল</span></button>
+      <button onclick="switchTab('review')" data-tab="review" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-slate-500 dark:text-slate-400"><span>🔁</span><span>রিভিউ</span></button>
+      <button onclick="switchTab('chat')" data-tab="chat" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-slate-500 dark:text-slate-400"><span>🤖</span><span>AI টিউটর</span></button>
+    </div>
+  </nav>
+
+  <!-- Full-Screen Lesson / Mock Player Overlay -->
+  <div id="playerOverlay" class="hidden fixed inset-0 z-40 bg-slate-50 dark:bg-[#0b1120] overflow-y-auto">
+    <div class="sticky top-0 z-10 bg-white/90 dark:bg-[#0b1120]/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-3 py-2.5">
+      <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
+        <button onclick="closePlayer()" class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 text-xs font-bold">✕ বন্ধ</button>
+        <div class="flex-1 mx-2">
+          <div id="playerTitle" class="text-xs font-bold truncate text-center"></div>
+          <div class="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden mt-1">
+            <div id="playerBar" class="h-full bg-emerald-500 transition-all duration-300" style="width:0%"></div>
+          </div>
+        </div>
+        <div id="playerMeta" class="text-xs font-bold text-emerald-500 shrink-0">❤️ ∞</div>
+      </div>
+    </div>
+    <div id="playerBody" class="max-w-3xl mx-auto px-3 py-4 pb-28"></div>
+  </div>
+
+  <!-- Card-Only Floating AI Help FAB & Drawer (strictly hidden on MCQs & Mocks) -->
+  <button id="cardAiFab" onclick="openCardAiDrawer()" class="hidden fixed bottom-20 right-4 z-50 px-3.5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-900/40 text-xs font-bold flex items-center gap-1.5">
+    <span>✨</span><span>AI সাহায্য</span>
+  </button>
+  <div id="cardAiDrawer" class="hidden fixed inset-0 z-50 bg-black/60 flex items-end sm:items-center justify-center p-2">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-lg max-h-[82vh] flex flex-col overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-sm">✨ কার্ডভিত্তিক AI শিক্ষক</h3>
+          <p id="cardAiSubtitle" class="text-[11px] text-slate-400 truncate max-w-[260px]"></p>
+        </div>
+        <button onclick="closeCardAiDrawer()" class="px-2 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 text-xs font-bold">✕</button>
+      </div>
+      <div id="cardAiMessages" class="p-3 overflow-y-auto space-y-2.5 flex-1 text-sm"></div>
+      <div class="p-3 border-t border-slate-200 dark:border-slate-800 flex gap-2">
+        <input id="cardAiInput" type="text" placeholder="এই কার্ড সম্পর্কে যেকোনো প্রশ্ন লিখুন..." class="flex-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:border-emerald-500" />
+        <button onclick="sendCardAiQuestion()" id="cardAiSendBtn" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs">পাঠান</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phone Sync Modal -->
+  <div id="syncModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold">☁️ ফোন নম্বর দিয়ে প্রোগ্রেস সিঙ্ক</h2>
+        <button onclick="closeSyncModal()" class="text-slate-400 hover:text-white text-sm font-bold">✕</button>
+      </div>
+      <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">আপনার মোবাইল নম্বর দিলে সব ডিভাইসে আপনার অগ্রগতি, ভুলের ঝুড়ি, বুকমার্ক ও AI নোটস স্বয়ংক্রিয়ভাবে সংরক্ষিত থাকবে।</p>
+      <input id="phoneInput" type="tel" placeholder="যেমন: 017XXXXXXXX বা ০১৭XXXXXXXX" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:border-emerald-500" />
+      <div id="syncModalMsg" class="text-xs text-emerald-500 min-h-[16px]"></div>
+      <div class="flex gap-2">
+        <button onclick="savePhoneSync()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm">সংযুক্ত ও সিঙ্ক করুন</button>
+        <button onclick="skipPhoneSync()" class="px-4 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold">এখন নয়</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-900 dark:bg-emerald-600 text-white text-xs font-bold shadow-lg"></div>
+
+<script>
+const WORKER_URL = 'https://agradoot-bangla-sync.treytrewq61.workers.dev';
+const STORAGE_KEY = 'agradoot_bangla_2026_state_v1';
+const BN_DIGITS = ['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
+const OPT_LABELS = ['ক','খ','গ','ঘ'];
+
+const toBn = (n) => String(n).replace(/\d/g, d => BN_DIGITS[+d]);
+const esc = (s) => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+let CURRICULUM = null;
+const PART_CACHE = {};
+let activeTab = 'learn';
+let selectedModule = 'all';
+let selectedTier = 'all';
+let searchQuery = '';
+let drillPartId = 'p20';
+let drillSearch = '';
+let drillReverse = false;
+let deferredPrompt = null;
+let syncTimer = null;
+
+// Player / Mock runtime state
+let session = null; // { mode: 'learn'|'quiz'|'final_mock'|'bcs_mock'|'boss'|'drill_quiz'|'mistake_quiz'|'ai_lesson', ... }
+let readGateTimer = null;
+let cooldownTimer = null;
+let mockTimerInterval = null;
+
+function defaultState() {
+  return {
+    profile: null,
+    phoneDisplay: '',
+    skippedSyncPrompt: false,
+    theme: 'dark',
+    strictMode: true,
+    unlockAll: false,
+    xp: 0,
+    learned: {},         // lessonId -> true
+    mastered: {},        // lessonId -> { score, total, date }
+    lessonProgress: {},  // "p01:learn" -> { idx, readCardIds, answered, wrongCount }
+    lessonMocks: {},     // lessonId -> bestScore
+    bcsMocks: {},        // paperId -> { score, total, date }
+    mistakes: {},        // mcqId -> { partId, q, opts, ans, exp, source, wrongAt }
+    bookmarks: {},       // mcqId -> { partId, q, opts, ans, exp, source }
+    cardChats: {},       // cardId -> [{ q, a, tip, at }]
+    customLessons: [],   // AI generated mini-lessons
+    chatHistory: [],     // AI tutor messages
+    updatedAt: 0
+  };
+}
+
+let state = loadState();
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return defaultState();
+    return Object.assign(defaultState(), JSON.parse(raw));
+  } catch { return defaultState(); }
+}
+
+function saveState(pushCloud = true) {
+  state.updatedAt = Date.now();
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+  if (pushCloud && state.profile) scheduleCloudPush();
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.add('hidden'), 2600);
+}
+
+function normalizePhone(raw) {
+  const ascii = String(raw || '').replace(/[০-৯]/g, ch => String(BN_DIGITS.indexOf(ch))).replace(/\D/g, '');
+  if (ascii.length < 10) return null;
+  const trimmed = ascii.startsWith('880') ? ascii.slice(2) : ascii;
+  return 'phone_' + trimmed;
+}
+
+function updateSyncPill(status, text) {
+  const dot = document.getElementById('syncDot');
+  const lbl = document.getElementById('syncLabel');
+  if (!dot || !lbl) return;
+  const colors = { synced: 'bg-emerald-500', syncing: 'bg-amber-400', offline: 'bg-rose-500', idle: 'bg-slate-400' };
+  dot.className = 'w-2 h-2 rounded-full ' + (colors[status] || 'bg-slate-400');
+  lbl.textContent = text;
+}
+
+function scheduleCloudPush() {
+  if (!state.profile) return;
+  updateSyncPill('syncing', 'সিঙ্ক হচ্ছে...');
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(pushCloudNow, 1000);
+}
+
+async function pushCloudNow() {
+  if (!state.profile) return;
+  if (!navigator.onLine) { updateSyncPill('offline', 'অফলাইন'); return; }
+  try {
+    const res = await fetch(`${WORKER_URL}/sync/${encodeURIComponent(state.profile)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(state)
+    });
+    if (res.ok) updateSyncPill('synced', 'সিঙ্কড');
+    else updateSyncPill('offline', 'সিঙ্ক ত্রুটি');
+  } catch { updateSyncPill('offline', 'অফলাইন'); }
+}
+
+async function pullCloudNow(silent = true) {
+  if (!state.profile) return;
+  if (!navigator.onLine) { updateSyncPill('offline', 'অফলাইন'); return; }
+  updateSyncPill('syncing', 'সিঙ্ক হচ্ছে...');
+  try {
+    const res = await fetch(`${WORKER_URL}/sync/${encodeURIComponent(state.profile)}`);
+    const json = await res.json();
+    if (json.ok && json.data && (json.data.updatedAt || 0) > (state.updatedAt || 0)) {
+      state = Object.assign(defaultState(), json.data);
+      saveState(false);
+      if (!silent) showToast('ক্লাউড থেকে সর্বশেষ প্রোগ্রেস লোড হয়েছে');
+      renderCurrentTab();
+    } else if (json.ok && !json.data) {
+      await pushCloudNow();
+    }
+    updateSyncPill('synced', 'সিঙ্কড');
+  } catch { updateSyncPill('offline', 'অফলাইন'); }
+}
+
+function openSyncModal() {
+  document.getElementById('phoneInput').value = state.phoneDisplay || '';
+  document.getElementById('syncModalMsg').textContent = state.profile ? `সংযুক্ত প্রোফাইল: ${state.phoneDisplay || state.profile}` : '';
+  document.getElementById('syncModal').classList.remove('hidden');
+}
+function closeSyncModal() { document.getElementById('syncModal').classList.add('hidden'); }
+function skipPhoneSync() { state.skippedSyncPrompt = true; saveState(false); closeSyncModal(); }
+
+async function savePhoneSync() {
+  const raw = document.getElementById('phoneInput').value.trim();
+  const norm = normalizePhone(raw);
+  if (!norm) { document.getElementById('syncModalMsg').textContent = 'সঠিক ১০–১১ অঙ্কের মোবাইল নম্বর দিন।'; return; }
+  state.profile = norm;
+  state.phoneDisplay = raw;
+  state.skippedSyncPrompt = true;
+  saveState(false);
+  document.getElementById('syncModalMsg').textContent = 'সিঙ্ক করা হচ্ছে...';
+  await pullCloudNow(false);
+  await pushCloudNow();
+  closeSyncModal();
+  showToast('ফোন নম্বর সিঙ্ক চালু হয়েছে!');
+}
+
+function applyTheme() {
+  document.documentElement.classList.toggle('dark', state.theme !== 'light');
+  document.getElementById('themeBtn').textContent = state.theme === 'light' ? '🌙' : '☀️';
+}
+function toggleTheme() { state.theme = state.theme === 'light' ? 'dark' : 'light'; applyTheme(); saveState(); }
+
+async function loadPart(partId) {
+  if (PART_CACHE[partId]) return PART_CACHE[partId];
+  const meta = CURRICULUM.lessons.find(l => l.id === partId);
+  if (!meta) throw new Error('অধ্যায় পাওয়া যায়নি');
+  const res = await fetch('./' + meta.file);
+  if (!res.ok) throw new Error('ডেটা লোড ব্যর্থ');
+  const data = await res.json();
+  PART_CACHE[partId] = data;
+  return data;
+}
+
+function isLessonUnlocked(partNum) {
+  if (state.unlockAll || !state.strictMode || partNum === 1) return true;
+  const prevId = 'p' + String(partNum - 1).padStart(2, '0');
+  return Boolean(state.mastered[prevId]);
+}
+
+function getRank(masteredCount) {
+  if (masteredCount >= 35) return '🏆 অগ্রদূত গ্র্যান্ডমাস্টার';
+  if (masteredCount >= 25) return '👑 বাংলা বিদ্বান';
+  if (masteredCount >= 15) return '🔥 ভর্তিযোদ্ধা';
+  if (masteredCount >= 6) return '⭐ ব্যাকরণ সাধক';
+  return '🌱 অভিযাত্রী';
+}
+
+function switchTab(tab) {
+  activeTab = tab;
+  document.querySelectorAll('.nav-btn').forEach(b => {
+    const active = b.dataset.tab === tab;
+    b.className = 'nav-btn py-2.5 flex flex-col items-center gap-0.5 ' + (active ? 'text-emerald-500' : 'text-slate-500 dark:text-slate-400');
+  });
+  renderCurrentTab();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderCurrentTab() {
+  if (!CURRICULUM) return;
+  if (activeTab === 'learn') renderLearnTab();
+  else if (activeTab === 'mock') renderMockTab();
+  else if (activeTab === 'drill') renderDrillTab();
+  else if (activeTab === 'review') renderReviewTab();
+  else if (activeTab === 'chat') renderChatTab();
+}
+
+// ==================== TAB 1: LEARN PATH ====================
+function renderLearnTab() {
+  const masteredCount = Object.keys(state.mastered).length;
+  const pct = Math.round((masteredCount / 40) * 100);
+  const st = CURRICULUM.stats;
+
+  const filteredLessons = CURRICULUM.lessons.filter(l => {
+    if (selectedModule !== 'all' && l.moduleId !== selectedModule) return false;
+    if (selectedTier !== 'all' && String(l.tier) !== selectedTier) return false;
+    if (searchQuery && !(l.title + ' ' + l.subtitle).toLowerCase().includes(searchQuery.toLowerCase())) return false;
+    return true;
+  });
+
+  const grouped = {};
+  filteredLessons.forEach(l => { (grouped[l.moduleId] = grouped[l.moduleId] || []).push(l); });
+
+  let html = `
+    <section class="rounded-2xl p-4 bg-gradient-to-br from-emerald-600/20 via-slate-900 to-cyan-900/20 dark:from-emerald-950/70 dark:via-slate-900 dark:to-slate-900 border border-emerald-500/30 mb-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">${getRank(masteredCount)}</span>
+          <h2 class="text-lg font-bold mt-1">অগ্রদূত বাংলা ২০২৬–২৭ • পূর্ণাঙ্গ কোর্স</h2>
+          <p class="text-xs text-slate-400">${toBn(st.cards)}টি মাইক্রো-কার্ড • ${toBn(st.mcqs)}টি এমসিকিউ • ${toBn(st.drillPairs)}টি র‍্যাপিড ড্রিল • ${toBn(st.mockPapers)}টি বিসিএস মক</p>
+        </div>
+        <div class="text-right">
+          <div class="text-2xl font-bold text-emerald-400">${toBn(pct)}%</div>
+          <div class="text-[11px] text-slate-400">${toBn(masteredCount)}/${toBn(40)} অধ্যায় সম্পন্ন • ${toBn(state.xp)} XP</div>
+        </div>
+      </div>
+      <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden mt-3">
+        <div class="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 transition-all" style="width:${pct}%"></div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 mt-3 text-xs">
+        <label class="flex items-center gap-1.5 cursor-pointer bg-slate-800/70 px-2.5 py-1 rounded-lg border border-slate-700">
+          <input type="checkbox" ${state.strictMode ? 'checked' : ''} onchange="state.strictMode=this.checked;saveState();renderLearnTab();" class="accent-emerald-500" />
+          <span>স্ট্রিক্ট লার্নিং মোড (❤️ ∞)</span>
+        </label>
+        <label class="flex items-center gap-1.5 cursor-pointer bg-slate-800/70 px-2.5 py-1 rounded-lg border border-slate-700">
+          <input type="checkbox" ${state.unlockAll ? 'checked' : ''} onchange="state.unlockAll=this.checked;saveState();renderLearnTab();" class="accent-amber-500" />
+          <span>সব অধ্যায় আনলক</span>
+        </label>
+      </div>
+    </section>
+
+    <div class="space-y-2.5 mb-4">
+      <input type="search" value="${esc(searchQuery)}" oninput="searchQuery=this.value;renderLearnTab();" placeholder="🔍 অধ্যায় বা টপিক খুঁজুন (যেমন: সন্ধি, সমাস, রবীন্দ্রনাথ, বাগ্‌ধারা)..." class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm focus:outline-none focus:border-emerald-500" />
+      <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+        <button onclick="selectedModule='all';renderLearnTab();" class="px-3 py-1.5 rounded-full text-xs font-bold shrink-0 ${selectedModule==='all'?'bg-emerald-600 text-white':'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">সব মডিউল</button>
+        ${CURRICULUM.modules.map(m => `<button onclick="selectedModule='${m.id}';renderLearnTab();" class="px-3 py-1.5 rounded-full text-xs font-bold shrink-0 ${selectedModule===m.id?'bg-emerald-600 text-white':'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">${esc(m.title.split('—')[0].split('(')[0].trim())}</button>`).join('')}
+      </div>
+      <div class="flex gap-1.5 text-xs">
+        <button onclick="selectedTier='all';renderLearnTab();" class="px-2.5 py-1 rounded-lg font-bold ${selectedTier==='all'?'bg-cyan-600 text-white':'bg-slate-200 dark:bg-slate-800'}">সব টায়ার</button>
+        <button onclick="selectedTier='1';renderLearnTab();" class="px-2.5 py-1 rounded-lg font-bold ${selectedTier==='1'?'bg-amber-600 text-white':'bg-slate-200 dark:bg-slate-800'}">🔥 ঢাবি/জাবি ও বিসিএস অতি গুরুত্বপূর্ণ (টায়ার ১)</button>
+        <button onclick="selectedTier='2';renderLearnTab();" class="px-2.5 py-1 rounded-lg font-bold ${selectedTier==='2'?'bg-indigo-600 text-white':'bg-slate-200 dark:bg-slate-800'}">টায়ার ২</button>
+      </div>
+    </div>
+  `;
+
+  if (state.customLessons.length) {
+    html += `<div class="mb-5 p-3.5 rounded-2xl bg-violet-950/30 border border-violet-500/30">
+      <div class="text-xs font-bold text-violet-300 mb-2">✨ আমার AI কনফিউশন লেসন (${toBn(state.customLessons.length)})</div>
+      <div class="grid sm:grid-cols-2 gap-2">
+        ${state.customLessons.map((cl, idx) => `
+          <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-xs font-bold truncate">${esc(cl.title)}</div>
+              <div class="text-[11px] text-slate-400">${toBn(cl.cards?.length||0)} কার্ড • ${toBn(cl.mcqs?.length||0)} এমসিকিউ</div>
+            </div>
+            <button onclick="startCustomLesson(${idx})" class="px-2.5 py-1 rounded-lg bg-violet-600 text-white text-xs font-bold shrink-0">শুরু</button>
+          </div>
+        `).join('')}
+      </div>
+    </div>`;
+  }
+
+  CURRICULUM.modules.forEach(mod => {
+    const list = grouped[mod.id];
+    if (!list || !list.length) return;
+    html += `
+      <div class="mb-6">
+        <div class="flex items-center justify-between gap-2 mb-2.5">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold" style="color:${mod.color}">${esc(mod.title)}</h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">${esc(mod.desc)}</p>
+          </div>
+          <button onclick="startModuleBoss('${mod.id}')" class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-400 text-[11px] font-bold shrink-0">👑 বস কুইজ</button>
+        </div>
+        <div class="grid sm:grid-cols-2 gap-3">
+          ${list.map(l => {
+            const unlocked = isLessonUnlocked(l.partNum);
+            const isMastered = Boolean(state.mastered[l.id]);
+            const isLearned = Boolean(state.learned[l.id]);
+            const prog = state.lessonProgress[l.id + ':learn'];
+            const noteCount = Object.keys(state.cardChats).filter(cid => cid.startsWith(l.id + '_') && (state.cardChats[cid]||[]).length).reduce((a,k)=>a+state.cardChats[k].length, 0);
+            return `
+              <div class="rounded-2xl p-3.5 bg-white dark:bg-slate-900/90 border ${isMastered ? 'border-emerald-500/60' : unlocked ? 'border-slate-200 dark:border-slate-800' : 'border-slate-200/60 dark:border-slate-800/50 opacity-65'} flex flex-col justify-between gap-2.5">
+                <div>
+                  <div class="flex items-center justify-between gap-1.5 text-[11px] mb-1">
+                    <span class="font-bold text-emerald-500">পর্ব ${toBn(l.partNum)} • পৃ. ${esc(l.bookPages)}</span>
+                    <div class="flex items-center gap-1">
+                      ${l.tier===1 ? '<span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 font-bold">অতি গুরুত্বপূর্ণ</span>' : ''}
+                      ${isMastered ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold">✓ মাস্টার্ড</span>' : isLearned ? '<span class="px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-400 font-bold">পঠিত</span>' : (!unlocked ? '<span class="text-slate-400">🔒 লকড</span>' : '')}
+                    </div>
+                  </div>
+                  <h4 class="font-bold text-sm leading-snug">${esc(l.title)}</h4>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${esc(l.subtitle)}</p>
+                  <div class="flex flex-wrap gap-1.5 mt-2 text-[11px] text-slate-400">
+                    <span>🎴 ${toBn(l.cardCount)} কার্ড</span>
+                    <span>• ❓ ${toBn(l.mcqCount)} এমসিকিউ</span>
+                    ${l.drillCount ? `<span>• 🃏 ${toBn(l.drillCount)} ড্রিল</span>` : ''}
+                    ${noteCount ? `<span class="text-violet-400 font-bold">• ✨ AI নোটস (${toBn(noteCount)})</span>` : ''}
+                  </div>
+                  ${prog && prog.total ? `
+                    <div class="mt-2 flex items-center justify-between text-[11px] bg-slate-100 dark:bg-slate-800/80 px-2 py-1 rounded-lg">
+                      <span class="text-emerald-400 font-semibold">📌 রিজিউম: ${toBn(prog.idx+1)}/${toBn(prog.total)}</span>
+                      <button onclick="resetLessonProgress('${l.id}')" class="text-rose-400 hover:underline font-bold">রিসেট</button>
+                    </div>` : ''}
+                </div>
+                <div class="flex flex-wrap gap-1.5 pt-1">
+                  <button ${unlocked?'':'disabled'} onclick="startLesson('${l.id}','learn')" class="flex-1 py-1.5 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 text-white text-xs font-bold">${prog ? 'রিজিউম করুন' : 'শিখুন + এমসিকিউ'}</button>
+                  <button ${unlocked?'':'disabled'} onclick="startFinalMock('${l.id}')" class="py-1.5 px-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-400 text-xs font-bold">🏆 ফাইনাল মক</button>
+                  <button ${unlocked?'':'disabled'} onclick="startLesson('${l.id}','quiz')" class="py-1.5 px-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold">⚡ কুইজ</button>
+                  ${l.drillCount ? `<button onclick="openDrillFor('${l.id}')" class="py-1.5 px-2.5 rounded-xl bg-cyan-500/20 border border-cyan-500/40 text-cyan-400 text-xs font-bold">🃏 ড্রিল</button>` : ''}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  });
+
+  document.getElementById('appMain').innerHTML = html;
+}
+
+function resetLessonProgress(lessonId) {
+  delete state.lessonProgress[lessonId + ':learn'];
+  delete state.lessonProgress[lessonId + ':quiz'];
+  saveState();
+  renderLearnTab();
+  showToast('অধ্যায়ের অগ্রগতি রিসেট করা হয়েছে');
+}
+
+// ==================== INTERLEAVED LESSON PLAYER ====================
+async function startLesson(lessonId, mode) {
+  showToast('অধ্যায় লোড হচ্ছে...');
+  try {
+    const part = await loadPart(lessonId);
+    let queue = [];
+    if (mode === 'learn') {
+      part.cards.forEach(c => {
+        queue.push({ kind: 'card', card: c });
+        const related = part.mcqs.filter(q => q.cardId === c.id);
+        related.forEach(q => queue.push({ kind: 'mcq', mcq: q, card: c }));
+      });
+    } else {
+      part.mcqs.forEach(q => {
+        const c = part.cards.find(x => x.id === q.cardId) || part.cards[0];
+        queue.push({ kind: 'mcq', mcq: q, card: c });
+      });
+    }
+    const progKey = `${lessonId}:${mode}`;
+    const saved = state.lessonProgress[progKey];
+    session = {
+      mode,
+      lessonId,
+      progKey,
+      part,
+      queue,
+      idx: saved && saved.idx < queue.length ? saved.idx : 0,
+      readCardIds: new Set(saved?.readCardIds || []),
+      correct: saved?.correct || 0,
+      attempted: saved?.attempted || 0,
+      missStreakByGroup: {},
+      answeredCurrent: false,
+      remediationCardId: null
+    };
+    openPlayerOverlay(part.title);
+    renderPlayerStep();
+  } catch (e) { showToast('লোড ত্রুটি: ' + e.message); }
+}
+
+function startCustomLesson(index) {
+  const cl = state.customLessons[index];
+  if (!cl) return;
+  const queue = [];
+  (cl.cards || []).forEach(c => {
+    queue.push({ kind: 'card', card: c });
+    (cl.mcqs || []).filter(q => q.cardId === c.id).forEach(q => queue.push({ kind: 'mcq', mcq: q, card: c }));
+  });
+  session = {
+    mode: 'ai_lesson',
+    lessonId: 'ai_' + index,
+    progKey: null,
+    part: cl,
+    queue,
+    idx: 0,
+    readCardIds: new Set(),
+    correct: 0,
+    attempted: 0,
+    missStreakByGroup: {},
+    answeredCurrent: false
+  };
+  openPlayerOverlay('✨ ' + cl.title);
+  renderPlayerStep();
+}
+
+function openPlayerOverlay(title) {
+  document.getElementById('playerTitle').textContent = title;
+  document.getElementById('playerOverlay').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+}
+
+function persistLessonProgress() {
+  if (!session || !session.progKey) return;
+  state.lessonProgress[session.progKey] = {
+    idx: session.idx,
+    total: session.queue.length,
+    readCardIds: Array.from(session.readCardIds),
+    correct: session.correct,
+    attempted: session.attempted
+  };
+  saveState();
+}
+
+function closePlayer() {
+  clearInterval(readGateTimer);
+  clearInterval(cooldownTimer);
+  clearInterval(mockTimerInterval);
+  persistLessonProgress();
+  session = null;
+  document.getElementById('cardAiFab').classList.add('hidden');
+  document.getElementById('playerOverlay').classList.add('hidden');
+  document.body.style.overflow = '';
+  renderCurrentTab();
+}
+
+window.addEventListener('pagehide', persistLessonProgress);
+document.addEventListener('visibilitychange', () => { if (document.hidden) persistLessonProgress(); });
+
+function renderPlayerStep() {
+  clearInterval(readGateTimer);
+  clearInterval(cooldownTimer);
+  if (!session) return;
+
+  const fab = document.getElementById('cardAiFab');
+  if (session.idx >= session.queue.length) {
+    fab.classList.add('hidden');
+    renderLessonComplete();
+    return;
+  }
+
+  const step = session.queue[session.idx];
+  const pct = Math.round(((session.idx + 1) / session.queue.length) * 100);
+  document.getElementById('playerBar').style.width = pct + '%';
+  document.getElementById('playerMeta').textContent = `❤️ ∞ • ${toBn(session.idx+1)}/${toBn(session.queue.length)}`;
+  persistLessonProgress();
+
+  if (step.kind === 'card') {
+    fab.classList.remove('hidden');
+    renderTheoryCard(step.card, Boolean(step.isRemediation));
+  } else if (step.kind === 'myth') {
+    fab.classList.add('hidden');
+    renderMythCheck(step.card);
+  } else {
+    fab.classList.add('hidden');
+    renderMcqCard(step.mcq, step.card);
+  }
+}
+
+function renderTheoryCard(c, isRemediation) {
+  const alreadyRead = !isRemediation && session.readCardIds.has(c.id);
+  const needGate = state.strictMode && !alreadyRead;
+  const savedNotes = state.cardChats[c.id] || [];
+  const kindColors = {
+    rule: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300',
+    example: 'border-cyan-500/40 bg-cyan-500/10 text-cyan-300',
+    exception: 'border-rose-500/40 bg-rose-500/10 text-rose-300',
+    works: 'border-violet-500/40 bg-violet-500/10 text-violet-300',
+    quote: 'border-amber-500/40 bg-amber-500/10 text-amber-300',
+    fact: 'border-slate-600 bg-slate-800/60 text-slate-200'
+  };
+
+  let html = `
+    <div class="rounded-2xl p-4 sm:p-5 bg-white dark:bg-slate-900 border ${isRemediation ? 'border-amber-500 ring-2 ring-amber-500/30' : 'border-slate-200 dark:border-slate-800'} space-y-4">
+      ${isRemediation ? `<div class="p-2.5 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-bold">🔁 পরপর ২টি ভুল হয়েছে — এই মূল ধারণা ও পরীক্ষার ফাঁদ আবার মনোযোগ দিয়ে পড়ুন!</div>` : ''}
+      <div class="flex items-center justify-between gap-2">
+        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">${esc(c.badge || 'মূল ধারণা')}</span>
+        <span class="text-[11px] text-slate-400">থিওরি কার্ড</span>
+      </div>
+      <h2 class="text-lg sm:text-xl font-bold leading-snug">${esc(c.title)}</h2>
+      <p class="text-sm leading-relaxed p-3 rounded-xl ${isRemediation ? 'bg-amber-500/15 border border-amber-500/40' : 'bg-slate-100 dark:bg-slate-800/70'}">${esc(c.intuition)}</p>
+      ${c.svg ? `<div class="svg-box p-2 rounded-xl bg-[#0b1120] border border-slate-800">${c.svg}</div>` : ''}
+      <div class="space-y-2">
+        ${(c.points || []).map(p => `
+          <div class="p-3 rounded-xl border ${kindColors[p.kind] || kindColors.fact}">
+            <div class="text-xs font-bold opacity-90 mb-0.5">${esc(p.label)}</div>
+            <div class="text-sm text-slate-900 dark:text-slate-100 leading-relaxed whitespace-pre-line">${esc(p.text)}</div>
+          </div>
+        `).join('')}
+      </div>
+      ${c.mnemonic ? `<div class="p-3 rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-sm"><span class="font-bold text-indigo-400">🧠 মনে রাখার কৌশল: </span>${esc(c.mnemonic)}</div>` : ''}
+      ${c.tip ? `<div class="p-3 rounded-xl ${isRemediation ? 'bg-amber-500/20 border-amber-400' : 'bg-amber-500/10 border-amber-500/30'} border text-sm"><span class="font-bold text-amber-400">⚡ পরীক্ষার ফাঁদ/টিপ: </span>${esc(c.tip)}</div>` : ''}
+      ${c.drillPairs && c.drillPairs.length ? `
+        <details class="rounded-xl border border-cyan-500/30 bg-cyan-950/20 p-3">
+          <summary class="text-xs font-bold text-cyan-400 cursor-pointer">🃏 এই কার্ডের র‍্যাপিড পেয়ার টেবিল (${toBn(c.drillPairs.length)}টি) — ট্যাপ করে দেখুন</summary>
+          <div class="mt-2.5 max-h-64 overflow-y-auto divide-y divide-slate-800 text-xs">
+            ${c.drillPairs.slice(0, 40).map(dp => `
+              <div class="py-1.5 flex items-start justify-between gap-3">
+                <span class="font-semibold text-slate-200">${esc(dp.term)}</span>
+                <span class="text-emerald-400 text-right">${esc(dp.answer)}</span>
+              </div>
+            `).join('')}
+            ${c.drillPairs.length > 40 ? `<div class="pt-2 text-center text-cyan-400">সম্পূর্ণ ${toBn(c.drillPairs.length)}টি পেয়ার দেখতে র‍্যাপিড ড্রিল ট্যাবে যান</div>` : ''}
+          </div>
+        </details>` : ''}
+      ${c.check ? `
+        <div class="p-3 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700">
+          <div class="text-xs font-bold text-slate-400 mb-1">🎯 তাৎক্ষণিক যাচাই</div>
+          <div class="text-sm font-semibold mb-2">${esc(c.check.q)}</div>
+          <button onclick="this.nextElementSibling.classList.toggle('hidden')" class="px-3 py-1 rounded-lg bg-emerald-600/20 text-emerald-400 text-xs font-bold">উত্তর দেখুন</button>
+          <div class="hidden mt-2 text-sm text-emerald-400 font-semibold">${esc(c.check.a)}</div>
+        </div>` : ''}
+      ${c.mythBuster ? `
+        <div class="p-3 rounded-xl bg-rose-950/20 border border-rose-500/30">
+          <div class="text-xs font-bold text-rose-400 mb-1">🚫 সত্য না মিথ্যা? (প্রচলিত ভুল ধারণা)</div>
+          <div class="text-sm mb-2">“${esc(c.mythBuster.statement)}”</div>
+          <div class="flex gap-2">
+            <button onclick="revealMyth(this, true, ${Boolean(c.mythBuster.isTrue)})" class="px-3 py-1 rounded-lg bg-slate-800 text-xs font-bold">সত্য</button>
+            <button onclick="revealMyth(this, false, ${Boolean(c.mythBuster.isTrue)})" class="px-3 py-1 rounded-lg bg-slate-800 text-xs font-bold">মিথ্যা</button>
+          </div>
+          <div class="myth-ans hidden mt-2 text-xs text-slate-300 leading-relaxed">${esc(c.mythBuster.why)}</div>
+        </div>` : ''}
+      ${savedNotes.length ? `
+        <div class="p-3 rounded-xl bg-violet-950/30 border border-violet-500/30 space-y-2">
+          <div class="text-xs font-bold text-violet-300">✨ এই কার্ডে সেভ করা AI নোটস (${toBn(savedNotes.length)})</div>
+          ${savedNotes.map((n, i) => `
+            <div class="p-2.5 rounded-lg bg-slate-900/90 border border-slate-800 text-xs space-y-1">
+              <div class="flex justify-between gap-2"><span class="font-bold text-violet-300">প্রশ্ন: ${esc(n.q)}</span><button onclick="deleteCardNote('${c.id}',${i})" class="text-rose-400 font-bold">মুছুন</button></div>
+              <div class="text-slate-200 leading-relaxed">${esc(n.a)}</div>
+              ${n.tip ? `<div class="text-amber-400">💡 ${esc(n.tip)}</div>` : ''}
+            </div>
+          `).join('')}
+        </div>` : ''}
+      ${needGate ? `
+        <label class="flex items-center gap-2 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 cursor-pointer text-xs font-bold">
+          <input id="readCheck" type="checkbox" onchange="updateReadGateBtn()" class="w-4 h-4 accent-emerald-500" />
+          <span>আমি এই কার্ডের মূল ধারণা ও ব্যতিক্রম বুঝেছি</span>
+        </label>` : ''}
+      <div class="flex items-center justify-between gap-2 pt-2">
+        <button onclick="goPrevCard()" ${session.idx===0?'disabled':''} class="px-4 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 disabled:opacity-40 text-xs font-bold">← আগের কার্ড</button>
+        <button id="nextCardBtn" onclick="advanceFromCard('${c.id}')" ${needGate?'disabled':''} class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 disabled:text-slate-400 text-white text-sm font-bold">${needGate ? 'অপেক্ষা করুন (৫ সে.)' : 'পরবর্তী →'}</button>
+      </div>
+    </div>
+  `;
+  document.getElementById('playerBody').innerHTML = html;
+
+  if (needGate) {
+    let sec = 5;
+    session._gateRemaining = sec;
+    readGateTimer = setInterval(() => {
+      sec--;
+      session._gateRemaining = sec;
+      updateReadGateBtn();
+      if (sec <= 0) clearInterval(readGateTimer);
+    }, 1000);
+  }
+}
+
+function updateReadGateBtn() {
+  const btn = document.getElementById('nextCardBtn');
+  const chk = document.getElementById('readCheck');
+  if (!btn) return;
+  const rem = session?._gateRemaining || 0;
+  if (rem > 0) {
+    btn.disabled = true;
+    btn.textContent = `মনোযোগ দিয়ে পড়ুন (${toBn(rem)} সে.)`;
+  } else if (chk && !chk.checked) {
+    btn.disabled = true;
+    btn.textContent = 'উপরের চেকবক্সে টিক দিন';
+  } else {
+    btn.disabled = false;
+    btn.textContent = 'পরবর্তী →';
+  }
+}
+
+function revealMyth(btn, picked, isTrue) {
+  const box = btn.closest('div').parentElement;
+  const ans = box.querySelector('.myth-ans');
+  ans.classList.remove('hidden');
+  ans.innerHTML = `<strong class="${picked===isTrue?'text-emerald-400':'text-rose-400'}">${picked===isTrue?'✓ সঠিক!':'✕ ভুল!'}</strong> ` + ans.innerHTML;
+}
+
+function advanceFromCard(cardId) {
+  session.readCardIds.add(cardId);
+  session.idx++;
+  renderPlayerStep();
+}
+
+function goPrevCard() {
+  if (!session || session.idx <= 0) return;
+  // Jump back to nearest previous theory card, or previous step if none
+  let target = session.idx - 1;
+  while (target > 0 && session.queue[target].kind !== 'card') target--;
+  session.idx = target;
+  renderPlayerStep();
+}
+
+function renderMcqCard(q, card) {
+  session.answeredCurrent = false;
+  const isBookmarked = Boolean(state.bookmarks[q.id]);
+  const html = `
+    <div class="rounded-2xl p-4 sm:p-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+      <div class="flex items-center justify-between gap-2 text-[11px]">
+        <div class="flex flex-wrap gap-1">
+          <span class="px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-400 font-bold">${q.qType==='recall'?'স্মৃতি যাচাই':'ধারণাগত এমসিকিউ'}</span>
+          ${q.source ? `<span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 font-bold">🏛️ ${esc(q.source)}</span>` : ''}
+        </div>
+        <button onclick="toggleBookmark('${q.id}')" id="bmBtn" class="px-2 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 font-bold">${isBookmarked?'★ বুকমার্কড':'☆ বুকমার্ক'}</button>
+      </div>
+      <h3 class="text-base sm:text-lg font-bold leading-relaxed">${esc(q.q)}</h3>
+      <div id="mcqOpts" class="space-y-2.5">
+        ${q.opts.map((opt, idx) => `
+          <button onclick="answerLessonMcq(${idx})" data-opt="${idx}" class="w-full text-left p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:border-emerald-500 transition flex items-start gap-2.5 text-sm">
+            <span class="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center text-xs font-bold shrink-0">${OPT_LABELS[idx]}</span>
+            <span class="leading-snug">${esc(opt)}</span>
+          </button>
+        `).join('')}
+      </div>
+      <div id="mcqFeedback" class="hidden p-3.5 rounded-xl text-sm space-y-1.5"></div>
+      <div class="flex items-center justify-between gap-2 pt-2">
+        <button onclick="goPrevCard()" ${session.idx===0?'disabled':''} class="px-4 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 disabled:opacity-40 text-xs font-bold">← আগের কার্ড</button>
+        <button id="mcqNextBtn" onclick="session.idx++;renderPlayerStep();" disabled class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 disabled:text-slate-400 text-white text-sm font-bold">উত্তর নির্বাচন করুন</button>
+      </div>
+    </div>
+  `;
+  document.getElementById('playerBody').innerHTML = html;
+}
+
+function answerLessonMcq(picked) {
+  if (!session || session.answeredCurrent) return;
+  session.answeredCurrent = true;
+  const step = session.queue[session.idx];
+  const q = step.mcq;
+  const ok = picked === q.ans;
+  session.attempted++;
+  const grp = q.conceptGroup || q.cardId;
+
+  document.querySelectorAll('#mcqOpts button').forEach(b => {
+    const idx = +b.dataset.opt;
+    b.disabled = true;
+    if (idx === q.ans) b.className = 'w-full text-left p-3.5 rounded-xl border-2 border-emerald-500 bg-emerald-500/15 flex items-start gap-2.5 text-sm font-bold';
+    else if (idx === picked && !ok) b.className = 'w-full text-left p-3.5 rounded-xl border-2 border-rose-500 bg-rose-500/15 flex items-start gap-2.5 text-sm';
+  });
+
+  const fb = document.getElementById('mcqFeedback');
+  fb.classList.remove('hidden');
+  if (ok) {
+    session.correct++;
+    session.missStreakByGroup[grp] = 0;
+    state.xp += 10;
+    delete state.mistakes[q.id];
+    fb.className = 'p-3.5 rounded-xl text-sm space-y-1.5 bg-emerald-500/15 border border-emerald-500/40';
+    fb.innerHTML = `<div class="font-bold text-emerald-400">✓ চমৎকার! সঠিক উত্তর (+১০ XP)</div><div class="leading-relaxed">${esc(q.exp)}</div>`;
+    const nb = document.getElementById('mcqNextBtn');
+    nb.disabled = false;
+    nb.textContent = 'পরবর্তী →';
+  } else {
+    state.mistakes[q.id] = { partId: session.lessonId, q: q.q, opts: q.opts, ans: q.ans, exp: q.exp, source: q.source || null, wrongAt: Date.now() };
+    session.missStreakByGroup[grp] = (session.missStreakByGroup[grp] || 0) + 1;
+    let extraNote = '';
+    if (state.strictMode && session.mode === 'learn') {
+      if (session.missStreakByGroup[grp] === 1) {
+        const sibling = session.part.mcqs.find(m => m.id !== q.id && (m.conceptGroup === grp || m.cardId === q.cardId));
+        if (sibling) {
+          session.queue.splice(Math.min(session.idx + 2, session.queue.length), 0, { kind: 'mcq', mcq: sibling, card: step.card });
+          extraNote = '<div class="text-xs text-amber-300 font-bold">🔁 ২ ধাপ পরে একই ধারণার আরেকটি প্রশ্ন দিয়ে পুনরায় যাচাই করা হবে।</div>';
+        }
+      } else if (session.missStreakByGroup[grp] >= 2) {
+        session.missStreakByGroup[grp] = 0;
+        session.readCardIds.delete(step.card.id);
+        session.queue.splice(session.idx + 1, 0, { kind: 'card', card: step.card, isRemediation: true });
+        if (step.card.mythBuster) session.queue.splice(session.idx + 2, 0, { kind: 'myth', card: step.card });
+        extraNote = '<div class="text-xs text-amber-300 font-bold">📌 পরপর ২টি ভুল হয়েছে — এখন মূল থিওরি কার্ডে ফিরে গিয়ে ধারণাটি ঝালাই করুন।</div>';
+      }
+    }
+    fb.className = 'p-3.5 rounded-xl text-sm space-y-1.5 bg-rose-500/15 border border-rose-500/40';
+    fb.innerHTML = `<div class="font-bold text-rose-400">✕ ভুল উত্তর — সঠিক উত্তর: (${OPT_LABELS[q.ans]}) ${esc(q.opts[q.ans])}</div><div class="leading-relaxed">${esc(q.exp)}</div>${extraNote}`;
+
+    // 3-second explanation cooldown
+    const nb = document.getElementById('mcqNextBtn');
+    let cd = state.strictMode ? 3 : 0;
+    if (cd > 0) {
+      nb.disabled = true;
+      nb.textContent = `ব্যাখ্যা পড়ুন (${toBn(cd)} সে.)`;
+      cooldownTimer = setInterval(() => {
+        cd--;
+        if (cd <= 0) { clearInterval(cooldownTimer); nb.disabled = false; nb.textContent = 'পরবর্তী →'; }
+        else nb.textContent = `ব্যাখ্যা পড়ুন (${toBn(cd)} সে.)`;
+      }, 1000);
+    } else { nb.disabled = false; nb.textContent = 'পরবর্তী →'; }
+  }
+  saveState();
+}
+
+function renderMythCheck(card) {
+  const m = card.mythBuster;
+  document.getElementById('playerBody').innerHTML = `
+    <div class="rounded-2xl p-5 bg-white dark:bg-slate-900 border border-amber-500/40 space-y-4">
+      <div class="text-xs font-bold text-amber-400">🛡️ ধারণা যাচাই (সত্য / মিথ্যা)</div>
+      <h3 class="text-base font-bold">“${esc(m.statement)}”</h3>
+      <div class="flex gap-3">
+        <button onclick="finishMyth(true, ${Boolean(m.isTrue)})" class="flex-1 py-3 rounded-xl bg-emerald-600/20 border border-emerald-500/40 font-bold text-sm">সত্য</button>
+        <button onclick="finishMyth(false, ${Boolean(m.isTrue)})" class="flex-1 py-3 rounded-xl bg-rose-600/20 border border-rose-500/40 font-bold text-sm">মিথ্যা</button>
+      </div>
+      <div id="mythRes" class="hidden p-3 rounded-xl bg-slate-800 text-sm"></div>
+      <button id="mythNext" onclick="session.idx++;renderPlayerStep();" class="hidden w-full py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm">পরবর্তী →</button>
+    </div>`;
+}
+function finishMyth(picked, isTrue) {
+  const m = session.queue[session.idx].card.mythBuster;
+  const r = document.getElementById('mythRes');
+  r.classList.remove('hidden');
+  r.innerHTML = `<strong class="${picked===isTrue?'text-emerald-400':'text-rose-400'}">${picked===isTrue?'✓ সঠিক!':'✕ ভুল!'}</strong> ${esc(m.why)}`;
+  document.getElementById('mythNext').classList.remove('hidden');
+}
+
+function toggleBookmark(qId) {
+  const q = session?.queue[session.idx]?.mcq;
+  if (!q) return;
+  if (state.bookmarks[qId]) { delete state.bookmarks[qId]; showToast('বুকমার্ক সরানো হয়েছে'); }
+  else { state.bookmarks[qId] = { partId: session.lessonId, q: q.q, opts: q.opts, ans: q.ans, exp: q.exp, source: q.source || null }; showToast('বুকমার্ক করা হয়েছে'); }
+  saveState();
+  const btn = document.getElementById('bmBtn');
+  if (btn) btn.textContent = state.bookmarks[qId] ? '★ বুকমার্কড' : '☆ বুকমার্ক';
+}
+
+function renderLessonComplete() {
+  if (session.mode === 'learn' && session.lessonId) {
+    state.learned[session.lessonId] = true;
+    delete state.lessonProgress[session.progKey];
+    saveState();
+  }
+  const acc = session.attempted ? Math.round((session.correct / session.attempted) * 100) : 100;
+  document.getElementById('playerBody').innerHTML = `
+    <div class="rounded-2xl p-6 bg-white dark:bg-slate-900 border border-emerald-500/40 text-center space-y-4">
+      <div class="text-4xl">🎉</div>
+      <h2 class="text-xl font-bold">অধ্যায় পাঠ সম্পন্ন!</h2>
+      <p class="text-sm text-slate-400">সঠিক উত্তর: ${toBn(session.correct)}/${toBn(session.attempted)} (${toBn(acc)}%)</p>
+      <div class="flex flex-col sm:flex-row gap-2 justify-center pt-2">
+        ${session.lessonId && session.lessonId.startsWith('p') ? `<button onclick="startFinalMock('${session.lessonId}')" class="px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm">🏆 ১০-প্রশ্নের ফাইনাল মক দিন (মাস্টারি গেট)</button>` : ''}
+        <button onclick="closePlayer()" class="px-5 py-3 rounded-xl bg-slate-200 dark:bg-slate-800 font-bold text-sm">পাঠ্যক্রমে ফিরুন</button>
+      </div>
+    </div>`;
+}
+
+// ==================== ZERO-FLICKER MOCK ENGINE (FINAL MOCK / BOSS / BCS MOCK) ====================
+async function startFinalMock(lessonId) {
+  showToast('ফাইনাল মক প্রস্তুত হচ্ছে...');
+  const part = await loadPart(lessonId);
+  const pool = [...part.mcqs].sort(() => Math.random() - 0.5).slice(0, 10);
+  launchTimedMock({
+    mode: 'final_mock',
+    lessonId,
+    title: `🏆 ফাইনাল মক — ${part.title}`,
+    questions: pool,
+    durationSec: 8 * 60,
+    passPct: 75,
+    negMark: 0.25
+  });
+}
+
+async function startModuleBoss(modId) {
+  showToast('মডিউল বস কুইজ লোড হচ্ছে...');
+  const lessons = CURRICULUM.lessons.filter(l => l.moduleId === modId);
+  const parts = await Promise.all(lessons.slice(0, 6).map(l => loadPart(l.id)));
+  const pool = parts.flatMap(p => p.mcqs).sort(() => Math.random() - 0.5).slice(0, 20);
+  const mod = CURRICULUM.modules.find(m => m.id === modId);
+  launchTimedMock({
+    mode: 'boss',
+    lessonId: modId,
+    title: `👑 বস কুইজ — ${mod.title}`,
+    questions: pool,
+    durationSec: pool.length * 45,
+    passPct: 80,
+    negMark: 0.25
+  });
+}
+
+function launchTimedMock(cfg) {
+  clearInterval(mockTimerInterval);
+  session = {
+    mode: cfg.mode,
+    lessonId: cfg.lessonId,
+    paperId: cfg.paperId || null,
+    title: cfg.title,
+    questions: cfg.questions,
+    answers: new Array(cfg.questions.length).fill(null),
+    flags: new Array(cfg.questions.length).fill(false),
+    idx: 0,
+    remainingSec: cfg.durationSec,
+    passPct: cfg.passPct,
+    negMark: cfg.negMark,
+    submitted: false
+  };
+  document.getElementById('cardAiFab').classList.add('hidden');
+  openPlayerOverlay(cfg.title);
+  renderMockShell();
+  renderMockQuestion();
+  mockTimerInterval = setInterval(() => {
+    if (!session || session.submitted) { clearInterval(mockTimerInterval); return; }
+    session.remainingSec--;
+    updateMockTimerUI();
+    if (session.remainingSec <= 0) submitMock(true);
+  }, 1000);
+}
+
+function renderMockShell() {
+  const n = session.questions.length;
+  document.getElementById('playerBody').innerHTML = `
+    <div class="space-y-3">
+      <div id="mockTopBar" class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs">
+        <div id="mockCounters" class="font-semibold">উত্তরকৃত: ০ • ফ্ল্যাগ: ০ • বাকি: ${toBn(n)}</div>
+        <div id="mockTimer" class="px-2.5 py-1 rounded-lg bg-slate-800 text-emerald-400 font-bold"></div>
+      </div>
+      <div id="mockNav" class="flex flex-wrap gap-1.5">
+        ${session.questions.map((_, i) => `<button onclick="jumpMock(${i})" data-mnav="${i}" class="w-8 h-8 rounded-lg text-xs font-bold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">${toBn(i+1)}</button>`).join('')}
+      </div>
+      <div id="mockQBox" class="rounded-2xl p-4 sm:p-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4"></div>
+      <div id="mockConfirmWarn" class="hidden p-3.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-xs space-y-2">
+        <div id="mockWarnText" class="font-bold text-amber-300"></div>
+        <div class="flex gap-2">
+          <button onclick="submitMock(true)" class="px-4 py-1.5 rounded-lg bg-emerald-600 text-white font-bold">হ্যাঁ, সাবমিট করুন</button>
+          <button onclick="document.getElementById('mockConfirmWarn').classList.add('hidden')" class="px-4 py-1.5 rounded-lg bg-slate-800 font-bold">ফিরে যান</button>
+        </div>
+      </div>
+    </div>`;
+  updateMockTimerUI();
+}
+
+function updateMockTimerUI() {
+  const el = document.getElementById('mockTimer');
+  if (!el || !session) return;
+  const m = Math.floor(session.remainingSec / 60);
+  const s = session.remainingSec % 60;
+  el.textContent = `⏱️ ${toBn(String(m).padStart(2,'0'))}:${toBn(String(s).padStart(2,'0'))}`;
+  if (session.remainingSec <= 60) el.className = 'px-2.5 py-1 rounded-lg bg-rose-600 text-white font-bold low-time';
+}
+
+function renderMockQuestion() {
+  const q = session.questions[session.idx];
+  const box = document.getElementById('mockQBox');
+  box.innerHTML = `
+    <div class="flex items-center justify-between gap-2 text-xs">
+      <span class="font-bold text-emerald-400">প্রশ্ন ${toBn(session.idx+1)} / ${toBn(session.questions.length)}</span>
+      <div class="flex gap-1.5">
+        <button id="mockFlagBtn" onclick="toggleMockFlag()" class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 font-bold"></button>
+        <button onclick="clearMockAns()" class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 font-bold">মুছুন</button>
+      </div>
+    </div>
+    <h3 class="text-base sm:text-lg font-bold leading-relaxed">${esc(q.q)}</h3>
+    <div id="mockOpts" class="space-y-2.5">
+      ${q.opts.map((opt, idx) => `
+        <button onclick="pickMockOpt(${idx})" data-mopt="${idx}" class="w-full text-left p-3.5 rounded-xl border transition flex items-start gap-2.5 text-sm">
+          <span class="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center text-xs font-bold shrink-0">${OPT_LABELS[idx]}</span>
+          <span class="leading-snug">${esc(opt)}</span>
+        </button>
+      `).join('')}
+    </div>
+    <div class="flex items-center justify-between gap-2 pt-2">
+      <button onclick="jumpMock(${session.idx-1})" ${session.idx===0?'disabled':''} class="px-4 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 disabled:opacity-40 text-xs font-bold">← পূর্ববর্তী</button>
+      ${session.idx < session.questions.length - 1
+        ? `<button onclick="jumpMock(${session.idx+1})" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold">পরবর্তী →</button>`
+        : `<button onclick="requestSubmitMock()" class="flex-1 py-2.5 rounded-xl bg-amber-500 text-slate-950 text-sm font-bold">ফলাফল সাবমিট করুন</button>`}
+    </div>`;
+  updateMockInPlace();
+}
+
+// ZERO-FLICKER in-place DOM updates on option tap / flag / clear
+function updateMockInPlace() {
+  const picked = session.answers[session.idx];
+  const flagged = session.flags[session.idx];
+  document.querySelectorAll('#mockOpts button').forEach(b => {
+    const idx = +b.dataset.mopt;
+    const sel = picked === idx;
+    b.className = 'w-full text-left p-3.5 rounded-xl border transition flex items-start gap-2.5 text-sm ' +
+      (sel ? 'border-emerald-500 bg-emerald-500/20 font-bold ring-1 ring-emerald-500' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:border-emerald-500/60');
+  });
+  const fb = document.getElementById('mockFlagBtn');
+  if (fb) fb.textContent = flagged ? '🚩 ফ্ল্যাগড' : '🏳️ ফ্ল্যাগ';
+
+  let answered = 0, flagCount = 0;
+  session.answers.forEach((a, i) => {
+    if (a !== null) answered++;
+    if (session.flags[i]) flagCount++;
+    const pill = document.querySelector(`[data-mnav="${i}"]`);
+    if (!pill) return;
+    let cls = 'w-8 h-8 rounded-lg text-xs font-bold border ';
+    if (i === session.idx) cls += 'ring-2 ring-cyan-400 border-cyan-400 ';
+    if (session.flags[i]) cls += 'bg-amber-500/30 border-amber-500 text-amber-300';
+    else if (a !== null) cls += 'bg-emerald-600 border-emerald-500 text-white';
+    else cls += 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900';
+    pill.className = cls;
+  });
+  const rem = session.questions.length - answered;
+  const cnt = document.getElementById('mockCounters');
+  if (cnt) cnt.textContent = `উত্তরকৃত: ${toBn(answered)} • ফ্ল্যাগ: ${toBn(flagCount)} • বাকি: ${toBn(rem)}`;
+  document.getElementById('playerBar').style.width = Math.round((answered / session.questions.length) * 100) + '%';
+  document.getElementById('playerMeta').textContent = `${toBn(answered)}/${toBn(session.questions.length)}`;
+}
+
+function pickMockOpt(idx) { session.answers[session.idx] = idx; updateMockInPlace(); }
+function clearMockAns() { session.answers[session.idx] = null; updateMockInPlace(); }
+function toggleMockFlag() { session.flags[session.idx] = !session.flags[session.idx]; updateMockInPlace(); }
+function jumpMock(i) { if (i < 0 || i >= session.questions.length) return; session.idx = i; renderMockQuestion(); }
+
+function requestSubmitMock() {
+  const unans = session.answers.filter(a => a === null).length;
+  const flg = session.flags.filter(Boolean).length;
+  if (unans > 0 || flg > 0) {
+    document.getElementById('mockWarnText').textContent = `⚠️ এখনো ${toBn(unans)}টি প্রশ্ন উত্তরহীন এবং ${toBn(flg)}টি ফ্ল্যাগ করা আছে। তবুও সাবমিট করবেন?`;
+    document.getElementById('mockConfirmWarn').classList.remove('hidden');
+  } else submitMock(true);
+}
+
+function submitMock(force) {
+  if (!session || session.submitted) return;
+  session.submitted = true;
+  clearInterval(mockTimerInterval);
+  let correct = 0, wrong = 0, skipped = 0;
+  session.questions.forEach((q, i) => {
+    const a = session.answers[i];
+    if (a === null) skipped++;
+    else if (a === q.ans) correct++;
+    else {
+      wrong++;
+      if (q.id) state.mistakes[q.id] = { partId: session.lessonId || 'p40', q: q.q, opts: q.opts, ans: q.ans, exp: q.exp || '', source: q.source || session.title, wrongAt: Date.now() };
+    }
+  });
+  const net = Math.max(0, +(correct - wrong * session.negMark).toFixed(2));
+  const pct = Math.round((net / session.questions.length) * 100);
+  const passed = pct >= session.passPct;
+
+  if (session.mode === 'final_mock' && session.lessonId) {
+    state.lessonMocks[session.lessonId] = Math.max(state.lessonMocks[session.lessonId] || 0, net);
+    if (passed) { state.mastered[session.lessonId] = { score: net, total: session.questions.length, date: Date.now() }; state.xp += 100; }
+  } else if (session.mode === 'bcs_mock' && session.paperId) {
+    state.bcsMocks[session.paperId] = { score: net, total: session.questions.length, date: Date.now() };
+    state.xp += 50;
+  }
+  saveState();
+  renderMockReport({ correct, wrong, skipped, net, pct, passed }, 'all');
+}
+
+function renderMockReport(res, filter) {
+  const items = session.questions.map((q, i) => ({ q, i, a: session.answers[i], status: session.answers[i]===null?'skipped':(session.answers[i]===q.ans?'correct':'wrong') }))
+    .filter(x => filter === 'all' || x.status === filter);
+  document.getElementById('playerBody').innerHTML = `
+    <div class="space-y-4">
+      <div class="rounded-2xl p-5 bg-white dark:bg-slate-900 border ${res.passed?'border-emerald-500':'border-rose-500/60'} text-center space-y-2">
+        <div class="text-3xl">${res.passed?'🏆':'📊'}</div>
+        <h2 class="text-xl font-bold">${res.passed ? 'অভিনন্দন! পাস করেছেন!' : 'আরও অনুশীলন প্রয়োজন'}</h2>
+        <div class="text-2xl font-bold text-emerald-400">নীট নম্বর: ${toBn(res.net)} / ${toBn(session.questions.length)} (${toBn(res.pct)}%)</div>
+        <div class="text-xs text-slate-400">সঠিক: ${toBn(res.correct)} • ভুল: ${toBn(res.wrong)} (-${toBn((res.wrong*session.negMark).toFixed(2))}) • বাদ: ${toBn(res.skipped)} • পাস মার্ক: ${toBn(session.passPct)}%</div>
+        <button onclick="closePlayer()" class="mt-2 px-5 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs">ড্যাশবোর্ডে ফিরুন</button>
+      </div>
+      <div class="flex gap-1.5 text-xs font-bold">
+        ${[['all','সব'],['wrong','ভুল'],['skipped','বাদ'],['correct','সঠিক']].map(([k,lbl]) =>
+          `<button onclick="renderMockReport(${JSON.stringify(res).replace(/"/g,'&quot;')},'${k}')" class="px-3 py-1.5 rounded-lg ${filter===k?'bg-emerald-600 text-white':'bg-slate-200 dark:bg-slate-800'}">${lbl}</button>`
+        ).join('')}
+      </div>
+      <div class="space-y-2.5">
+        ${items.map(x => `
+          <div class="p-3.5 rounded-xl bg-white dark:bg-slate-900 border ${x.status==='correct'?'border-emerald-500/40':x.status==='wrong'?'border-rose-500/40':'border-slate-700'} text-sm space-y-1.5">
+            <div class="font-bold">${toBn(x.i+1)}. ${esc(x.q.q)}</div>
+            <div class="text-xs">আপনার উত্তর: <strong class="${x.status==='correct'?'text-emerald-400':'text-rose-400'}">${x.a===null?'উত্তর দেননি':OPT_LABELS[x.a]+') '+esc(x.q.opts[x.a])}</strong></div>
+            <div class="text-xs text-emerald-400">সঠিক উত্তর: <strong>${OPT_LABELS[x.q.ans]}) ${esc(x.q.opts[x.q.ans])}</strong></div>
+            ${x.q.exp ? `<div class="text-xs text-slate-400 leading-relaxed">${esc(x.q.exp)}</div>` : ''}
+          </div>
+        `).join('')}
+      </div>
+    </div>`;
+}
+
+// ==================== TAB 2: MOCK TEST HUB (41 BCS PAPERS + CUSTOM MOCK) ====================
+async function renderMockTab() {
+  const main = document.getElementById('appMain');
+  main.innerHTML = `<div class="text-center py-12 text-slate-400 text-sm">বিসিএস প্রশ্নব্যাংক লোড হচ্ছে...</div>`;
+  try {
+    const p40 = await loadPart('p40');
+    const papers = p40.mockPapers || [];
+    main.innerHTML = `
+      <div class="space-y-4">
+        <div class="rounded-2xl p-4 bg-gradient-to-r from-cyan-950/60 to-slate-900 border border-cyan-500/30">
+          <h2 class="text-base font-bold">📝 মক টেস্ট হাব (জিরো-ফ্লিকার টাইমড এক্সাম)</h2>
+          <p class="text-xs text-slate-400 mt-1">নেগেটিভ মার্কিং -০.২৫ • ফ্ল্যাগিং, লাইভ কাউন্টার ও ফিল্টারযোগ্য উত্তরপত্র বিশ্লেষণসহ</p>
+          <div class="flex flex-wrap gap-2 mt-3">
+            <button onclick="startCustomMixedMock(20, 'DU/JU')" class="px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs">🎓 ঢাবি/জাবি ফোকাস মক (২০ প্রশ্ন)</button>
+            <button onclick="startCustomMixedMock(35, 'ALL')" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs">🔥 পূর্ণাঙ্গ মিক্সড মক (৩৫ প্রশ্ন)</button>
+          </div>
+        </div>
+        <h3 class="text-sm font-bold text-cyan-400">🏛️ বিসিএস প্রিলিমিনারি বিগত বছরের প্রশ্নপত্র (${toBn(papers.length)}টি সেট • ${toBn(papers.reduce((a,p)=>a+p.questions.length,0))} প্রশ্ন)</h3>
+        <div class="grid sm:grid-cols-2 gap-2.5">
+          ${papers.map((mp, idx) => {
+            const done = state.bcsMocks[mp.id];
+            return `
+              <div class="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="font-bold text-sm truncate">${esc(mp.title)}</div>
+                  <div class="text-[11px] text-slate-400">${toBn(mp.questions.length)} প্রশ্ন • ${toBn(mp.durationMin || 20)} মিনিট ${done ? `• শেষ স্কোর: ${toBn(done.score)}/${toBn(done.total)}` : ''}</div>
+                </div>
+                <button onclick="startBcsPaper(${idx})" class="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold shrink-0">পরীক্ষা দিন</button>
+              </div>`;
+          }).join('')}
+        </div>
+      </div>`;
+  } catch (e) { main.innerHTML = `<div class="p-4 text-rose-400 text-sm">লোড ব্যর্থ: ${esc(e.message)}</div>`; }
+}
+
+async function startBcsPaper(idx) {
+  const p40 = await loadPart('p40');
+  const mp = p40.mockPapers[idx];
+  if (!mp) return;
+  launchTimedMock({
+    mode: 'bcs_mock',
+    paperId: mp.id,
+    title: mp.title,
+    questions: mp.questions,
+    durationSec: (mp.durationMin || Math.max(10, Math.round(mp.questions.length * 0.6))) * 60,
+    passPct: 60,
+    negMark: 0.25
+  });
+}
+
+async function startCustomMixedMock(count, tagFilter) {
+  showToast('প্রশ্নপত্র তৈরি হচ্ছে...');
+  const sampleParts = [...CURRICULUM.lessons].sort(() => Math.random() - 0.5).slice(0, 8);
+  const loaded = await Promise.all(sampleParts.map(l => loadPart(l.id)));
+  let pool = loaded.flatMap(p => p.mcqs);
+  if (tagFilter === 'DU/JU') {
+    const tagged = pool.filter(q => (q.tags || []).includes('DU/JU') || /ঢাবি|জাবি/.test(q.source || ''));
+    if (tagged.length >= count) pool = tagged;
+  }
+  const qs = pool.sort(() => Math.random() - 0.5).slice(0, count);
+  launchTimedMock({
+    mode: 'boss',
+    title: tagFilter === 'DU/JU' ? '🎓 ঢাবি/জাবি ফোকাস মক' : '🔥 পূর্ণাঙ্গ মিক্সড বাংলা মক',
+    questions: qs,
+    durationSec: count * 45,
+    passPct: 70,
+    negMark: 0.25
+  });
+}
+
+// ==================== TAB 3: RAPID DRILL (3,688 PAIRS + AUTO-QUIZ) ====================
+function openDrillFor(partId) { drillPartId = partId; switchTab('drill'); }
+
+async function renderDrillTab() {
+  const drillLessons = CURRICULUM.lessons.filter(l => l.drillCount > 0);
+  const main = document.getElementById('appMain');
+  if (!drillLessons.find(l => l.id === drillPartId)) drillPartId = drillLessons[0]?.id || 'p20';
+
+  main.innerHTML = `<div class="text-center py-10 text-slate-400 text-sm">ড্রিল টেবিল লোড হচ্ছে...</div>`;
+  const part = await loadPart(drillPartId);
+  const allPairs = part.cards.flatMap(c => (c.drillPairs || []).map(dp => ({ ...dp, cardTitle: c.title })));
+  const filtered = allPairs.filter(dp => !drillSearch || (dp.term + ' ' + dp.answer + ' ' + (dp.note||'')).toLowerCase().includes(drillSearch.toLowerCase()));
+
+  main.innerHTML = `
+    <div class="space-y-4">
+      <div class="rounded-2xl p-4 bg-gradient-to-r from-emerald-950/60 to-slate-900 border border-emerald-500/30 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold">🃏 র‍্যাপিড ফ্ল্যাশ-টেবিল ও অটো-কুইজ</h2>
+            <p class="text-xs text-slate-400">বানান, সমার্থক, বিপরীত, এক কথায় প্রকাশ, বাগ্‌ধারা, পারিভাষিক ও সাহিত্যিক-গ্রন্থ (${toBn(CURRICULUM.stats.drillPairs)}টি পেয়ার)</p>
+          </div>
+          <button onclick="startAutoDrillQuiz()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">⚡ এই অধ্যায়ের ১৫-প্রশ্নের অটো-কুইজ</button>
+        </div>
+        <select onchange="drillPartId=this.value;drillSearch='';renderDrillTab();" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold">
+          ${drillLessons.map(l => `<option value="${l.id}" ${l.id===drillPartId?'selected':''}>পর্ব ${toBn(l.partNum)}: ${esc(l.title)} (${toBn(l.drillCount)}টি)</option>`).join('')}
+        </select>
+        <div class="flex gap-2">
+          <input type="search" value="${esc(drillSearch)}" oninput="drillSearch=this.value;renderDrillTab();" placeholder="🔍 শব্দ বা অর্থ খুঁজুন..." class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs" />
+          <button onclick="drillReverse=!drillReverse;renderDrillTab();" class="px-3 py-2 rounded-xl ${drillReverse?'bg-amber-500 text-slate-950':'bg-slate-800 text-slate-200'} text-xs font-bold shrink-0">⇄ উল্টো দিক</button>
+        </div>
+      </div>
+
+      <div class="text-xs text-slate-400">মোট ${toBn(filtered.length)}টি পেয়ার — যেকোনো সারিতে ট্যাপ করে উত্তর দেখুন বা লুকান</div>
+      <div class="space-y-1.5">
+        ${filtered.slice(0, 200).map((dp, i) => {
+          const front = drillReverse ? dp.answer : dp.term;
+          const back = drillReverse ? dp.term : dp.answer;
+          return `
+            <div onclick="this.querySelector('.dp-ans').classList.toggle('blur-sm')" class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 cursor-pointer flex items-center justify-between gap-3 text-sm">
+              <div class="min-w-0">
+                <span class="text-xs text-slate-500 mr-1.5">${toBn(i+1)}.</span>
+                <span class="font-bold">${esc(front)}</span>
+                ${dp.note ? `<span class="ml-1.5 text-[11px] text-amber-400">[${esc(dp.note)}]</span>` : ''}
+              </div>
+              <div class="dp-ans blur-sm transition text-emerald-400 font-semibold text-right shrink-0 max-w-[52%]">${esc(back)}</div>
+            </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+}
+
+async function startAutoDrillQuiz() {
+  const part = await loadPart(drillPartId);
+  const allPairs = part.cards.flatMap(c => c.drillPairs || []);
+  if (allPairs.length < 4) { showToast('কুইজের জন্য পর্যাপ্ত পেয়ার নেই'); return; }
+  const picked = [...allPairs].sort(() => Math.random() - 0.5).slice(0, 15);
+  const questions = picked.map((dp, i) => {
+    const prompt = drillReverse ? dp.answer : dp.term;
+    const correctAns = drillReverse ? dp.term : dp.answer;
+    const distractors = [...allPairs].filter(x => (drillReverse ? x.term : x.answer) !== correctAns)
+      .sort(() => Math.random() - 0.5).slice(0, 3).map(x => drillReverse ? x.term : x.answer);
+    const opts = [correctAns, ...distractors].sort(() => Math.random() - 0.5);
+    return {
+      id: `drill_${drillPartId}_${i}`,
+      q: drillReverse ? `“${prompt}” — এর সঠিক শব্দ/রূপ কোনটি?` : `“${prompt}” — এর সঠিক অর্থ/রূপ কোনটি?`,
+      opts,
+      ans: opts.indexOf(correctAns),
+      exp: `${dp.term} → ${dp.answer}` + (dp.note ? ` (${dp.note})` : '')
+    };
+  });
+  launchTimedMock({
+    mode: 'drill_quiz',
+    title: `🃏 র‍্যাপিড ড্রিল কুইজ — ${part.title}`,
+    questions,
+    durationSec: 10 * 60,
+    passPct: 75,
+    negMark: 0
+  });
+}
+
+// ==================== TAB 4: REVIEW & MISTAKE BANK ====================
+function renderReviewTab() {
+  const mistakes = Object.entries(state.mistakes);
+  const bookmarks = Object.entries(state.bookmarks);
+  const notes = Object.entries(state.cardChats).filter(([, arr]) => arr && arr.length);
+
+  document.getElementById('appMain').innerHTML = `
+    <div class="space-y-5">
+      <div class="rounded-2xl p-4 bg-white dark:bg-slate-900 border border-rose-500/30 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-bold text-rose-400">🔁 ভুলের ঝুড়ি (${toBn(mistakes.length)}টি প্রশ্ন)</h2>
+          ${mistakes.length ? `<button onclick="startMistakeQuiz()" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold">ভুলগুলো রি-টেস্ট করুন</button>` : ''}
+        </div>
+        ${mistakes.length ? mistakes.slice(0, 40).map(([id, m]) => `
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs space-y-1">
+            <div class="flex justify-between gap-2">
+              <strong class="text-sm">${esc(m.q)}</strong>
+              <button onclick="delete state.mistakes['${id}'];saveState();renderReviewTab();" class="text-slate-400 hover:text-emerald-400 shrink-0">✓ শিখেছি</button>
+            </div>
+            <div class="text-emerald-400 font-bold">সঠিক উত্তর: (${OPT_LABELS[m.ans]}) ${esc(m.opts[m.ans])}</div>
+            ${m.exp ? `<div class="text-slate-400">${esc(m.exp)}</div>` : ''}
+          </div>
+        `).join('') : `<p class="text-xs text-slate-400">কোনো ভুল প্রশ্ন নেই — দুর্দান্ত!</p>`}
+      </div>
+
+      <div class="rounded-2xl p-4 bg-white dark:bg-slate-900 border border-amber-500/30 space-y-3">
+        <h2 class="text-base font-bold text-amber-400">★ বুকমার্ক করা প্রশ্ন (${toBn(bookmarks.length)}টি)</h2>
+        ${bookmarks.length ? bookmarks.map(([id, b]) => `
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs space-y-1">
+            <div class="flex justify-between gap-2">
+              <strong class="text-sm">${esc(b.q)}</strong>
+              <button onclick="delete state.bookmarks['${id}'];saveState();renderReviewTab();" class="text-rose-400 shrink-0">মুছুন</button>
+            </div>
+            <div class="text-emerald-400 font-bold">উত্তর: (${OPT_LABELS[b.ans]}) ${esc(b.opts[b.ans])}</div>
+          </div>
+        `).join('') : `<p class="text-xs text-slate-400">এখনো কোনো প্রশ্ন বুকমার্ক করা হয়নি।</p>`}
+      </div>
+
+      <div class="rounded-2xl p-4 bg-white dark:bg-slate-900 border border-violet-500/30 space-y-3">
+        <h2 class="text-base font-bold text-violet-400">✨ কার্ডে সেভ করা AI নোটস (${toBn(notes.reduce((a,[,v])=>a+v.length,0))}টি)</h2>
+        ${notes.length ? notes.map(([cid, arr]) => arr.map((n, i) => `
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs space-y-1">
+            <div class="flex justify-between"><span class="font-bold text-violet-300">[${esc(cid)}] ${esc(n.q)}</span><button onclick="deleteCardNote('${cid}',${i});renderReviewTab();" class="text-rose-400">মুছুন</button></div>
+            <div class="text-slate-200">${esc(n.a)}</div>
+          </div>
+        `).join('')).join('') : `<p class="text-xs text-slate-400">থিওরি কার্ডের "✨ AI সাহায্য" বাটন থেকে প্রশ্ন করলে উত্তর এখানে সংরক্ষিত হবে।</p>`}
+      </div>
+    </div>`;
+}
+
+function startMistakeQuiz() {
+  const qs = Object.entries(state.mistakes).map(([id, m]) => ({ id, ...m })).slice(0, 20);
+  if (!qs.length) return;
+  launchTimedMock({
+    mode: 'mistake_quiz',
+    title: '🔁 ভুলের ঝুড়ি রি-টেস্ট',
+    questions: qs,
+    durationSec: qs.length * 45,
+    passPct: 80,
+    negMark: 0
+  });
+}
+
+// ==================== CARD-ONLY FLOATING AI CHAT ====================
+function openCardAiDrawer() {
+  const step = session?.queue[session.idx];
+  if (!step || step.kind !== 'card') return;
+  const c = step.card;
+  document.getElementById('cardAiSubtitle').textContent = c.title;
+  renderCardAiMessages(c.id);
+  document.getElementById('cardAiDrawer').classList.remove('hidden');
+  document.getElementById('cardAiInput').focus();
+}
+function closeCardAiDrawer() { document.getElementById('cardAiDrawer').classList.add('hidden'); }
+
+function renderCardAiMessages(cardId) {
+  const arr = state.cardChats[cardId] || [];
+  const box = document.getElementById('cardAiMessages');
+  if (!arr.length) {
+    box.innerHTML = `<div class="text-xs text-slate-400 text-center py-6">এই কার্ডের কোনো নিয়ম, ব্যতিক্রম বা উদাহরণ নিয়ে প্রশ্ন করুন — উত্তর এই কার্ডের ভেতরেই সেভ হয়ে থাকবে।</div>`;
+    return;
+  }
+  box.innerHTML = arr.map(n => `
+    <div class="space-y-1.5">
+      <div class="ml-8 p-2.5 rounded-xl bg-emerald-600/20 border border-emerald-500/30 text-xs font-semibold">${esc(n.q)}</div>
+      <div class="mr-4 p-3 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs leading-relaxed space-y-1">
+        <div>${esc(n.a)}</div>
+        ${n.tip ? `<div class="text-amber-400 font-semibold">💡 ${esc(n.tip)}</div>` : ''}
+      </div>
+    </div>`).join('');
+  box.scrollTop = box.scrollHeight;
+}
+
+async function sendCardAiQuestion() {
+  const step = session?.queue[session.idx];
+  if (!step || step.kind !== 'card') return;
+  const input = document.getElementById('cardAiInput');
+  const q = input.value.trim();
+  if (!q) return;
+  const btn = document.getElementById('cardAiSendBtn');
+  btn.disabled = true; btn.textContent = '...';
+  try {
+    const c = step.card;
+    const res = await fetch(`${WORKER_URL}/ai/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        question: q,
+        cardContext: { title: c.title, intuition: c.intuition, tip: c.tip, points: (c.points||[]).slice(0, 4) }
+      })
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'AI উত্তর পাওয়া যায়নি');
+    state.cardChats[c.id] = state.cardChats[c.id] || [];
+    state.cardChats[c.id].push({ q, a: data.reply, tip: data.keyTip || '', at: Date.now() });
+    saveState();
+    input.value = '';
+    renderCardAiMessages(c.id);
+    renderTheoryCard(c, Boolean(step.isRemediation));
+  } catch (e) { showToast('ত্রুটি: ' + e.message); }
+  finally { btn.disabled = false; btn.textContent = 'পাঠান'; }
+}
+
+function deleteCardNote(cardId, idx) {
+  if (!state.cardChats[cardId]) return;
+  state.cardChats[cardId].splice(idx, 1);
+  saveState();
+  if (session && session.queue[session.idx]?.kind === 'card') renderTheoryCard(session.queue[session.idx].card, false);
+}
+
+// ==================== TAB 5: AI TUTOR & CONFUSION LESSON GENERATOR ====================
+function renderChatTab() {
+  document.getElementById('appMain').innerHTML = `
+    <div class="space-y-4">
+      <div class="rounded-2xl p-4 bg-gradient-to-r from-violet-950/60 to-slate-900 border border-violet-500/30 space-y-3">
+        <h2 class="text-base font-bold">✨ অন-ডিমান্ড AI কনফিউশন লেসন জেনারেটর</h2>
+        <p class="text-xs text-slate-400">বাংলা ব্যাকরণ বা সাহিত্যের যেকোনো জটিল টপিক লিখুন — AI তাৎক্ষণিক ২টি কার্ড ও ৬টি এমসিকিউসহ একটি মিনি লেসন বানিয়ে দেবে।</p>
+        <div class="flex gap-2">
+          <input id="genTopicInput" type="text" placeholder="যেমন: উপমান বনাম উপমিত কর্মধারয় সমাস" class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs" />
+          <button id="genLessonBtn" onclick="generateConfusionLesson()" class="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold shrink-0">লেসন বানান</button>
+        </div>
+        <div class="flex flex-wrap gap-1.5 text-[11px]">
+          ${['উপমান বনাম উপমিত কর্মধারয়','করণ কারক বনাম অপাদান কারক','স্বরসঙ্গতি বনাম অপিনিহিতি','ণ-ত্ব বিধানের ব্যতিক্রম'].map(s =>
+            `<button onclick="document.getElementById('genTopicInput').value='${s}'" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-violet-300">+ ${s}</button>`
+          ).join('')}
+        </div>
+      </div>
+
+      <div class="rounded-2xl p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+        <h2 class="text-base font-bold">🤖 বাংলা AI টিউটর চ্যাট</h2>
+        <div id="tutorHistory" class="space-y-2.5 max-h-[45vh] overflow-y-auto text-sm">
+          ${state.chatHistory.length ? state.chatHistory.map(m => `
+            <div class="p-3 rounded-xl ${m.role==='user'?'ml-8 bg-emerald-600/20 border border-emerald-500/30':'mr-4 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700'} text-xs leading-relaxed">
+              <div class="font-bold mb-0.5 ${m.role==='user'?'text-emerald-400':'text-cyan-400'}">${m.role==='user'?'আপনি':'AI শিক্ষক'}</div>
+              <div>${esc(m.text)}</div>
+              ${m.tip ? `<div class="mt-1 text-amber-400 font-semibold">💡 ${esc(m.tip)}</div>` : ''}
+            </div>
+          `).join('') : `<div class="text-xs text-slate-400 text-center py-6">সন্ধি, সমাস, কারক, রবীন্দ্রনাথ বা যেকোনো প্রশ্নের ব্যাখ্যা জানতে জিজ্ঞেস করুন!</div>`}
+        </div>
+        <div class="flex gap-2">
+          <input id="tutorInput" type="text" placeholder="বাংলা সাহিত্য বা ব্যাকরণের যেকোনো প্রশ্ন লিখুন..." class="flex-1 px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs" />
+          <button id="tutorSendBtn" onclick="sendTutorChat()" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">পাঠান</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+async function generateConfusionLesson() {
+  const topic = document.getElementById('genTopicInput').value.trim();
+  if (!topic) return;
+  const btn = document.getElementById('genLessonBtn');
+  btn.disabled = true; btn.textContent = 'তৈরি হচ্ছে...';
+  try {
+    const res = await fetch(`${WORKER_URL}/ai/generate-lesson`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ topic, confusion: topic })
+    });
+    const data = await res.json();
+    if (!data.ok || !data.lesson) throw new Error(data.error || 'লেসন তৈরি ব্যর্থ');
+    state.customLessons.unshift(data.lesson);
+    saveState();
+    showToast('নতুন AI মিনি লেসন তৈরি হয়েছে!');
+    startCustomLesson(0);
+  } catch (e) { showToast('ত্রুটি: ' + e.message); }
+  finally { btn.disabled = false; btn.textContent = 'লেসন বানান'; }
+}
+
+async function sendTutorChat() {
+  const input = document.getElementById('tutorInput');
+  const q = input.value.trim();
+  if (!q) return;
+  const btn = document.getElementById('tutorSendBtn');
+  btn.disabled = true; btn.textContent = '...';
+  state.chatHistory.push({ role: 'user', text: q });
+  renderChatTab();
+  try {
+    const res = await fetch(`${WORKER_URL}/ai/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question: q, history: state.chatHistory.slice(-4) })
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'AI উত্তর পাওয়া যায়নি');
+    state.chatHistory.push({ role: 'ai', text: data.reply, tip: data.keyTip || '' });
+    saveState();
+    renderChatTab();
+  } catch (e) { showToast('ত্রুটি: ' + e.message); }
+  finally { btn.disabled = false; btn.textContent = 'পাঠান'; }
+}
+
+// ==================== KEYBOARD SHORTCUTS (ISOLATED FROM INPUTS) ====================
+document.addEventListener('keydown', (e) => {
+  const tag = document.activeElement?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  if (!session) return;
+  if (session.mode === 'final_mock' || session.mode === 'bcs_mock' || session.mode === 'boss' || session.mode === 'drill_quiz' || session.mode === 'mistake_quiz') {
+    if (session.submitted) return;
+    if (['1','2','3','4'].includes(e.key)) pickMockOpt(+e.key - 1);
+    else if (e.key === 'ArrowRight') jumpMock(session.idx + 1);
+    else if (e.key === 'ArrowLeft') jumpMock(session.idx - 1);
+    else if (e.key.toLowerCase() === 'f') toggleMockFlag();
+  } else if (session.queue[session.idx]?.kind === 'mcq') {
+    if (['1','2','3','4'].includes(e.key) && !session.answeredCurrent) answerLessonMcq(+e.key - 1);
+  }
+});
+
+// ==================== PWA & BOOTSTRAP ====================
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  const btn = document.getElementById('installBtn');
+  btn.classList.remove('hidden');
+  btn.onclick = async () => {
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    btn.classList.add('hidden');
+  };
+});
+
+window.addEventListener('online', () => pullCloudNow(true));
+window.addEventListener('offline', () => updateSyncPill('offline', 'অফলাইন'));
+
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+(async function init() {
+  applyTheme();
+  try {
+    const res = await fetch('./data/curriculum.json');
+    CURRICULUM = await res.json();
+    renderCurrentTab();
+    if (state.profile) {
+      updateSyncPill('synced', 'সিঙ্কড');
+      pullCloudNow(true);
+    } else if (!state.skippedSyncPrompt) {
+      setTimeout(openSyncModal, 600);
+    }
+  } catch (e) {
+    document.getElementById('appMain').innerHTML = `<div class="p-6 text-center text-rose-400">পাঠ্যক্রম লোড করা যায়নি: ${esc(e.message)}</div>`;
+  }
+})();
+</script>
+</body>
+</html>
