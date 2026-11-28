@@ -221,7 +221,7 @@
         </div>
       </div>
       <div class="top-btns">
-        <button class="pill-btn" id="syncNowBtn" type="button" title="ক্লাউড সিঙ্ক">☁️ সিঙ্ক</button>
+        <button class="pill-btn" id="syncNowBtn" type="button" title="মোবাইল নম্বর ক্লাউড সিঙ্ক">📱 নম্বর যোগ করুন</button>
         <button class="pill-btn accent" id="addCardTopBtn" type="button">＋ কার্ড</button>
         <button class="pill-btn" id="streakBtn" type="button">🔥 ০</button>
         <button class="pill-btn" id="themeBtn" type="button" aria-label="থিম পরিবর্তন">☀️</button>
@@ -317,11 +317,12 @@
       </div>
       <div class="panel"><h3 style="font-size:15.5px; margin-bottom:4px;">৩০ দিনের অগ্রগতি ম্যাপ</h3><p style="font-size:12px; color:var(--muted);">যেকোনো দিনে ট্যাপ করে সেই দিনের কার্ডগুলো পড়ুন</p><div class="day-grid" id="dayMap"></div></div>
       <div class="panel">
-        <h3 style="font-size:15.5px; margin-bottom:6px;">☁️ হাইব্রিড ক্লাউড সিঙ্ক (অফলাইন-ফার্স্ট)</h3>
-        <p style="font-size:13px; color:var(--muted); margin-bottom:10px;">অফলাইনে সব পরিবর্তন লোকালি সেভ থাকে; অনলাইন হলেই স্বয়ংক্রিয়ভাবে ক্লাউডে সিঙ্ক হয়। ফোন ও পিসিতে একই প্রোফাইল আইডি ব্যবহার করুন।</p>
+        <h3 style="font-size:15.5px; margin-bottom:6px;">📱 মোবাইল নম্বর ক্লাউড সিঙ্ক (অফলাইন-ফার্স্ট)</h3>
+        <p style="font-size:13px; color:var(--muted); margin-bottom:10px;">অফলাইনে সব পরিবর্তন লোকালি সেভ থাকে; অনলাইন হলেই স্বয়ংক্রিয়ভাবে ক্লাউডে সিঙ্ক হয়। ফোন ও পিসিতে একই মোবাইল নম্বর দিয়ে লগইন করুন।</p>
         <div class="toolbar">
-          <input class="ctrl-input" id="syncProfileInput" type="text" placeholder="প্রোফাইল আইডি (যেমন: trewqChern-main)" />
-          <button class="btn-primary" id="saveSyncProfileBtn" type="button">প্রোফাইল সেভ ও সিঙ্ক</button>
+          <input class="ctrl-input" id="syncProfileInput" type="tel" inputmode="tel" autocomplete="tel" placeholder="মোবাইল নম্বর (যেমন: 01339129852)" />
+          <button class="btn-primary" id="saveSyncProfileBtn" type="button">নম্বর সেভ ও সিঙ্ক</button>
+          <button class="btn-secondary" id="syncNowStatsBtn" type="button">☁️ এখনই সিঙ্ক</button>
         </div>
         <div id="syncMetaLbl" style="font-size:12px; color:var(--muted); margin-top:8px;"></div>
       </div>
@@ -359,6 +360,27 @@
       <h3 id="cfTitle" style="font-size:17px; margin-bottom:8px;">নিশ্চিত করুন</h3>
       <p id="cfMsg" style="font-size:14px; color:var(--muted);"></p>
       <div class="modal-foot"><button class="btn-secondary" id="cfNo" type="button">বাতিল</button><button class="btn-danger" id="cfYes" type="button">নিশ্চিত</button></div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="syncModal" role="dialog" aria-modal="true">
+    <div class="modal-card" style="max-width:420px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <h3 style="font-size:17px;">📱 মোবাইল নম্বর ক্লাউড সিঙ্ক</h3>
+        <button class="btn-secondary" id="syncModalClose" type="button" style="padding:4px 10px; font-size:12px;">✕</button>
+      </div>
+      <p style="font-size:13px; color:var(--muted); margin-bottom:12px; line-height:1.5;">আপনার মোবাইল নম্বর দিলে ফোন ও পিসিতে আপনার সব রিভিউ অগ্রগতি, কাস্টম কার্ড, এডিট ও স্ট্যাটস স্বয়ংক্রিয়ভাবে সিঙ্ক থাকবে।</p>
+      <div class="form-grp">
+        <label class="form-lbl" for="syncModalPhoneInput">মোবাইল নম্বর (বাংলাদেশ)</label>
+        <input class="form-input" id="syncModalPhoneInput" type="tel" inputmode="tel" autocomplete="tel" placeholder="যেমন: 01339129852" />
+      </div>
+      <div id="syncModalMsg" style="font-size:12.5px; color:var(--muted); min-height:18px; margin-bottom:6px;"></div>
+      <div class="modal-foot" style="flex-wrap:wrap;">
+        <button class="btn-danger" id="syncModalDisconnect" type="button" style="display:none; margin-right:auto;">বিচ্ছিন্ন করুন</button>
+        <button class="btn-secondary" id="syncModalNow" type="button" style="display:none;">☁️ এখনই সিঙ্ক</button>
+        <button class="btn-secondary" id="syncModalSkip" type="button">এখন নয়</button>
+        <button class="btn-primary" id="syncModalSave" type="button">সংযুক্ত ও সিঙ্ক করুন</button>
+      </div>
     </div>
   </div>
 
@@ -407,16 +429,56 @@
     }
 
     const SYNC_API = 'https://birochon-anki-sync.treytrewq61.workers.dev/sync/';
-    const SYNC_PROFILE_KEY = 'birochon_anki_sync_profile';
+    const SYNC_PROFILE_KEY = 'birochon_anki_sync_phone';
+    const LEGACY_PROFILE_KEY = 'birochon_anki_sync_profile';
+    const SYNC_SKIPPED_KEY = 'birochon_anki_sync_skipped';
     const SYNC_META_KEY = 'birochon_anki_sync_meta';
 
-    function getSyncProfile() {
-      try { return localStorage.getItem(SYNC_PROFILE_KEY) || 'trewqChern-main'; } catch (e) { return 'trewqChern-main'; }
+    function bnToEnDigits(str) {
+      return String(str || '').replace(/[০-৯]/g, d => String(d.charCodeAt(0) - 0x09E6));
     }
-    function setSyncProfile(p) {
-      const clean = String(p || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) || 'trewqChern-main';
-      try { localStorage.setItem(SYNC_PROFILE_KEY, clean); } catch (e) {}
-      return clean;
+    function normalizePhone(raw) {
+      let digits = bnToEnDigits(raw).replace(/[^\d]/g, '');
+      if (digits.startsWith('8801') && digits.length === 13) digits = digits.slice(2);
+      else if (digits.length === 10 && digits.startsWith('1')) digits = '0' + digits;
+      if (digits.length < 10 || digits.length > 15) return '';
+      return digits;
+    }
+    function getSyncPhone() {
+      try {
+        const saved = localStorage.getItem(SYNC_PROFILE_KEY);
+        if (saved) {
+          const norm = normalizePhone(saved);
+          if (norm) return norm;
+        }
+        // If legacy key held a valid phone number, migrate it cleanly
+        const legacy = localStorage.getItem(LEGACY_PROFILE_KEY);
+        if (legacy && legacy !== 'trewqChern-main') {
+          const normLegacy = normalizePhone(legacy);
+          if (normLegacy) {
+            localStorage.setItem(SYNC_PROFILE_KEY, normLegacy);
+            return normLegacy;
+          }
+        }
+      } catch (e) {}
+      return '';
+    }
+    function setSyncPhone(raw) {
+      const norm = normalizePhone(raw);
+      if (!norm) return '';
+      try {
+        localStorage.setItem(SYNC_PROFILE_KEY, norm);
+        localStorage.setItem(SYNC_SKIPPED_KEY, '1');
+        localStorage.removeItem(LEGACY_PROFILE_KEY);
+      } catch (e) {}
+      return norm;
+    }
+    function clearSyncPhone() {
+      try {
+        localStorage.removeItem(SYNC_PROFILE_KEY);
+        localStorage.removeItem(LEGACY_PROFILE_KEY);
+        localStorage.setItem(SYNC_SKIPPED_KEY, '1');
+      } catch (e) {}
     }
     function loadSyncMeta() {
       try { return JSON.parse(localStorage.getItem(SYNC_META_KEY) || '{"updatedAt":0,"lastSyncedAt":0,"dirty":false}'); } catch (e) { return { updatedAt: 0, lastSyncedAt: 0, dirty: false }; }
@@ -431,14 +493,32 @@
     function updateSyncBadge(statusText) {
       const el = document.getElementById('offlineBadge');
       const metaEl = document.getElementById('syncMetaLbl');
+      const topBtn = document.getElementById('syncNowBtn');
+      const phone = getSyncPhone();
+
       if (el) {
         if (statusText) el.textContent = statusText;
+        else if (!phone) el.textContent = navigator.onLine ? '● লোকাল মোড' : '● অফলাইন মোড';
         else if (!navigator.onLine) el.textContent = syncMeta.dirty ? '● অফলাইন (সিঙ্ক বাকি)' : '● অফলাইন মোড';
         else el.textContent = syncMeta.dirty ? '☁️ সিঙ্ক বাকি' : '☁️ সিঙ্কড ✓';
       }
+      if (topBtn) {
+        if (!phone) {
+          topBtn.textContent = '📱 নম্বর যোগ করুন';
+        } else {
+          const shortPhone = phone.length >= 11 ? phone.slice(0, 5) + '…' + phone.slice(-2) : phone;
+          if (statusText && statusText.includes('সিঙ্ক হচ্ছে')) topBtn.textContent = '☁️ সিঙ্ক হচ্ছে...';
+          else if (!navigator.onLine) topBtn.textContent = '● ' + shortPhone;
+          else topBtn.textContent = (syncMeta.dirty ? '☁️ ' : '☁️ ') + shortPhone + (syncMeta.dirty ? '' : ' ✓');
+        }
+      }
       if (metaEl) {
-        const last = syncMeta.lastSyncedAt ? new Date(syncMeta.lastSyncedAt).toLocaleString('bn-BD') : 'এখনো সিঙ্ক হয়নি';
-        metaEl.textContent = 'প্রোফাইল: ' + getSyncProfile() + ' • সর্বশেষ সিঙ্ক: ' + last;
+        if (!phone) {
+          metaEl.textContent = 'কোনো মোবাইল নম্বর যুক্ত নেই — অগ্রগতি শুধু এই ডিভাইসে সেভ আছে।';
+        } else {
+          const last = syncMeta.lastSyncedAt ? new Date(syncMeta.lastSyncedAt).toLocaleString('bn-BD') : 'এখনো সিঙ্ক হয়নি';
+          metaEl.textContent = 'মোবাইল নম্বর: ' + phone + ' • সর্বশেষ সিঙ্ক: ' + last;
+        }
       }
     }
 
@@ -486,27 +566,54 @@
       return merged;
     }
 
-    async function syncWithCloud(manual) {
+    async function syncWithCloud(manual, opts) {
+      const replaceLocal = Boolean(opts && opts.replaceLocal);
+      const prof = getSyncPhone();
+      if (!prof) {
+        updateSyncBadge();
+        if (manual) openSyncModal();
+        return false;
+      }
       if (!navigator.onLine || syncInFlight) {
         updateSyncBadge();
         if (manual && !navigator.onLine) showToast('অফলাইন আছেন — অনলাইন হলেই সিঙ্ক হবে', false);
-        return;
+        return false;
       }
       syncInFlight = true;
       updateSyncBadge('☁️ সিঙ্ক হচ্ছে...');
-      const prof = getSyncProfile();
       try {
         const getResp = await fetch(SYNC_API + encodeURIComponent(prof), { method: 'GET' });
         if (!getResp.ok) throw new Error('GET failed');
         const remote = await getResp.json();
-        let shouldPush = syncMeta.dirty || !remote.exists;
-        if (remote.ok && remote.exists && remote.state) {
-          state = mergeCloudState(state, remote.state);
-          try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
-          if ((remote.updatedAt || 0) > (syncMeta.updatedAt || 0)) {
-            syncMeta.updatedAt = remote.updatedAt;
-          } else if ((syncMeta.updatedAt || 0) > (remote.updatedAt || 0)) {
+        let shouldPush = false;
+        if (replaceLocal) {
+          if (remote.ok && remote.exists && remote.state) {
+            const d = defaultState();
+            const r = remote.state;
+            state = {
+              srs: r.srs || {}, edits: r.edits || {},
+              custom: Array.isArray(r.custom) ? r.custom : [],
+              purged: Array.isArray(r.purged) ? r.purged : [],
+              stats: Object.assign(d.stats, r.stats || {}),
+              prefs: Object.assign(d.prefs, r.prefs || {})
+            };
+            syncMeta.updatedAt = remote.updatedAt || Date.now();
+          } else {
+            state = defaultState();
+            syncMeta.updatedAt = Date.now();
             shouldPush = true;
+          }
+          try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+        } else {
+          shouldPush = syncMeta.dirty || !remote.exists;
+          if (remote.ok && remote.exists && remote.state) {
+            state = mergeCloudState(state, remote.state);
+            try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+            if ((remote.updatedAt || 0) > (syncMeta.updatedAt || 0)) {
+              syncMeta.updatedAt = remote.updatedAt;
+            } else if ((syncMeta.updatedAt || 0) > (remote.updatedAt || 0)) {
+              shouldPush = true;
+            }
           }
         }
         if (shouldPush) {
@@ -522,16 +629,76 @@
         syncMeta.dirty = false;
         syncMeta.lastSyncedAt = Date.now();
         saveSyncMeta();
+        syncPrefBtns();
         updateSyncBadge('☁️ সিঙ্কড ✓');
-        if (manual) showToast('ক্লাউড সিঙ্ক সম্পন্ন ✓', false);
-        if (document.getElementById('view-study').classList.contains('active')) renderStudy(activeCard);
+        if (manual) showToast('ক্লাউড সিঙ্ক সম্পন্ন (' + prof + ') ✓', false);
+        if (document.getElementById('view-study').classList.contains('active')) renderStudy(replaceLocal ? null : activeCard);
         else if (document.getElementById('view-stats').classList.contains('active')) renderStats();
+        else if (document.getElementById('view-decks').classList.contains('active')) renderDecks();
+        else if (document.getElementById('view-browse').classList.contains('active')) renderBrowse();
+        return true;
       } catch (e) {
         updateSyncBadge('● অফলাইন / লোকাল সেভড');
         if (manual) showToast('সিঙ্ক করা যায়নি — লোকালি সেভ আছে', false);
+        return false;
       } finally {
         syncInFlight = false;
       }
+    }
+
+    function openSyncModal() {
+      const m = document.getElementById('syncModal');
+      const inp = document.getElementById('syncModalPhoneInput');
+      const msg = document.getElementById('syncModalMsg');
+      const disBtn = document.getElementById('syncModalDisconnect');
+      const nowBtn = document.getElementById('syncModalNow');
+      const skipBtn = document.getElementById('syncModalSkip');
+      const phone = getSyncPhone();
+      inp.value = phone;
+      if (phone) {
+        const last = syncMeta.lastSyncedAt ? new Date(syncMeta.lastSyncedAt).toLocaleString('bn-BD') : 'এখনো সিঙ্ক হয়নি';
+        msg.style.color = 'var(--emerald)';
+        msg.textContent = 'সংযুক্ত নম্বর: ' + phone + ' • সর্বশেষ সিঙ্ক: ' + last;
+        disBtn.style.display = 'inline-block';
+        nowBtn.style.display = 'inline-block';
+        skipBtn.textContent = 'বন্ধ করুন';
+      } else {
+        msg.style.color = 'var(--muted)';
+        msg.textContent = '';
+        disBtn.style.display = 'none';
+        nowBtn.style.display = 'none';
+        skipBtn.textContent = 'এখন নয়';
+      }
+      m.classList.add('open');
+      setTimeout(() => inp.focus(), 60);
+    }
+    function closeSyncModal() {
+      document.getElementById('syncModal').classList.remove('open');
+    }
+
+    async function connectPhoneNumber(rawInput, msgEl) {
+      const norm = normalizePhone(rawInput);
+      if (!norm) {
+        const err = 'সঠিক মোবাইল নম্বর দিন (যেমন: 01339129852)';
+        if (msgEl) { msgEl.style.color = 'var(--red)'; msgEl.textContent = err; }
+        showToast(err, false);
+        return false;
+      }
+      const prevPhone = getSyncPhone();
+      const switchingAccount = Boolean(prevPhone && prevPhone !== norm);
+      setSyncPhone(norm);
+      const statsInp = document.getElementById('syncProfileInput');
+      if (statsInp) statsInp.value = norm;
+      const modalInp = document.getElementById('syncModalPhoneInput');
+      if (modalInp) modalInp.value = norm;
+      if (msgEl) { msgEl.style.color = 'var(--amber)'; msgEl.textContent = 'সিঙ্ক করা হচ্ছে...'; }
+      updateSyncBadge('☁️ সিঙ্ক হচ্ছে...');
+      const ok = await syncWithCloud(true, { replaceLocal: switchingAccount });
+      if (ok && msgEl) {
+        msgEl.style.color = 'var(--emerald)';
+        msgEl.textContent = 'সংযুক্ত ও সিঙ্ক সম্পন্ন: ' + norm;
+      }
+      return ok;
     }
 
     function scheduleSync() {
@@ -540,7 +707,7 @@
       saveSyncMeta();
       updateSyncBadge();
       clearTimeout(syncTimer);
-      if (navigator.onLine) {
+      if (navigator.onLine && getSyncPhone()) {
         syncTimer = setTimeout(() => syncWithCloud(false), 2500);
       }
     }
@@ -768,20 +935,7 @@
             studyFilter = { day: 'all', cat: 'all' };
             document.getElementById('studyDaySel').value = 'all';
             document.querySelectorAll('[data-scat]').forEach(x => x.classList.toggle('active', x.dataset.scat === 'all'));
-            document.getElementById('syncNowBtn').addEventListener('click', () => syncWithCloud(true));
-    document.getElementById('syncProfileInput').value = getSyncProfile();
-    document.getElementById('saveSyncProfileBtn').addEventListener('click', () => {
-      const p = setSyncProfile(document.getElementById('syncProfileInput').value);
-      document.getElementById('syncProfileInput').value = p;
-      showToast('প্রোফাইল সেট হয়েছে: ' + p, false);
-      syncWithCloud(true);
-    });
-    window.addEventListener('online', () => { updateSyncBadge('☁️ অনলাইন — সিঙ্ক হচ্ছে...'); syncWithCloud(false); });
-    window.addEventListener('offline', () => updateSyncBadge());
-
-    updateSyncBadge();
-    renderStudy();
-    setTimeout(() => syncWithCloud(false), 700);
+            renderStudy();
           });
           return;
         }
@@ -931,6 +1085,7 @@
     document.addEventListener('keydown', (e) => {
       if (e.repeat) return;
       if (document.activeElement && ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) return;
+      if (document.querySelector('.modal-bg.open')) return;
       if (!document.getElementById('view-study').classList.contains('active')) return;
       if (e.key === ' ') { e.preventDefault(); if (!isFlipped) flipCard(); else rateCard(3); }
       else if (isFlipped && ['1','2','3','4'].includes(e.key)) rateCard(Number(e.key));
@@ -1090,11 +1245,61 @@
       const y = window.scrollY; document.getElementById('topbar').classList.toggle('hidden-bar', y > lastY && y > 72); lastY = y;
     }, { passive: true });
 
+    // Mobile Number Cloud Sync wiring
+    document.getElementById('syncNowBtn').addEventListener('click', openSyncModal);
+    document.getElementById('syncModalClose').addEventListener('click', closeSyncModal);
+    document.getElementById('syncModal').addEventListener('click', (e) => { if (e.target.id === 'syncModal') closeSyncModal(); });
+    document.getElementById('syncModalSkip').addEventListener('click', () => {
+      try { localStorage.setItem(SYNC_SKIPPED_KEY, '1'); } catch (e) {}
+      closeSyncModal();
+    });
+    document.getElementById('syncModalSave').addEventListener('click', async () => {
+      const ok = await connectPhoneNumber(document.getElementById('syncModalPhoneInput').value, document.getElementById('syncModalMsg'));
+      if (ok) setTimeout(closeSyncModal, 350);
+    });
+    document.getElementById('syncModalPhoneInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') document.getElementById('syncModalSave').click();
+    });
+    document.getElementById('syncModalNow').addEventListener('click', async () => {
+      await syncWithCloud(true);
+      openSyncModal();
+    });
+    document.getElementById('syncModalDisconnect').addEventListener('click', () => {
+      clearSyncPhone();
+      document.getElementById('syncProfileInput').value = '';
+      updateSyncBadge();
+      closeSyncModal();
+      showToast('মোবাইল সিঙ্ক বিচ্ছিন্ন হয়েছে (লোকাল মোড)', false);
+    });
+
+    document.getElementById('syncProfileInput').value = getSyncPhone();
+    document.getElementById('saveSyncProfileBtn').addEventListener('click', async () => {
+      await connectPhoneNumber(document.getElementById('syncProfileInput').value, null);
+    });
+    document.getElementById('syncProfileInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') document.getElementById('saveSyncProfileBtn').click();
+    });
+    document.getElementById('syncNowStatsBtn').addEventListener('click', () => syncWithCloud(true));
+
+    window.addEventListener('online', () => {
+      if (getSyncPhone()) { updateSyncBadge('☁️ অনলাইন — সিঙ্ক হচ্ছে...'); syncWithCloud(false); }
+      else updateSyncBadge();
+    });
+    window.addEventListener('offline', () => updateSyncBadge());
+
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-      navigator.serviceWorker.register('./sw.js').then(() => { document.getElementById('offlineBadge').textContent = '● অফলাইন ক্যাশড ✓'; }).catch(() => {});
+      navigator.serviceWorker.register('./sw.js').then(() => { updateSyncBadge(); }).catch(() => {});
     }
 
+    updateSyncBadge();
     renderStudy();
+    if (getSyncPhone()) {
+      setTimeout(() => syncWithCloud(false), 600);
+    } else {
+      let skipped = false;
+      try { skipped = localStorage.getItem(SYNC_SKIPPED_KEY) === '1'; } catch (e) {}
+      if (!skipped) setTimeout(openSyncModal, 600);
+    }
   </script>
 </body>
 </html>
