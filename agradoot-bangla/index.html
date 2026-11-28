@@ -166,7 +166,7 @@ function defaultState() {
     skippedSyncPrompt: false,
     theme: 'dark',
     strictMode: true,
-    unlockAll: false,
+    unlockAll: true,
     xp: 0,
     learned: {},         // lessonId -> true
     mastered: {},        // lessonId -> { score, total, date }
@@ -303,9 +303,12 @@ async function loadPart(partId) {
 }
 
 function isLessonUnlocked(partNum) {
-  if (state.unlockAll || !state.strictMode || partNum === 1) return true;
-  const prevId = 'p' + String(partNum - 1).padStart(2, '0');
-  return Boolean(state.mastered[prevId]);
+  if (state.lockSequence) {
+    if (partNum === 1) return true;
+    const prevId = 'p' + String(partNum - 1).padStart(2, '0');
+    return Boolean(state.mastered[prevId]);
+  }
+  return true;
 }
 
 function getRank(masteredCount) {
@@ -373,7 +376,7 @@ function renderLearnTab() {
           <span>স্ট্রিক্ট লার্নিং মোড (❤️ ∞)</span>
         </label>
         <label class="flex items-center gap-1.5 cursor-pointer bg-slate-800/70 px-2.5 py-1 rounded-lg border border-slate-700">
-          <input type="checkbox" ${state.unlockAll ? 'checked' : ''} onchange="state.unlockAll=this.checked;saveState();renderLearnTab();" class="accent-amber-500" />
+          <input type="checkbox" ${!state.lockSequence ? 'checked' : ''} onchange="state.lockSequence=!this.checked;state.unlockAll=this.checked;saveState();renderLearnTab();" class="accent-amber-500" />
           <span>সব অধ্যায় আনলক</span>
         </label>
       </div>
