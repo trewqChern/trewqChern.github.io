@@ -208,13 +208,18 @@ tailwind.config = {
       <h3 class="text-lg font-bold flex items-center gap-2">📱 ফোন নম্বর ক্লাউড সিঙ্ক</h3>
       <button id="btnCloseSyncModal" class="p-1 rounded-lg hover:bg-slate-800 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
     </div>
-    <p class="text-sm text-slate-400 mb-4">তোমার মোবাইল নম্বর দিলে সব ডিভাইসে প্রগ্রেস, ভুল ব্যাংক, বুকমার্ক ও AI লেসন অটো-সিঙ্ক থাকবে।</p>
+    <p class="text-sm text-slate-400 mb-3">তোমার মোবাইল নম্বর দিলে সব ডিভাইসে প্রগ্রেস, ভুল ব্যাংক, বুকমার্ক ও AI লেসন অটো-সিঙ্ক থাকবে।</p>
+    <div id="syncStatusBox" class="hidden mb-3 px-3 py-2 rounded-xl glass-2 text-xs text-slate-300"></div>
     <label class="block text-xs font-semibold text-slate-300 mb-1.5">মোবাইল নম্বর (বাংলাদেশ)</label>
     <input id="syncPhoneInput" type="tel" placeholder="যেমন: 01712345678" class="w-full px-3.5 py-2.5 rounded-xl glass-2 text-sm outline-none focus:ring-2 focus:ring-emerald-500 mb-3">
     <div id="syncModalMsg" class="text-xs mb-3 hidden"></div>
-    <div class="flex items-center gap-2">
-      <button id="btnSaveSyncPhone" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition">সিঙ্ক চালু করুন</button>
-      <button id="btnSkipSyncPhone" class="px-4 py-2.5 rounded-xl glass-2 hover:opacity-80 text-sm font-medium">পরে করব</button>
+    <div class="flex items-center gap-2 mb-2">
+      <button id="btnSaveSyncPhone" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition">সিঙ্ক চালু / সেভ করুন</button>
+      <button id="btnSkipSyncPhone" class="px-4 py-2.5 rounded-xl glass-2 hover:opacity-80 text-sm font-medium">বন্ধ</button>
+    </div>
+    <div id="syncManualActions" class="hidden grid grid-cols-2 gap-2 pt-2 border-t border-slate-700/60">
+      <button id="btnSyncNow" class="py-2 px-3 rounded-xl bg-indigo-600/80 hover:bg-indigo-500 text-white text-xs font-semibold transition">🔄 এখনই সিঙ্ক করুন</button>
+      <button id="btnForcePullCloud" class="py-2 px-3 rounded-xl glass-2 hover:opacity-90 text-xs font-semibold text-emerald-300 transition">⬇️ ক্লাউড রিস্টোর</button>
     </div>
   </div>
 </div>
@@ -325,44 +330,158 @@ function normalizePhone(input) {
   return s.length >= 10 ? "phone_" + s : "";
 }
 
-async function pullFromCloud() {
-  if (!syncProfile) return;
-  syncStatus = "syncing";
-  updateSyncPill();
-  try {
-    const r = await fetch(`${WORKER_URL}/sync/${encodeURIComponent(syncProfile)}`);
-    const d = await r.json();
-    if (d.ok && d.found && d.state && (d.updatedAt || 0) > (state.updatedAt || 0)) {
-      state = { ...DEFAULT_STATE, ...d.state, updatedAt: d.updatedAt };
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-      rebuildIndex();
-      applyTheme();
-      renderAll();
-      showToast("ক্লাউড থেকে সর্বশেষ প্রগ্রেস লোড হয়েছে");
-    } else if (d.ok && (!d.found || (state.updatedAt || 0) > (d.updatedAt || 0))) {
-      await pushToCloud();
-    }
-    syncStatus = "synced";
-  } catch (e) {
-    syncStatus = "offline";
-  }
-  updateSyncPill();
+let lastCloudSyncAt = 0;
+let lastSyncError = "";
+
+function hasRealProgress(st) {
+  if (!st) return false;
+  return (st.xp || 0) > 0
+    || Object.keys(st.completedLessons || {}).length > 0
+    || Object.keys(st.lessonMocks || {}).length > 0
+    || Object.keys(st.bossPassed || {}).length > 0
+    || Object.keys(st.writtenDone || {}).length > 0
+    || Object.keys(st.lessonProgress || {}).length > 0
+    || (st.customLessons || []).length > 0;
 }
 
-async function pushToCloud() {
-  if (!syncProfile) return;
+function mergeStates(local, cloud) {
+  const newer = (cloud.updatedAt || 0) >= (local.updatedAt || 0) ? cloud : local;
+  const merged = { ...DEFAULT_STATE, ...newer };
+  merged.xp = Math.max(local.xp || 0, cloud.xp || 0);
+  const comp = { ...(cloud.completedLessons || {}) };
+  for (const [k, v] of Object.entries(local.completedLessons || {})) {
+    if (!comp[k]) comp[k] = v;
+    else comp[k] = {
+      ...comp[k],
+      ...v,
+      bestAcc: Math.max(comp[k].bestAcc || 0, v.bestAcc || 0),
+      passed: Boolean(comp[k].passed || v.passed),
+      learned: Boolean(comp[k].learned || v.learned),
+      attempts: Math.max(comp[k].attempts || 0, v.attempts || 0),
+    };
+  }
+  merged.completedLessons = comp;
+  const mocks = { ...(cloud.lessonMocks || {}) };
+  for (const [k, v] of Object.entries(local.lessonMocks || {})) {
+    if (!mocks[k]) mocks[k] = v;
+    else mocks[k] = {
+      ...mocks[k],
+      ...v,
+      bestScore: Math.max(mocks[k].bestScore || 0, v.bestScore || 0),
+      bestPct: Math.max(mocks[k].bestPct || 0, v.bestPct || 0),
+      passed: Boolean(mocks[k].passed || v.passed),
+      attempts: Math.max(mocks[k].attempts || 0, v.attempts || 0),
+    };
+  }
+  merged.lessonMocks = mocks;
+  merged.bossPassed = { ...(cloud.bossPassed || {}), ...(local.bossPassed || {}) };
+  merged.writtenDone = { ...(cloud.writtenDone || {}), ...(local.writtenDone || {}) };
+  merged.bookmarks = Array.from(new Set([...(cloud.bookmarks || []), ...(local.bookmarks || [])]));
+  merged.mistakes = (cloud.updatedAt || 0) >= (local.updatedAt || 0)
+    ? (cloud.mistakes || [])
+    : (local.mistakes || []);
+  const lp = { ...(cloud.lessonProgress || {}) };
+  for (const [k, v] of Object.entries(local.lessonProgress || {})) {
+    if (!lp[k] || (local.updatedAt || 0) > (cloud.updatedAt || 0)) lp[k] = v;
+  }
+  merged.lessonProgress = lp;
+  const clMap = new Map();
+  for (const cl of (cloud.customLessons || [])) if (cl && cl.id) clMap.set(cl.id, cl);
+  for (const cl of (local.customLessons || [])) if (cl && cl.id) clMap.set(cl.id, cl);
+  merged.customLessons = Array.from(clMap.values());
+  merged.cardChats = { ...(cloud.cardChats || {}), ...(local.cardChats || {}) };
+  merged.updatedAt = Math.max(local.updatedAt || 0, cloud.updatedAt || 0, Date.now());
+  return merged;
+}
+
+function formatDisplayPhone(prof) {
+  if (!prof) return "";
+  let s = String(prof).replace(/^phone_/, "");
+  if (s.startsWith("880") && s.length === 13) s = s.slice(2);
+  return s;
+}
+
+async function pullFromCloud(opts = {}) {
+  const { forceCloud = false, silent = false } = opts;
+  if (!syncProfile) return false;
+  syncStatus = "syncing";
+  lastSyncError = "";
+  updateSyncPill();
+  try {
+    const r = await fetch(`${WORKER_URL}/sync/${encodeURIComponent(syncProfile)}?t=${Date.now()}`, {
+      method: "GET",
+      cache: "no-store"
+    });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || "Sync failed");
+    lastCloudSyncAt = Date.now();
+
+    if (d.found && d.state) {
+      const localHasData = hasRealProgress(state);
+      const cloudNewer = (d.updatedAt || 0) > (state.updatedAt || 0);
+      if (forceCloud || !localHasData) {
+        state = { ...DEFAULT_STATE, ...d.state, updatedAt: d.updatedAt || Date.now() };
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        rebuildIndex();
+        applyTheme();
+        renderAll();
+        if (!silent) showToast("☁️ ক্লাউড থেকে প্রগ্রেস লোড হয়েছে!");
+      } else if (cloudNewer) {
+        state = mergeStates(state, d.state);
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        rebuildIndex();
+        applyTheme();
+        renderAll();
+        await pushToCloud(false);
+        if (!silent) showToast("☁️ ক্লাউড ও লোকাল প্রগ্রেস সিঙ্ক হয়েছে!");
+      } else if ((state.updatedAt || 0) > (d.updatedAt || 0)) {
+        state = mergeStates(state, d.state);
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        await pushToCloud(false);
+        if (!silent) showToast("☁️ লোকাল প্রগ্রেস ক্লাউডে সিঙ্ক হয়েছে!");
+      }
+      syncStatus = "synced";
+    } else {
+      await pushToCloud(false);
+      syncStatus = "synced";
+      if (!silent) showToast("☁️ নতুন ক্লাউড ব্যাকআপ তৈরি হয়েছে!");
+    }
+    updateSyncPill();
+    updateSyncModalStatus();
+    return true;
+  } catch (e) {
+    lastSyncError = String(e.message || e);
+    syncStatus = "offline";
+    updateSyncPill();
+    updateSyncModalStatus();
+    if (!silent) showToast("সিঙ্ক করা যায়নি — ইন্টারনেট সংযোগ চেক করুন");
+    return false;
+  }
+}
+
+async function pushToCloud(keepalive = false) {
+  if (!syncProfile) return false;
   try {
     const r = await fetch(`${WORKER_URL}/sync/${encodeURIComponent(syncProfile)}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ state, updatedAt: state.updatedAt })
+      cache: "no-store",
+      keepalive: Boolean(keepalive),
+      body: JSON.stringify({ state, updatedAt: state.updatedAt || Date.now() })
     });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const d = await r.json();
     syncStatus = d.ok ? "synced" : "offline";
+    if (d.ok) { lastCloudSyncAt = Date.now(); lastSyncError = ""; }
+    else lastSyncError = d.error || "Upload failed";
   } catch (e) {
+    lastSyncError = String(e.message || e);
     syncStatus = "offline";
   }
   updateSyncPill();
+  updateSyncModalStatus();
+  return syncStatus === "synced";
 }
 
 function showToast(msg) {
@@ -2927,8 +3046,30 @@ document.getElementById("btnTheme").addEventListener("click", () => {
 
 document.getElementById("btnClosePlayer").addEventListener("click", closePlayer);
 
+function updateSyncModalStatus() {
+  const box = document.getElementById("syncStatusBox");
+  const acts = document.getElementById("syncManualActions");
+  if (!box || !acts) return;
+  if (syncProfile) {
+    box.classList.remove("hidden");
+    acts.classList.remove("hidden");
+    const phoneDisp = formatDisplayPhone(syncProfile);
+    const timeStr = lastCloudSyncAt ? new Date(lastCloudSyncAt).toLocaleTimeString("bn-BD") : "এখনো হয়নি";
+    const statusText = syncStatus === "synced" ? "✅ সিঙ্কড" : syncStatus === "syncing" ? "🔄 সিঙ্ক হচ্ছে..." : `⚠️ অফলাইন${lastSyncError ? " (" + lastSyncError + ")" : ""}`;
+    box.innerHTML = `<div class="flex items-center justify-between"><span>যুক্ত নম্বর: <strong class="text-white">${phoneDisp}</strong></span><span>${statusText}</span></div><div class="text-[11px] text-slate-400 mt-1">সর্বশেষ সিঙ্ক: ${timeStr} · লোকাল XP: ${state.xp || 0}</div>`;
+  } else {
+    box.classList.add("hidden");
+    acts.classList.add("hidden");
+  }
+}
+
 function openSyncModal() {
   const m = document.getElementById("syncModal");
+  const inp = document.getElementById("syncPhoneInput");
+  if (inp && syncProfile && !inp.value) inp.value = formatDisplayPhone(syncProfile);
+  const msg = document.getElementById("syncModalMsg");
+  if (msg) msg.classList.add("hidden");
+  updateSyncModalStatus();
   m.classList.remove("hidden");
   m.classList.add("flex");
 }
@@ -2943,7 +3084,7 @@ document.getElementById("btnSkipSyncPhone").addEventListener("click", () => {
   try { localStorage.setItem("du_c_math_sync_skipped", "1"); } catch (e) {}
   closeSyncModal();
 });
-document.getElementById("btnSaveSyncPhone").addEventListener("click", () => {
+document.getElementById("btnSaveSyncPhone").addEventListener("click", async () => {
   const raw = document.getElementById("syncPhoneInput").value;
   const norm = normalizePhone(raw);
   const msg = document.getElementById("syncModalMsg");
@@ -2952,11 +3093,18 @@ document.getElementById("btnSaveSyncPhone").addEventListener("click", () => {
     msg.className = "text-xs text-rose-400 mb-3";
     return;
   }
+  const changed = syncProfile !== norm;
   syncProfile = norm;
   try { localStorage.setItem(PROFILE_KEY, syncProfile); } catch (e) {}
   closeSyncModal();
-  pullFromCloud();
-  showToast("ফোন নম্বর সিঙ্ক যুক্ত হয়েছে!");
+  await pullFromCloud({ forceCloud: changed && !hasRealProgress(state) });
+});
+document.getElementById("btnSyncNow").addEventListener("click", async () => {
+  await pullFromCloud({ forceCloud: false, silent: false });
+});
+document.getElementById("btnForcePullCloud").addEventListener("click", async () => {
+  closeSyncModal();
+  await pullFromCloud({ forceCloud: true, silent: false });
 });
 
 // Floating Lesson AI Chat bindings
@@ -3032,9 +3180,19 @@ document.addEventListener("keydown", e => {
   }
 });
 
-window.addEventListener("online", () => { if (syncProfile) pullFromCloud(); });
-window.addEventListener("pagehide", () => { if (session && session.kind === "lesson") saveLessonProgressSnapshot(true); });
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && session && session.kind === "lesson") saveLessonProgressSnapshot(true); });
+window.addEventListener("online", () => { if (syncProfile) pullFromCloud({ silent: true }); });
+window.addEventListener("pagehide", () => {
+  if (session && session.kind === "lesson") saveLessonProgressSnapshot(true);
+  if (syncProfile && syncDebounce) { clearTimeout(syncDebounce); syncDebounce = null; pushToCloud(true); }
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") {
+    if (session && session.kind === "lesson") saveLessonProgressSnapshot(true);
+    if (syncProfile && syncDebounce) { clearTimeout(syncDebounce); syncDebounce = null; pushToCloud(true); }
+  } else if (document.visibilityState === "visible" && syncProfile && (Date.now() - lastCloudSyncAt) > 15000) {
+    pullFromCloud({ silent: true });
+  }
+});
 
 let deferredPwaPrompt = null;
 window.addEventListener("beforeinstallprompt", (e) => {
