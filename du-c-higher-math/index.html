@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>DU-C উচ্চতর গণিত মাস্টার | বিভাগ পরিবর্তন (২০২৬–২৭)</title>
-<meta name="theme-color" content="#07090f">
+<meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="DU-C গণিত">
@@ -33,12 +33,17 @@ tailwind.config = {
 <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 <style>
   :root {
-    --bg: #07090f;
-    --surface: #0f1422;
-    --surface-2: #161d31;
-    --border: rgba(148, 163, 184, 0.16);
-    --text: #f1f5f9;
+    --bg: #000000;
+    --surface: #05070a;
+    --surface-2: #0a0f16;
+    --border: rgba(0, 245, 212, 0.22);
+    --text: #f8fafc;
     --muted: #94a3b8;
+    --neon-green: #00ff9d;
+    --neon-cyan: #00e5ff;
+    --neon-purple: #c084fc;
+    --neon-amber: #ffbe0b;
+    --neon-pink: #ff2e63;
   }
   html:not(.dark) {
     --bg: #f8fafc;
@@ -94,6 +99,60 @@ tailwind.config = {
   .glass, .glass-2 { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
   .recall-blur { filter: blur(6px); user-select: none; transition: filter 0.18s ease; cursor: pointer; }
   .recall-blur.revealed { filter: none; user-select: text; }
+
+  /* True AMOLED Black + Crisp Neon Night Mode (GPU-light for Android WebView) */
+  html.dark, html.dark body { background: #000000 !important; color: #f8fafc; }
+  html.dark header.glass {
+    background: #000000 !important;
+    border-bottom: 1px solid rgba(0, 229, 255, 0.32) !important;
+    box-shadow: 0 1px 14px rgba(0, 229, 255, 0.12);
+  }
+  html.dark nav.glass {
+    background: #000000 !important;
+    border-top: 1px solid rgba(0, 229, 255, 0.30) !important;
+  }
+  html.dark .glass {
+    background: #05070a !important;
+    border: 1px solid rgba(0, 245, 212, 0.20) !important;
+  }
+  html.dark .glass-2 {
+    background: #0a0f16 !important;
+    border: 1px solid rgba(0, 229, 255, 0.22) !important;
+  }
+  html.dark .bg-slate-950, html.dark .bg-slate-950\/60, html.dark .bg-slate-950\/50, html.dark .bg-slate-950\/70 {
+    background-color: #000000 !important;
+  }
+  html.dark .bg-slate-900, html.dark .bg-slate-900\/70, html.dark .bg-slate-900\/60, html.dark .bg-slate-900\/50, html.dark .bg-slate-900\/90, html.dark .bg-\[\#0b1120\] {
+    background-color: #05070a !important;
+  }
+  html.dark .text-emerald-300, html.dark .text-emerald-400 { color: #00ff9d !important; }
+  html.dark .text-sky-300, html.dark .text-cyan-300 { color: #00e5ff !important; }
+  html.dark .text-amber-300 { color: #ffbe0b !important; }
+  html.dark .text-rose-300, html.dark .text-rose-400 { color: #ff3b6b !important; }
+  html.dark .text-indigo-300, html.dark .text-violet-300 { color: #c084fc !important; }
+  html.dark .bg-emerald-600 {
+    background-color: #00d98b !important;
+    color: #000000 !important;
+    box-shadow: 0 0 12px rgba(0, 255, 157, 0.32);
+  }
+  html.dark .bg-emerald-600:hover { background-color: #00ff9d !important; }
+  html.dark .bg-indigo-600 {
+    background-color: #9333ea !important;
+    box-shadow: 0 0 12px rgba(192, 132, 252, 0.30);
+  }
+  html.dark .bg-amber-500 {
+    background-color: #ffbe0b !important;
+    color: #000000 !important;
+    box-shadow: 0 0 12px rgba(255, 190, 11, 0.32);
+  }
+  html.dark .border-slate-800, html.dark .border-slate-700\/70, html.dark .border-slate-700\/60 {
+    border-color: rgba(0, 229, 255, 0.16) !important;
+  }
+  html.dark .katex { color: #e2f8ff; }
+  html.dark input:focus, html.dark select:focus, html.dark textarea:focus {
+    border-color: #00e5ff !important;
+    box-shadow: 0 0 0 2px rgba(0, 229, 255, 0.25) !important;
+  }
 </style>
 </head>
 <body class="min-h-screen pb-24 md:pb-10">
