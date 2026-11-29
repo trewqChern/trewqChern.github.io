@@ -88,6 +88,10 @@ tailwind.config = {
     .glass, .glass-2 { border: 1px solid #cbd5e1 !important; background: #fff !important; }
   }
 
+  
+  .cv-card { content-visibility: auto; contain-intrinsic-size: auto 240px; contain: layout style; }
+  .cv-chapter { content-visibility: auto; contain-intrinsic-size: auto 560px; contain: layout style; }
+  .glass, .glass-2 { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
   .recall-blur { filter: blur(6px); user-select: none; transition: filter 0.18s ease; cursor: pointer; }
   .recall-blur.revealed { filter: none; user-select: text; }
 </style>
@@ -505,6 +509,8 @@ function escHtml(s) {
     .replace(/"/g, "&quot;");
 }
 
+let _mathRenderJobId = 0;
+
 function renderMath(el) {
   if (!el || typeof renderMathInElement !== "function") return;
   try {
@@ -519,6 +525,26 @@ function renderMath(el) {
       strict: false
     });
   } catch (e) {}
+}
+
+function renderMathChunked(root, selector) {
+  if (!root || typeof renderMathInElement !== "function") return;
+  const nodes = Array.from(root.querySelectorAll(selector));
+  if (nodes.length <= 4) {
+    nodes.forEach(n => renderMath(n));
+    return;
+  }
+  const jobId = ++_mathRenderJobId;
+  let i = 0;
+  function step() {
+    if (jobId !== _mathRenderJobId) return;
+    const end = Math.min(i + 3, nodes.length);
+    for (; i < end; i++) {
+      if (nodes[i].isConnected) renderMath(nodes[i]);
+    }
+    if (i < nodes.length) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
 }
 
 function renderLatexDisplay(latex) {
@@ -2345,8 +2371,11 @@ let qbTypeFilter = "all"; // all | mcq | written
 let qbLessonFilter = "all";
 let qbSearch = "";
 let qbHideAnswers = false;
-let qbShowStats = true;
+let qbShowStats = false;
 let qbShowAllSeen = true;
+let qbLimit = 15;
+let _qbSearchTimer = null;
+let _cachedPyqStats = null;
 
 function getAllPyqItems() {
   const papers = CURRICULUM.pyqPapers || [];
@@ -2393,6 +2422,7 @@ function getAllPyqItems() {
 }
 
 function computePyqStats() {
+  if (_cachedPyqStats) return _cachedPyqStats;
   const papers = CURRICULUM.pyqPapers || [];
   const years = papers.map(p => p.year);
   const items = getAllPyqItems();
@@ -2419,7 +2449,8 @@ function computePyqStats() {
   const subtopicRows = Object.values(bySubtopic).sort((a, b) => b.total - a.total);
   const everyYear = lessonRows.filter(r => years.every(y => (r.byYear[y] || 0) > 0));
   const threePlus = lessonRows.filter(r => !years.every(y => (r.byYear[y] || 0) > 0) && years.filter(y => (r.byYear[y] || 0) > 0).length >= Math.max(2, years.length - 1));
-  return { years, items, lessonRows, subtopicRows, everyYear, threePlus, byLesson };
+  _cachedPyqStats = { years, items, lessonRows, subtopicRows, everyYear, threePlus, byLesson };
+  return _cachedPyqStats;
 }
 
 function startPyqPaperMock(yearOrAll) {
@@ -2599,12 +2630,12 @@ function renderMockTab() {
             <input id="qbSearchInput" type="search" value="${escHtml(qbSearch)}" placeholder="প্রশ্ন, সাব-টপিক বা সূত্র খুঁজো..." class="px-3 py-2 rounded-xl glass-2 text-xs outline-none focus:ring-2 focus:ring-emerald-500">
           </div>
 
-          <!-- All-Seen Cards List -->
+          <!-- All-Seen Cards List (Paginated for 60fps Android WebView) -->
           <div class="space-y-3" id="qbAllSeenList">
-            ${filteredQb.length ? filteredQb.map((it, idx) => {
+            ${filteredQb.length ? filteredQb.slice(0, qbLimit).map((it, idx) => {
               if (it.kind === "mcq") {
                 return `
-                  <article class="rounded-xl bg-slate-900/70 border border-slate-800 p-3.5 sm:p-4 space-y-2.5">
+                  <article class="cv-card qb-card rounded-xl bg-slate-900/70 border border-slate-800 p-3.5 sm:p-4 space-y-2.5">
                     <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
                       <span class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 font-bold font-mono">${escHtml(it.year)}</span>
                       <span class="px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 font-mono">${escHtml(it.origQid)}</span>
@@ -2633,7 +2664,7 @@ function renderMockTab() {
                 `;
               } else {
                 return `
-                  <article class="rounded-xl bg-slate-900/70 border border-indigo-500/30 p-3.5 sm:p-4 space-y-2.5">
+                  <article class="cv-card qb-card rounded-xl bg-slate-900/70 border border-indigo-500/30 p-3.5 sm:p-4 space-y-2.5">
                     <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
                       <span class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 font-bold font-mono">${escHtml(it.year)}</span>
                       <span class="px-2 py-0.5 rounded-md bg-indigo-600/30 text-indigo-200 font-bold">✍️ লিখিত (${escHtml(it.origQid)}) · ১ নম্বর</span>
@@ -2662,6 +2693,12 @@ function renderMockTab() {
               }
             }).join("") : `<div class="text-center py-8 text-sm text-slate-400">এই ফিল্টারে কোনো প্রশ্ন পাওয়া যায়নি।</div>`}
           </div>
+          ${filteredQb.length > qbLimit ? `
+            <div class="flex flex-wrap items-center justify-center gap-2 pt-2">
+              <button id="btnQbLoadMore" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">আরো ১৫টি প্রশ্ন দেখো (${Math.min(qbLimit, filteredQb.length)} / ${filteredQb.length})</button>
+              <button id="btnQbShowAll" class="px-3.5 py-2 rounded-xl glass-2 text-xs font-semibold text-slate-300">সব ${filteredQb.length}টি একসাথে</button>
+            </div>
+          ` : ''}
         </div>
       </div>
       ` : ''}
@@ -2727,8 +2764,8 @@ function renderMockTab() {
     if (hAns) hAns.addEventListener("click", () => { qbHideAnswers = !qbHideAnswers; renderMockTab(); });
     const rFilt = document.getElementById("btnQbResetFilters");
     if (rFilt) rFilt.addEventListener("click", () => { qbYearFilter = "all"; qbTypeFilter = "all"; qbLessonFilter = "all"; qbSearch = ""; renderMockTab(); });
-    document.querySelectorAll(".qb-year-pill").forEach(b => b.addEventListener("click", () => { qbYearFilter = b.dataset.qbyear; renderMockTab(); }));
-    document.querySelectorAll(".qb-type-pill").forEach(b => b.addEventListener("click", () => { qbTypeFilter = b.dataset.qbtype; renderMockTab(); }));
+    document.querySelectorAll(".qb-year-pill").forEach(b => b.addEventListener("click", () => { qbYearFilter = b.dataset.qbyear; qbLimit = 15; renderMockTab(); }));
+    document.querySelectorAll(".qb-type-pill").forEach(b => b.addEventListener("click", () => { qbTypeFilter = b.dataset.qbtype; qbLimit = 15; renderMockTab(); }));
     document.querySelectorAll(".qb-jump-year").forEach(b => b.addEventListener("click", () => {
       qbYearFilter = b.dataset.qbJumpYear; qbTypeFilter = "all"; qbLessonFilter = "all";
       renderMockTab();
@@ -2745,10 +2782,20 @@ function renderMockTab() {
       document.getElementById("qbAllSeenList")?.scrollIntoView({ behavior: "smooth", block: "start" });
     }));
     const lSel = document.getElementById("qbLessonSelect");
-    if (lSel) lSel.addEventListener("change", e => { qbLessonFilter = e.target.value; renderMockTab(); });
+    if (lSel) lSel.addEventListener("change", e => { qbLessonFilter = e.target.value; qbLimit = 15; renderMockTab(); });
     const sInp = document.getElementById("qbSearchInput");
-    if (sInp) sInp.addEventListener("input", e => { qbSearch = e.target.value; renderMockTab(); });
-    renderMath(main);
+    if (sInp) sInp.addEventListener("input", e => {
+      const val = e.target.value;
+      clearTimeout(_qbSearchTimer);
+      _qbSearchTimer = setTimeout(() => {
+        qbSearch = val; qbLimit = 15; renderMockTab();
+        const ni = document.getElementById("qbSearchInput");
+        if (ni) { ni.focus(); ni.setSelectionRange(val.length, val.length); }
+      }, 260);
+    });
+    document.getElementById("btnQbLoadMore")?.addEventListener("click", () => { qbLimit += 15; renderMockTab(); });
+    document.getElementById("btnQbShowAll")?.addEventListener("click", () => { qbLimit = 500; renderMockTab(); });
+    renderMathChunked(main, ".qb-card");
     return;
   }
 
@@ -3056,6 +3103,8 @@ function renderReviewTab() {
 let notesSubTab = "sticky"; // sticky | formulas
 let stickyBlurMode = false;
 let stickyLessonFilter = "all";
+let stickyLimit = 3;
+let _notesSearchTimer = null;
 
 function renderNotesTab() {
   const main = document.getElementById("mainView");
@@ -3094,7 +3143,7 @@ function renderNotesTab() {
       ${notesSubTab === 'sticky' && stickyBlurMode ? `
         <div class="rounded-xl bg-amber-500/15 border border-amber-500/35 px-3.5 py-2.5 text-xs text-amber-200 flex flex-wrap items-center justify-between gap-2 no-print">
           <span>🫣 <strong>একটিভ রিকল মোড চালু:</strong> যেকোনো ঝাপসা বক্সে ট্যাপ করে উত্তর দেখো, তারপর ✅ মনে আছে বা 🔴 আবার দেখব মার্ক করো (ক্লাউডে সেভ হবে)।</span>
-          <span class="font-mono font-bold">✅ ${totalMastered} · 🔴 ${totalReview}</span>
+          <span id="stickyMasteryCounts" class="font-mono font-bold">✅ ${totalMastered} · 🔴 ${totalReview}</span>
         </div>
       ` : ''}
 
@@ -3118,12 +3167,12 @@ function renderNotesTab() {
 
       ${notesSubTab === 'sticky' ? `
         <div class="space-y-6" id="stickyNotesContainer">
-          ${filteredSticky.length ? filteredSticky.map(ch => {
+          ${filteredSticky.length ? filteredSticky.slice(0, stickyLimit).map(ch => {
             const dna = pyqStats.byLesson[ch.lessonId];
             const dnaTotal = dna ? dna.total : 0;
             const dnaSubs = dna ? Object.entries(dna.subtopics).sort((a,b) => b[1]-a[1]).slice(0, 3).map(([k,v]) => `${k} (${v}×)`).join(", ") : "";
             return `
-              <section class="glass rounded-2xl p-4 sm:p-5 space-y-4 border border-slate-700/70">
+              <section class="cv-chapter sticky-card glass rounded-2xl p-4 sm:p-5 space-y-4 border border-slate-700/70">
                 <!-- 1. Header + Live DU PYQ DNA Badge -->
                 <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2 pb-3 border-b border-slate-800">
                   <div>
@@ -3199,6 +3248,12 @@ function renderNotesTab() {
               </section>
             `;
           }).join("") : `<div class="text-center py-8 text-sm text-slate-400">এই ফিল্টারে কোনো অধ্যায় পাওয়া যায়নি।</div>`}
+          ${filteredSticky.length > stickyLimit ? `
+            <div class="flex flex-wrap items-center justify-center gap-2 pt-2 no-print">
+              <button id="btnStickyLoadMore" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">আরো ৩টি অধ্যায় দেখো (${Math.min(stickyLimit, filteredSticky.length)} / ${filteredSticky.length})</button>
+              <button id="btnStickyShowAll" class="px-3.5 py-2 rounded-xl glass-2 text-xs font-semibold text-slate-300">সব ${filteredSticky.length}টি অধ্যায় দেখো</button>
+            </div>
+          ` : ''}
         </div>
       ` : `
         <div class="space-y-5" id="cheatTables">
@@ -3235,29 +3290,60 @@ function renderNotesTab() {
   document.getElementById("btnNotesSticky")?.addEventListener("click", () => { notesSubTab = "sticky"; renderNotesTab(); });
   document.getElementById("btnNotesFormulas")?.addEventListener("click", () => { notesSubTab = "formulas"; renderNotesTab(); });
   document.getElementById("btnToggleBlurRecall")?.addEventListener("click", () => { stickyBlurMode = !stickyBlurMode; renderNotesTab(); });
-  document.getElementById("cheatSearchInput")?.addEventListener("input", e => { cheatSearch = e.target.value; renderNotesTab(); });
-  document.getElementById("stickyChapterSelect")?.addEventListener("change", e => { stickyLessonFilter = e.target.value; renderNotesTab(); });
-  document.getElementById("btnPrintNotes")?.addEventListener("click", () => window.print());
-  document.querySelectorAll(".cmod-pill").forEach(b => b.addEventListener("click", () => { cheatModuleFilter = b.dataset.cmod; stickyLessonFilter = "all"; renderNotesTab(); }));
+  document.getElementById("cheatSearchInput")?.addEventListener("input", e => {
+    const val = e.target.value;
+    clearTimeout(_notesSearchTimer);
+    _notesSearchTimer = setTimeout(() => {
+      cheatSearch = val; stickyLimit = 3; renderNotesTab();
+      const ni = document.getElementById("cheatSearchInput");
+      if (ni) { ni.focus(); ni.setSelectionRange(val.length, val.length); }
+    }, 260);
+  });
+  document.getElementById("stickyChapterSelect")?.addEventListener("change", e => { stickyLessonFilter = e.target.value; stickyLimit = 3; renderNotesTab(); });
+  document.getElementById("btnPrintNotes")?.addEventListener("click", () => {
+    if (notesSubTab === "sticky" && stickyLimit < 30) { stickyLimit = 30; renderNotesTab(); setTimeout(() => window.print(), 450); }
+    else window.print();
+  });
+  document.getElementById("btnStickyLoadMore")?.addEventListener("click", () => { stickyLimit += 3; renderNotesTab(); });
+  document.getElementById("btnStickyShowAll")?.addEventListener("click", () => { stickyLimit = 30; renderNotesTab(); });
+  document.querySelectorAll(".cmod-pill").forEach(b => b.addEventListener("click", () => { cheatModuleFilter = b.dataset.cmod; stickyLessonFilter = "all"; stickyLimit = 3; renderNotesTab(); }));
   document.querySelectorAll(".recall-blur").forEach(el => el.addEventListener("click", () => el.classList.toggle("revealed")));
   document.querySelectorAll(".sticky-mark").forEach(b => b.addEventListener("click", () => {
     if (!state.stickyMastered) state.stickyMastered = {};
     const k = b.dataset.mk, v = b.dataset.val;
-    state.stickyMastered[k] = (state.stickyMastered[k] === v) ? "" : v;
-    if (!state.stickyMastered[k]) delete state.stickyMastered[k];
+    const next = (state.stickyMastered[k] === v) ? "" : v;
+    if (next) state.stickyMastered[k] = next; else delete state.stickyMastered[k];
     saveState();
-    renderNotesTab();
+    // In-place button class update (zero full re-render!)
+    const row = b.parentElement;
+    if (row) {
+      row.querySelectorAll(".sticky-mark").forEach(btn => {
+        const bv = btn.dataset.val;
+        const active = next === bv;
+        btn.className = "sticky-mark px-1.5 py-0.5 rounded text-[11px] border " + (active
+          ? (bv === "ok" ? "bg-emerald-600 text-white border-emerald-400" : "bg-rose-600 text-white border-rose-400")
+          : (bv === "ok" ? "glass-2 text-slate-400 hover:text-emerald-300" : "glass-2 text-slate-400 hover:text-rose-300"));
+      });
+    }
+    const cnt = document.getElementById("stickyMasteryCounts");
+    if (cnt) {
+      const mOk = Object.values(state.stickyMastered).filter(x => x === "ok").length;
+      const mAg = Object.values(state.stickyMastered).filter(x => x === "again").length;
+      cnt.textContent = `✅ ${mOk} · 🔴 ${mAg}`;
+    }
   }));
   document.querySelectorAll(".sticky-jump-pyq").forEach(b => b.addEventListener("click", () => {
     qbLessonFilter = b.dataset.stickyJumpPyq;
     qbYearFilter = "all";
     qbTypeFilter = "all";
     qbSearch = "";
+    qbLimit = 25;
     activeTab = "mock";
     renderAll();
     setTimeout(() => document.getElementById("qbAllSeenList")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
   }));
-  renderMath(main);
+  if (notesSubTab === "sticky") renderMathChunked(main, ".sticky-card");
+  else renderMathChunked(main, "#cheatTables section");
 }
 
 /* ==================== AI TUTOR & CONFUSION LESSON GENERATOR ==================== */
