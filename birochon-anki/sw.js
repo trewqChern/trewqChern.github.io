@@ -1,4 +1,4 @@
-const CACHE_NAME = 'birochon-anki-v2';
+const CACHE_NAME = 'birochon-anki-v3';
 const CORE_ASSETS = [
   './',
   './index.html',
