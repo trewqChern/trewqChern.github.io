@@ -589,10 +589,10 @@ function escHtml(s) {
 
 let _mathRenderJobId = 0;
 
-function renderMath(el) {
+function renderMath(el, includeDetails = false) {
   if (!el || typeof renderMathInElement !== "function") return;
   try {
-    const isDetailsSelf = el.tagName === "DETAILS";
+    const forceAll = includeDetails || el.tagName === "DETAILS";
     renderMathInElement(el, {
       delimiters: [
         { left: "$$", right: "$$", display: true },
@@ -600,13 +600,13 @@ function renderMath(el) {
         { left: "\\(", right: "\\)", display: false },
         { left: "\\[", right: "\\]", display: true }
       ],
-      ignoredTags: isDetailsSelf
+      ignoredTags: forceAll
         ? ["script", "noscript", "style", "textarea", "pre", "code"]
         : ["script", "noscript", "style", "textarea", "pre", "code", "details"],
       throwOnError: false,
       strict: false
     });
-    if (!isDetailsSelf) {
+    if (!forceAll) {
       el.querySelectorAll("details > summary").forEach(sm => {
         renderMathInElement(sm, {
           delimiters: [
@@ -626,12 +626,17 @@ function bindLazyMathDetails(root) {
   root.querySelectorAll("details.lazy-math-details").forEach(det => {
     if (det.dataset.lazyBound) return;
     det.dataset.lazyBound = "1";
-    det.addEventListener("toggle", () => {
-      if (det.open && !det.dataset.mathDone) {
+    const renderInside = () => {
+      if (!det.dataset.mathDone) {
         det.dataset.mathDone = "1";
-        renderMath(det);
+        Array.from(det.children).forEach(ch => {
+          if (ch.tagName !== "SUMMARY") renderMath(ch, true);
+        });
       }
-    });
+    };
+    det.addEventListener("toggle", () => { if (det.open) renderInside(); });
+    const sm = det.querySelector(":scope > summary");
+    if (sm) sm.addEventListener("click", () => setTimeout(() => { if (det.open) renderInside(); }, 0));
   });
 }
 
@@ -1803,8 +1808,7 @@ function openLessonNotesModal(lessonId) {
   const modal = document.getElementById("lessonNotesModal");
   modal.classList.remove("hidden");
   modal.classList.add("flex");
-  bindLazyMathDetails(body);
-  renderMath(body);
+  renderMath(body, true);
   refreshIcons();
 }
 
