@@ -1897,7 +1897,7 @@ function renderCardStep(step) {
         </div>
 
         ${(() => {
-          const stNote = STICKY_MAP[lesson.id];
+          const stNote = STICKY_MAP[session.lessonId];
           if (!stNote) return "";
           const allDerivs = stNote.derivations || [];
           const idxs = (c.derivIdxs && c.derivIdxs.length) ? c.derivIdxs : (allDerivs.length ? [0] : []);
