@@ -1,8 +1,9 @@
-const CACHE_NAME = "du-c-math-pwa-v11";
+const CACHE_NAME = "du-c-math-pwa-v12";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.json",
+  "./derivations.json",
   "./icon-192.png",
   "./icon-512.png"
 ];
