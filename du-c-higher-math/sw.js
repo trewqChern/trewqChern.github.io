@@ -1,4 +1,4 @@
-const CACHE_NAME = "du-c-math-pwa-v9";
+const CACHE_NAME = "du-c-math-pwa-v10";
 const APP_SHELL = [
   "./",
   "./index.html",
