@@ -640,11 +640,11 @@ function bindLazyMathDetails(root) {
   });
 }
 
-function renderMathChunked(root, selector) {
+function renderMathChunked(root, selector, includeDetails = false) {
   if (!root || typeof renderMathInElement !== "function") return;
   const nodes = Array.from(root.querySelectorAll(selector));
   if (nodes.length <= 4) {
-    nodes.forEach(n => renderMath(n));
+    nodes.forEach(n => renderMath(n, includeDetails));
     return;
   }
   const jobId = ++_mathRenderJobId;
@@ -653,7 +653,7 @@ function renderMathChunked(root, selector) {
     if (jobId !== _mathRenderJobId) return;
     const end = Math.min(i + 3, nodes.length);
     for (; i < end; i++) {
-      if (nodes[i].isConnected) renderMath(nodes[i]);
+      if (nodes[i].isConnected) renderMath(nodes[i], includeDetails);
     }
     if (i < nodes.length) requestAnimationFrame(step);
   }
@@ -2109,7 +2109,7 @@ function renderCardStep(step) {
     renderPlayerStep();
   });
 
-  renderMath(body);
+  renderMath(body, true);
   refreshIcons();
 }
 
@@ -2962,7 +2962,7 @@ function renderMockTab() {
     });
     document.getElementById("btnQbLoadMore")?.addEventListener("click", () => { qbLimit += 15; renderMockTab(); });
     document.getElementById("btnQbShowAll")?.addEventListener("click", () => { qbLimit = 500; renderMockTab(); });
-    renderMathChunked(main, ".qb-card");
+    renderMathChunked(main, ".qb-card", true);
     return;
   }
 
