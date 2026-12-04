@@ -600,6 +600,7 @@
 
     async function syncWithCloud(manual, opts) {
       const replaceLocal = Boolean(opts && opts.replaceLocal);
+      const forcePush = Boolean(opts && opts.forcePush);
       const prof = getSyncPhone();
       if (!prof) {
         updateSyncBadge();
@@ -614,10 +615,13 @@
       syncInFlight = true;
       updateSyncBadge('☁️ সিঙ্ক হচ্ছে...');
       try {
+        let shouldPush = false;
+        if (forcePush) {
+          shouldPush = true;
+        } else {
         const getResp = await fetch(SYNC_API + encodeURIComponent(prof), { method: 'GET' });
         if (!getResp.ok) throw new Error('GET failed');
         const remote = await getResp.json();
-        let shouldPush = false;
         if (replaceLocal) {
           if (remote.ok && remote.exists && remote.state) {
             const d = defaultState();
@@ -635,6 +639,9 @@
             syncMeta.updatedAt = Date.now();
             shouldPush = true;
           }
+          undoStack = [];
+          const ub = document.getElementById('undoBtn');
+          if (ub) ub.disabled = true;
           try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
         } else {
           shouldPush = syncMeta.dirty || !remote.exists;
@@ -647,6 +654,7 @@
               shouldPush = true;
             }
           }
+        }
         }
         if (shouldPush) {
           const ts = Date.now();
@@ -860,9 +868,12 @@
       state.stats = item.prevStats;
       saveState(item.cardId);
       document.getElementById('undoBtn').disabled = undoStack.length === 0;
-      const restored = getAllCards().find(c => c.id === item.cardId);
+      const restored = getStudyPool().find(c => c.id === item.cardId);
       showToast('পূর্বাবস্থায় ফেরানো হয়েছে (' + item.label + ')', false);
-      renderStudy(restored || null);
+      if (document.getElementById('view-browse').classList.contains('active')) { renderBrowse(); updateHeaderBadges(); }
+      else if (document.getElementById('view-decks').classList.contains('active')) { renderDecks(); updateHeaderBadges(); }
+      else if (document.getElementById('view-stats').classList.contains('active')) { renderStats(); updateHeaderBadges(); }
+      else renderStudy(restored || null);
     }
 
     function showToast(msg, withUndo) {
@@ -949,10 +960,14 @@
       const pool = getStudyPool();
       let nNew = 0, nLearn = 0, nDue = 0, nMaster = 0;
       const dueList = [], learnList = [], newList = [];
+      const now = Date.now();
       for (const c of pool) {
         const st = cardStateLabel(c.id);
         if (st === 'new') { nNew++; newList.push(c); }
-        else if (st === 'learning') { nLearn++; learnList.push(c); }
+        else if (st === 'learning') {
+          learnList.push(c);
+          if (getSRS(c.id).due <= now) nDue++; else nLearn++;
+        }
         else if (st === 'due') { nDue++; dueList.push(c); }
         else if (st === 'mastered') nMaster++;
       }
@@ -962,7 +977,6 @@
       document.getElementById('cMaster').textContent = toBn(nMaster);
       updateHeaderBadges();
 
-      const now = Date.now();
       const dueLearn = learnList.filter(c => getSRS(c.id).due <= now);
       if (dueLearn.length) {
         dueLearn.sort((a, b) => getSRS(a.id).due - getSRS(b.id).due);
@@ -990,10 +1004,11 @@
     function refreshStudyCountsOnly() {
       const pool = getStudyPool();
       let nNew = 0, nLearn = 0, nDue = 0, nMaster = 0;
+      const now = Date.now();
       for (const c of pool) {
         const st = cardStateLabel(c.id);
         if (st === 'new') nNew++;
-        else if (st === 'learning') nLearn++;
+        else if (st === 'learning') { if (getSRS(c.id).due <= now) nDue++; else nLearn++; }
         else if (st === 'due') nDue++;
         else if (st === 'mastered') nMaster++;
       }
@@ -1216,9 +1231,9 @@
       document.getElementById('typeModeBtn').classList.toggle('active', state.prefs.typeMode);
     }
     syncPrefBtns();
-    document.getElementById('sprintBtn').addEventListener('click', () => { state.prefs.sprint = !state.prefs.sprint; saveState(); syncPrefBtns(); showToast(state.prefs.sprint ? 'এক্সাম-অ্যাওয়ার স্প্রিন্ট SRS চালু' : 'সাধারণ Anki SM-2 চালু', false); renderStudy(activeCard); });
-    document.getElementById('reverseBtn').addEventListener('click', () => { state.prefs.reverse = !state.prefs.reverse; saveState(); syncPrefBtns(); renderStudy(activeCard); });
-    document.getElementById('typeModeBtn').addEventListener('click', () => { state.prefs.typeMode = !state.prefs.typeMode; saveState(); syncPrefBtns(); renderStudy(activeCard); });
+    document.getElementById('sprintBtn').addEventListener('click', () => { state.prefs.sprint = !state.prefs.sprint; saveState([]); syncPrefBtns(); showToast(state.prefs.sprint ? 'এক্সাম-অ্যাওয়ার স্প্রিন্ট SRS চালু' : 'সাধারণ Anki SM-2 চালু', false); renderStudy(activeCard); });
+    document.getElementById('reverseBtn').addEventListener('click', () => { state.prefs.reverse = !state.prefs.reverse; saveState([]); syncPrefBtns(); renderStudy(activeCard); });
+    document.getElementById('typeModeBtn').addEventListener('click', () => { state.prefs.typeMode = !state.prefs.typeMode; saveState([]); syncPrefBtns(); renderStudy(activeCard); });
 
     document.getElementById('dailyGoalBtn').addEventListener('click', () => {
       const cur = Number(state.prefs.dailyGoal) || 225;
@@ -1308,8 +1323,8 @@
       }).join('');
       list.querySelectorAll('[data-bdel]').forEach(b => b.addEventListener('click', () => deleteCardSoft(Number(b.dataset.bdel))));
       list.querySelectorAll('[data-restore]').forEach(b => b.addEventListener('click', () => { const id = Number(b.dataset.restore); const s = Object.assign({}, getSRS(id)); s.deleted = false; state.srs[id] = s; saveState(id); showToast('কার্ডটি পুনরুদ্ধার হয়েছে', false); renderBrowse(); updateHeaderBadges(); }));
-      list.querySelectorAll('[data-unsusp]').forEach(b => b.addEventListener('click', () => { const id = Number(b.dataset.unsusp); const s = Object.assign({}, getSRS(id)); s.suspended = false; state.srs[id] = s; saveState(id); showToast('কার্ডটি আবার চালু হয়েছে', false); renderBrowse(); }));
-      list.querySelectorAll('[data-purge]').forEach(b => b.addEventListener('click', () => { const id = Number(b.dataset.purge); openConfirm('স্থায়ীভাবে মুছবেন?', 'এই কার্ডটি স্থায়ীভাবে মুছে যাবে।', () => { if (!state.purged.includes(id)) state.purged.push(id); delete state.srs[id]; saveState(); showToast('স্থায়ীভাবে মুছে ফেলা হয়েছে', false); renderBrowse(); }); }));
+      list.querySelectorAll('[data-unsusp]').forEach(b => b.addEventListener('click', () => { const id = Number(b.dataset.unsusp); const s = Object.assign({}, getSRS(id)); s.suspended = false; state.srs[id] = s; saveState(id); showToast('কার্ডটি আবার চালু হয়েছে', false); renderBrowse(); updateHeaderBadges(); }));
+      list.querySelectorAll('[data-purge]').forEach(b => b.addEventListener('click', () => { const id = Number(b.dataset.purge); openConfirm('স্থায়ীভাবে মুছবেন?', 'এই কার্ডটি স্থায়ীভাবে মুছে যাবে।', () => { if (!state.purged.includes(id)) state.purged.push(id); delete state.srs[id]; saveState([]); showToast('স্থায়ীভাবে মুছে ফেলা হয়েছে', false); renderBrowse(); updateHeaderBadges(); }); }));
       list.querySelectorAll('[data-bedit]').forEach(b => b.addEventListener('click', () => { const c = getAllCards().find(x => x.id === Number(b.dataset.bedit)); if (c) openEditModal(c); }));
       document.getElementById('brMoreBtn').style.display = items.length > brLimit ? 'inline-block' : 'none';
     }
@@ -1317,7 +1332,7 @@
     document.getElementById('brSearch').addEventListener('input', () => { brLimit = 40; renderBrowse(); });
     document.getElementById('brMoreBtn').addEventListener('click', () => { brLimit += 50; renderBrowse(); });
     document.getElementById('restoreAllBtn').addEventListener('click', () => { const touched = []; for (const id of Object.keys(state.srs)) { if (state.srs[id].deleted) { state.srs[id].deleted = false; touched.push(id); } } saveState(touched); showToast('সব কার্ড পুনরুদ্ধার হয়েছে', false); renderBrowse(); updateHeaderBadges(); });
-    document.getElementById('emptyTrashBtn').addEventListener('click', () => openConfirm('ট্র্যাশ খালি করবেন?', 'ট্র্যাশে থাকা সব কার্ড স্থায়ীভাবে মুছে যাবে।', () => { for (const id of Object.keys(state.srs)) { if (state.srs[id].deleted) { const nid = Number(id); if (!state.purged.includes(nid)) state.purged.push(nid); delete state.srs[id]; } } saveState(); showToast('ট্র্যাশ খালি করা হয়েছে', false); renderBrowse(); }));
+    document.getElementById('emptyTrashBtn').addEventListener('click', () => openConfirm('ট্র্যাশ খালি করবেন?', 'ট্র্যাশে থাকা সব কার্ড স্থায়ীভাবে মুছে যাবে।', () => { for (const id of Object.keys(state.srs)) { if (state.srs[id].deleted) { const nid = Number(id); if (!state.purged.includes(nid)) state.purged.push(nid); delete state.srs[id]; } } saveState([]); showToast('ট্র্যাশ খালি করা হয়েছে', false); renderBrowse(); updateHeaderBadges(); }));
 
     function openEditModal(card) {
       document.getElementById('editModalTitle').textContent = card ? 'কার্ড এডিট করুন' : 'নতুন কার্ড যোগ করুন';
@@ -1349,7 +1364,7 @@
       }
       document.getElementById('editModal').classList.remove('open');
       if (document.getElementById('view-study').classList.contains('active')) {
-        const keep = editedId && activeCard && activeCard.id === editedId ? getAllCards().find(c => c.id === editedId) : null;
+        const keep = editedId && activeCard && activeCard.id === editedId ? getStudyPool().find(c => c.id === editedId) : null;
         renderStudy(keep || null);
       }
       else if (document.getElementById('view-browse').classList.contains('active')) renderBrowse();
@@ -1384,10 +1399,10 @@
     document.getElementById('impFile').addEventListener('change', (e) => {
       const f = e.target.files[0]; if (!f) return;
       const r = new FileReader();
-      r.onload = () => { try { const p = JSON.parse(r.result); if (p && p.srs) { const d = defaultState(); state = { srs: p.srs || {}, edits: p.edits || {}, custom: Array.isArray(p.custom) ? p.custom : [], purged: Array.isArray(p.purged) ? p.purged : [], stats: Object.assign(d.stats, p.stats || {}), prefs: Object.assign(d.prefs, p.prefs || {}) }; saveState([]); syncPrefBtns(); renderStats(); renderStudy(); showToast('ব্যাকআপ রিস্টোর হয়েছে!', false); } else showToast('সঠিক ফাইল নয়', false); } catch (err) { showToast('ফাইল পড়তে সমস্যা', false); } };
+      r.onload = () => { try { const p = JSON.parse(r.result); if (p && p.srs) { const d = defaultState(); state = { srs: p.srs || {}, edits: p.edits || {}, custom: Array.isArray(p.custom) ? p.custom : [], purged: Array.isArray(p.purged) ? p.purged : [], stats: Object.assign(d.stats, p.stats || {}), prefs: Object.assign(d.prefs, p.prefs || {}) }; undoStack = []; document.getElementById('undoBtn').disabled = true; saveState([]); syncPrefBtns(); renderStats(); renderStudy(); showToast('ব্যাকআপ রিস্টোর হয়েছে!', false); } else showToast('সঠিক ফাইল নয়', false); } catch (err) { showToast('ফাইল পড়তে সমস্যা', false); } };
       r.readAsText(f); e.target.value = '';
     });
-    document.getElementById('resetBtn').addEventListener('click', () => openConfirm('সব অগ্রগতি রিসেট করবেন?', 'আপনার সব রিভিউ, ডিলিটেড তালিকা ও কাস্টম কার্ড মুছে যাবে।', () => { state = defaultState(); saveState(); syncPrefBtns(); renderStats(); renderStudy(); showToast('সব রিসেট হয়েছে', false); }));
+    document.getElementById('resetBtn').addEventListener('click', () => openConfirm('সব অগ্রগতি রিসেট করবেন?', 'আপনার সব রিভিউ, ডিলিটেড তালিকা ও কাস্টম কার্ড মুছে যাবে।', () => { state = defaultState(); undoStack = []; document.getElementById('undoBtn').disabled = true; try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {} syncMeta.updatedAt = Date.now(); syncMeta.dirty = true; saveSyncMeta(); updateSyncBadge(); clearTimeout(syncTimer); if (navigator.onLine && getSyncPhone()) syncWithCloud(false, { forcePush: true }); syncPrefBtns(); renderStats(); renderStudy(); showToast('সব রিসেট হয়েছে', false); }));
 
     function switchTab(tab) {
       clearTimeout(studyWakeTimer); studyWakeTimer = null;
