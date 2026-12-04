@@ -1067,7 +1067,8 @@ function saveLessonProgressSnapshot(advanceIfAnswered = false) {
   if (!session || session.kind !== "lesson") return;
   if (!state.lessonProgress) state.lessonProgress = {};
   const key = `${session.lessonId}:${session.mode}`;
-  const saveIdx = (advanceIfAnswered && session.answered) ? session.idx + 1 : session.idx;
+  const activeIdx = (session.returnIdx !== null && session.returnIdx !== undefined) ? session.returnIdx : session.idx;
+  const saveIdx = (session.returnIdx === null || session.returnIdx === undefined) && (advanceIfAnswered && session.answered) ? activeIdx + 1 : activeIdx;
   if (saveIdx >= session.queue.length) {
     delete state.lessonProgress[key];
   } else {
@@ -1109,7 +1110,8 @@ function startLessonSession(lessonId, mode = "full") {
         selectedOpt: null,
         slideGateLeft: 0,
         understoodChecked: false,
-        readCardIds: new Set(),
+        readCardIds: new Set(hydrated.slice(0, saved.idx).filter(s => s.type === "card" && s.card).map(s => s.card.id)),
+        returnIdx: null,
         cooldownLeft: 0
       };
       showToast(`📌 ধাপ ${saved.idx + 1}/${hydrated.length} থেকে আবার শুরু হলো`);
@@ -1187,6 +1189,7 @@ function startLessonSession(lessonId, mode = "full") {
     slideGateLeft: 0,
     understoodChecked: false,
     readCardIds: new Set(),
+    returnIdx: null,
     cooldownLeft: 0
   };
   saveLessonProgressSnapshot(false);
@@ -1309,6 +1312,8 @@ function syncLessonMockSelectionInPlace() {
 
 function renderLessonFinalMock() {
   if (!lessonMock) return;
+  const _lmb = document.getElementById("playerBody");
+  if (_lmb) _lmb.scrollTop = 0;
   const bossBadge = document.getElementById("bossTimerBadge");
   const mm = String(Math.floor(Math.max(0, lessonMock.timeLeft) / 60)).padStart(2, "0");
   const ss = String(Math.max(0, lessonMock.timeLeft) % 60).padStart(2, "0");
@@ -1844,6 +1849,8 @@ function closePlayer() {
 function renderPlayerStep() {
   clearPlayerTimers();
   if (!session) return;
+  const _pb = document.getElementById("playerBody");
+  if (_pb) _pb.scrollTop = 0;
   if (session.idx >= session.queue.length) {
     renderSessionSummary();
     return;
@@ -1887,7 +1894,8 @@ function renderPlayerStep() {
 
 function renderCardStep(step) {
   const c = step.card;
-  const alreadyRead = Boolean(session.readCardIds && session.readCardIds.has(c.id)) && !step.isRedirect;
+  const isPeeking = session.returnIdx !== null && session.returnIdx !== undefined;
+  const alreadyRead = isPeeking || (Boolean(session.readCardIds && session.readCardIds.has(c.id)) && !step.isRedirect);
   const strict = state.strictMode && !alreadyRead;
   session.slideGateLeft = strict ? 5 : 0;
   session.understoodChecked = !strict;
@@ -1895,6 +1903,12 @@ function renderCardStep(step) {
   const body = document.getElementById("playerBody");
   body.innerHTML = `
     <div class="max-w-2xl mx-auto space-y-4">
+      ${isPeeking ? `
+        <div class="p-3 rounded-xl bg-sky-500/15 border border-sky-500/40 text-sky-300 text-xs sm:text-sm font-semibold flex items-center justify-between gap-2">
+          <span>👀 রিভিশন প্রিভিউ — আগের কার্ড দেখছো (তোমার প্রগ্রেস নিরাপদ আছে)</span>
+          <button id="btnBannerReturn" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold shrink-0">↩️ ধাপ ${session.returnIdx + 1}-এ ফিরো</button>
+        </div>
+      ` : ''}
       ${step.isRedirect ? `
         <div class="p-3.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs sm:text-sm font-semibold flex items-center gap-2">
           <span>🔁</span>
@@ -2039,20 +2053,30 @@ function renderCardStep(step) {
           <input type="checkbox" id="chkUnderstood" class="w-4 h-4 accent-emerald-500">
           <span>আমি সূত্র, উদাহরণ ও ফাঁদটি বুঝেছি</span>
         </label>
-      ` : `<div class="text-xs text-slate-400">ফ্রি মোড চালু আছে</div>`}
+      ` : `<div class="text-xs text-slate-400">${isPeeking ? `👀 আগের কার্ড প্রিভিউ (মূল ধাপ: ${session.returnIdx + 1})` : (alreadyRead ? '✅ পড়া হয়ে গেছে — দ্রুত এগিয়ে যাও' : 'ফ্রি মোড চালু আছে')}</div>`}
       <div class="flex items-center gap-2 justify-end">
-        ${prevCardIdx >= 0 ? `<button id="btnPrevCard" class="px-3.5 py-2.5 rounded-xl glass-2 hover:bg-slate-700/70 text-slate-200 font-bold text-xs sm:text-sm transition">← আগের কার্ড</button>` : ''}
+        ${(session.kind === "lesson" && prevCardIdx >= 0) ? `<button id="btnPrevCard" class="px-3.5 py-2.5 rounded-xl glass-2 hover:bg-slate-700/70 text-slate-200 font-bold text-xs sm:text-sm transition">← আগের কার্ড</button>` : ''}
         <button id="btnNextStep" class="px-5 py-2.5 rounded-xl font-bold text-sm transition ${strict ? 'bg-slate-700 text-slate-400 cursor-not-allowed' : 'bg-emerald-600 hover:bg-emerald-500 text-white'}" ${strict ? 'disabled' : ''}>
-          ${strict ? `মনোযোগ দিয়ে পড়ো (${session.slideGateLeft} সে.)` : (step.isRedirect ? 'বুঝেছি, নতুন প্রশ্ন দাও →' : 'পরবর্তী ধাপ →')}
+          ${isPeeking ? `↩️ যেখানে ছিলে ফিরো (ধাপ ${session.returnIdx + 1}) →` : (strict ? `মনোযোগ দিয়ে পড়ো (${session.slideGateLeft} সে.)` : (step.isRedirect ? 'বুঝেছি, নতুন প্রশ্ন দাও →' : 'পরবর্তী ধাপ →'))}
         </button>
       </div>
     </div>
   `;
 
+  const returnToActiveStep = () => {
+    session.idx = session.returnIdx;
+    session.returnIdx = null;
+    renderPlayerStep();
+  };
+  const btnBanRet = document.getElementById("btnBannerReturn");
+  if (btnBanRet) btnBanRet.addEventListener("click", returnToActiveStep);
+
   const btnPrev = document.getElementById("btnPrevCard");
   if (btnPrev) btnPrev.addEventListener("click", () => {
+    if (session.returnIdx === null || session.returnIdx === undefined) {
+      session.returnIdx = session.idx;
+    }
     session.idx = prevCardIdx;
-    saveLessonProgressSnapshot(false);
     renderPlayerStep();
   });
 
@@ -2102,6 +2126,10 @@ function renderCardStep(step) {
   }
 
   document.getElementById("btnNextStep").addEventListener("click", () => {
+    if (isPeeking) {
+      returnToActiveStep();
+      return;
+    }
     if (session.slideGateLeft > 0 || !session.understoodChecked) return;
     if (session.readCardIds) session.readCardIds.add(c.id);
     session.idx++;
@@ -2109,6 +2137,7 @@ function renderCardStep(step) {
     renderPlayerStep();
   });
 
+  renderCardSavedAiNotes(c.id);
   renderMath(body, true);
   refreshIcons();
 }
@@ -2203,7 +2232,7 @@ function renderMcqStep(step) {
   footer.innerHTML = `
     <div class="max-w-2xl mx-auto flex items-center justify-between gap-2">
       <div class="flex items-center gap-2">
-        ${prevCardIdx >= 0 ? `<button id="btnPrevCardMcq" class="px-3.5 py-2.5 rounded-xl glass-2 hover:bg-slate-700/70 text-slate-200 font-bold text-xs sm:text-sm transition">← আগের কার্ড</button>` : ''}
+        ${(session.kind === "lesson" && prevCardIdx >= 0) ? `<button id="btnPrevCardMcq" class="px-3.5 py-2.5 rounded-xl glass-2 hover:bg-slate-700/70 text-slate-200 font-bold text-xs sm:text-sm transition">← আগের কার্ড</button>` : ''}
         <span class="text-xs text-slate-400 hidden sm:inline">শর্টকাট: 1–4 নির্বাচন, Enter পরবর্তী</span>
       </div>
       <button id="btnMcqNext" disabled class="ml-auto px-5 py-2.5 rounded-xl font-bold text-sm bg-slate-700 text-slate-400 cursor-not-allowed">উত্তর নির্বাচন করো</button>
@@ -2212,9 +2241,11 @@ function renderMcqStep(step) {
 
   const btnPrevMcq = document.getElementById("btnPrevCardMcq");
   if (btnPrevMcq) btnPrevMcq.addEventListener("click", () => {
-    clearInterval(bossQuestionTimer);
+    clearPlayerTimers();
+    if (session.returnIdx === null || session.returnIdx === undefined) {
+      session.returnIdx = session.answered ? (session.idx + 1) : session.idx;
+    }
     session.idx = prevCardIdx;
-    saveLessonProgressSnapshot(false);
     renderPlayerStep();
   });
 
@@ -3905,7 +3936,10 @@ document.getElementById("btnCloseLessonNotes").addEventListener("click", () => {
 // Keyboard shortcuts in Player & Mock Exams (ignoring text inputs!)
 document.addEventListener("keydown", e => {
   const tag = (document.activeElement && document.activeElement.tagName || "").toLowerCase();
-  if (tag === "input" || tag === "textarea") return;
+  if (tag === "input" || tag === "textarea" || tag === "select" || tag === "summary") return;
+  const sm = document.getElementById("syncModal");
+  const nm = document.getElementById("lessonNotesModal");
+  if ((sm && !sm.classList.contains("hidden")) || (nm && !nm.classList.contains("hidden"))) return;
   if (lessonMock && !lessonMock.submitted) {
     if (["1","2","3","4"].includes(e.key)) {
       lessonMock.answers[lessonMock.curIdx] = Number(e.key) - 1;
