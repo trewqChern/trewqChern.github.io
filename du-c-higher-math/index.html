@@ -3013,6 +3013,7 @@ function renderMockTab() {
         <div class="text-sm font-bold">প্রশ্ন ${mockState.curIdx + 1} / ${mockState.questions.length}</div>
         <div class="flex items-center gap-2">
           ${mockState.hasTimer ? `<span id="mockClock" class="px-3 py-1 rounded-full bg-rose-500/20 text-rose-300 font-mono text-xs font-bold">${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}</span>` : ''}
+          <button id="btnCancelMock" class="px-3 py-1.5 rounded-xl glass-2 hover:text-rose-400 text-xs font-bold text-slate-300">✕ বাতিল</button>
           <button id="btnSubmitMock" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">সাবমিট করো</button>
         </div>
       </div>
@@ -3076,10 +3077,12 @@ function renderMockTab() {
     mockState.answers[mockState.curIdx] = Number(b.dataset.mopt);
     syncMockTabSelectionInPlace(); // ZERO FLICKER!
   }));
-  document.getElementById("btnMockPrev").addEventListener("click", () => { mockState.curIdx--; renderMockTab(); });
-  document.getElementById("btnMockNext").addEventListener("click", () => { mockState.curIdx++; renderMockTab(); });
+  window._syncMockTabSelectionInPlace = syncMockTabSelectionInPlace;
+  document.getElementById("btnMockPrev").addEventListener("click", () => { mockState.curIdx--; window.scrollTo(0, 0); renderMockTab(); });
+  document.getElementById("btnMockNext").addEventListener("click", () => { mockState.curIdx++; window.scrollTo(0, 0); renderMockTab(); });
   document.getElementById("btnMockClear").addEventListener("click", () => { delete mockState.answers[mockState.curIdx]; syncMockTabSelectionInPlace(); });
-  document.querySelectorAll(".mock-jump").forEach(b => b.addEventListener("click", () => { mockState.curIdx = Number(b.dataset.mjump); renderMockTab(); }));
+  document.querySelectorAll(".mock-jump").forEach(b => b.addEventListener("click", () => { mockState.curIdx = Number(b.dataset.mjump); window.scrollTo(0, 0); renderMockTab(); }));
+  document.getElementById("btnCancelMock").addEventListener("click", () => { clearInterval(mockTimerInt); mockState = null; renderMockTab(); showToast("মক টেস্ট বাতিল করা হয়েছে"); });
   document.getElementById("btnSubmitMock").addEventListener("click", finishMockExam);
   renderMath(main);
 }
@@ -3124,7 +3127,8 @@ function finishMockExam() {
     }
   });
   saveState();
-  renderMockTab();
+  if (activeTab === "mock") { window.scrollTo(0, 0); renderMockTab(); }
+  else showToast("⏰ মক টেস্টের সময় শেষ! ফলাফল দেখতে মক ট্যাবে যাও।");
 }
 
 function renderMockReport(main) {
@@ -3226,7 +3230,7 @@ function renderReviewTab() {
       </div>
       <div class="space-y-2.5">
         ${items.map(q => `
-          <div class="glass rounded-xl p-4 space-y-1.5">
+          <div class="cv-card review-item glass rounded-xl p-4 space-y-1.5">
             <div class="text-sm font-bold">${escHtml(q.q)}</div>
             <div class="text-xs text-emerald-400">সঠিক উত্তর: ${escHtml(q.opts[q.ans])}</div>
             <div class="text-xs text-slate-400">${escHtml(q.exp)}</div>
@@ -3247,7 +3251,7 @@ function renderReviewTab() {
       <button id="btnPracticeBm" class="mb-3 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold">বুকমার্ক কুইজ শুরু করো (${items.length})</button>
       <div class="space-y-2.5">
         ${items.map(q => `
-          <div class="glass rounded-xl p-4 space-y-1.5">
+          <div class="cv-card review-item glass rounded-xl p-4 space-y-1.5">
             <div class="text-sm font-bold">${escHtml(q.q)}</div>
             <div class="text-xs text-emerald-400">সঠিক উত্তর: ${escHtml(q.opts[q.ans])}</div>
           </div>
@@ -3267,7 +3271,7 @@ function renderReviewTab() {
       </div>
       <div class="space-y-3">
         ${filtered.map(wd => `
-          <div class="glass rounded-xl p-4 space-y-2.5">
+          <div class="cv-card review-item glass rounded-xl p-4 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
               <span class="text-[11px] font-bold text-indigo-300">${escHtml(wd.lessonTitle)} • ${wd.marks} নম্বর</span>
               <label class="text-xs flex items-center gap-1.5 cursor-pointer">
@@ -3294,7 +3298,7 @@ function renderReviewTab() {
       saveState();
     }));
   }
-  renderMath(main);
+  renderMathChunked(main, ".review-item", true);
 }
 
 /* ==================== STICKY REVISION NOTES & CHEAT SHEET TAB ==================== */
@@ -3316,7 +3320,13 @@ function renderNotesTab() {
     if (cheatModuleFilter !== "all" && ch.moduleId !== cheatModuleFilter) return false;
     if (stickyLessonFilter !== "all" && ch.lessonId !== stickyLessonFilter) return false;
     if (cheatSearch) {
-      const hay = JSON.stringify(ch).toLowerCase();
+      const hay = [
+        ch.title || "", ch.tagline || "",
+        ...(ch.triggers || []).map(t => `${t.cue} ${t.reflex} ${t.note || ""}`),
+        ...(ch.traps || []).map(t => `${t.trap} ${t.why} ${t.antidote}`),
+        ...(ch.speedHacks || []),
+        ch.mnemonic ? `${ch.mnemonic.title} ${ch.mnemonic.hook} ${ch.mnemonic.decode}` : ""
+      ].join(" ").toLowerCase();
       if (!hay.includes(cheatSearch.toLowerCase())) return false;
     }
     return true;
@@ -3794,7 +3804,8 @@ async function sendChatMessage(text) {
     saveState();
   }
   aiBusy = false;
-  renderChatTab();
+  if (activeTab === "chat") renderChatTab();
+  else showToast("🤖 AI টিউটরের উত্তর এসেছে — চ্যাট ট্যাবে দেখো");
 }
 
 /* ==================== GLOBAL EVENTS & INIT ==================== */
@@ -3952,6 +3963,17 @@ document.addEventListener("keydown", e => {
       if (lessonMock.flagged.has(lessonMock.curIdx)) lessonMock.flagged.delete(lessonMock.curIdx);
       else lessonMock.flagged.add(lessonMock.curIdx);
       syncLessonMockSelectionInPlace();
+    }
+    return;
+  }
+  if (!session && activeTab === "mock" && mockState && !mockState.submitted) {
+    if (["1","2","3","4"].includes(e.key)) {
+      mockState.answers[mockState.curIdx] = Number(e.key) - 1;
+      if (window._syncMockTabSelectionInPlace) window._syncMockTabSelectionInPlace();
+    } else if (e.key === "ArrowRight" && mockState.curIdx < mockState.questions.length - 1) {
+      mockState.curIdx++; window.scrollTo(0, 0); renderMockTab();
+    } else if (e.key === "ArrowLeft" && mockState.curIdx > 0) {
+      mockState.curIdx--; window.scrollTo(0, 0); renderMockTab();
     }
     return;
   }
