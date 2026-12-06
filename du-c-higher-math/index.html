@@ -153,6 +153,39 @@ tailwind.config = {
     border-color: #00e5ff !important;
     box-shadow: 0 0 0 2px rgba(0, 229, 255, 0.25) !important;
   }
+
+  /* Mobile-First Readable Typography (Bangla Hind Siliguri + KaTeX) */
+  @media (max-width: 768px) {
+    html { font-size: 17px; }
+    main .text-xs, #lessonAiDrawer .text-xs, #lessonNotesModal .text-xs, #syncModal .text-xs, .fixed:not(header):not(nav) .text-xs {
+      font-size: 0.87rem !important; line-height: 1.55 !important;
+    }
+    main .text-sm, #lessonAiDrawer .text-sm, #lessonNotesModal .text-sm, #syncModal .text-sm, .fixed:not(header):not(nav) .text-sm {
+      font-size: 0.99rem !important; line-height: 1.65 !important;
+    }
+    main .text-base, .fixed:not(header):not(nav) .text-base {
+      font-size: 1.09rem !important; line-height: 1.65 !important;
+    }
+    main .text-lg, .fixed:not(header):not(nav) .text-lg {
+      font-size: 1.22rem !important; line-height: 1.5 !important;
+    }
+    main .text-xl, .fixed:not(header):not(nav) .text-xl {
+      font-size: 1.36rem !important; line-height: 1.4 !important;
+    }
+    main .text-\[11px\], .fixed:not(header):not(nav) .text-\[11px\] {
+      font-size: 0.82rem !important; line-height: 1.48 !important;
+    }
+    main .text-\[10px\], .fixed:not(header):not(nav) .text-\[10px\] {
+      font-size: 0.78rem !important; line-height: 1.42 !important;
+    }
+    main .text-\[9px\], .fixed:not(header):not(nav) .text-\[9px\] {
+      font-size: 0.74rem !important; line-height: 1.38 !important;
+    }
+    .katex { font-size: 1.12em; }
+    .katex-display { font-size: 1.06em; }
+    .opt-btn { font-size: 0.99rem !important; line-height: 1.58 !important; }
+  }
+
 </style>
 </head>
 <body class="min-h-screen pb-24 md:pb-10">
