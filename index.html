@@ -132,6 +132,15 @@
           --:--:--
         </div>
         <button
+          id="open-sync-modal-btn"
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-300 transition hover:border-emerald-400/50 hover:bg-emerald-500/20 active:scale-[0.98]"
+          title="Cloudflare KV Phone Sync"
+        >
+          <span class="h-1.5 w-1.5 rounded-full bg-emerald-400" id="sync-btn-dot"></span>
+          <span id="sync-btn-label">Sync</span>
+        </button>
+        <button
           id="open-add-modal-btn"
           type="button"
           class="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-3 py-2 text-xs font-semibold text-white transition hover:border-white/30 hover:bg-white/[0.12] active:scale-[0.98]"
@@ -401,6 +410,39 @@
     </div>
   </div>
 
+  <!-- Modal: Cloudflare KV Phone Sync -->
+  <div id="sync-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="sync-modal-title">
+    <div class="w-full max-w-md rounded-2xl border border-white/15 bg-[#0c0d11] p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 id="sync-modal-title" class="text-base font-bold text-white">Cloudflare KV Phone Sync</h3>
+          <p class="text-xs text-zinc-500">Sync custom links, pinned apps, targets & War Log across phone and PC.</p>
+        </div>
+        <button id="close-sync-modal-btn" type="button" class="rounded-lg p-1.5 text-zinc-400 transition hover:bg-white/10 hover:text-white" aria-label="Close modal">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="mb-4 rounded-xl border border-white/10 bg-black/70 p-3 text-xs space-y-1.5">
+        <div class="flex items-center justify-between"><span class="text-zinc-500">Status:</span><span id="sync-status-text" class="font-semibold text-emerald-400">Ready</span></div>
+        <div class="flex items-center justify-between"><span class="text-zinc-500">Linked Number:</span><span id="sync-phone-display" class="font-mono text-zinc-200">—</span></div>
+        <div class="flex items-center justify-between"><span class="text-zinc-500">Last Synced:</span><span id="sync-last-time" class="font-mono text-zinc-400">—</span></div>
+      </div>
+      <form id="sync-phone-form" class="space-y-3">
+        <div>
+          <label for="sync-phone-input" class="mb-1 block text-xs font-medium text-zinc-400">Mobile Number</label>
+          <input id="sync-phone-input" type="tel" inputmode="tel" placeholder="e.g. 01339129852" class="w-full rounded-xl border border-white/10 bg-black px-3.5 py-2.5 text-sm text-white placeholder-zinc-600 outline-none focus:border-emerald-400/50" />
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <button id="unlink-sync-btn" type="button" class="hidden text-xs text-red-400 underline-offset-4 hover:underline">Unlink</button>
+          <div class="flex gap-2 ml-auto">
+            <button id="sync-now-btn" type="button" class="hidden rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/25">Sync Now</button>
+            <button type="submit" class="rounded-xl bg-white px-4 py-2 text-xs font-bold text-black transition hover:bg-zinc-200">Link & Sync</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast" class="pointer-events-none fixed bottom-5 right-5 z-50 translate-y-3 opacity-0 transition-all duration-200">
     <div id="toast-text" class="rounded-xl border border-white/15 bg-[#12141a] px-4 py-2.5 text-xs font-medium text-white shadow-2xl"></div>
@@ -581,12 +623,42 @@
         }
       }
 
+      const MAW_SYNC_API = 'https://my-admission-war-sync.treytrewq61.workers.dev/api/sync';
+      const DEFAULT_SYNC_PHONE = '8801339129852';
+      const SYNC_PHONE_KEY = 'maw_sync_phone_v1';
+      const SYNC_META_KEY = 'maw_sync_meta_v1';
+      let syncDebounce = null;
+      let syncInFlight = false;
+
+      function normalizePhone(raw) {
+        if (!raw) return '';
+        const bn = '০১২৩৪৫৬৭৮৯';
+        let s = String(raw).replace(/[০-৯]/g, d => String(bn.indexOf(d))).replace(/[^0-9]/g, '');
+        if (s.startsWith('01') && s.length === 11) s = '88' + s;
+        else if (s.startsWith('1') && s.length === 10) s = '880' + s;
+        return (s.length >= 10 && s.length <= 15) ? s : '';
+      }
+
+      function getLinkedPhone() {
+        try { return localStorage.getItem(SYNC_PHONE_KEY) || ''; } catch (e) { return ''; }
+      }
+
+      function notifyAndroidBridge() {
+        try {
+          if (window.AdmissionWarApp && typeof window.AdmissionWarApp.updateCustomLinks === 'function') {
+            window.AdmissionWarApp.updateCustomLinks(JSON.stringify(state.customLinks || []));
+          }
+        } catch (e) {}
+      }
+
       function saveJSON(key, value) {
         try {
           localStorage.setItem(key, JSON.stringify(value));
         } catch (e) {
           // Ignore storage quota or sandbox restrictions
         }
+        if (key === STORAGE_KEYS.customLinks) notifyAndroidBridge();
+        if (typeof scheduleMawSync === 'function') scheduleMawSync();
       }
 
       // Application state
@@ -1058,6 +1130,7 @@
         if (e.key === 'Escape') {
           closeAddModal();
           closeCountdownModal();
+          closeSyncModal();
         }
       });
 
@@ -1285,6 +1358,155 @@
         showToast('Reset to DU B Unit & JU targets');
       });
 
+      // Cloudflare KV Phone Sync Logic
+      const syncModal = document.getElementById('sync-modal');
+      function openSyncModal() {
+        const p = getLinkedPhone();
+        document.getElementById('sync-phone-input').value = p ? '+' + p : '';
+        updateSyncBadge();
+        syncModal.classList.remove('hidden');
+        syncModal.classList.add('flex');
+      }
+      function closeSyncModal() {
+        syncModal.classList.add('hidden');
+        syncModal.classList.remove('flex');
+      }
+      function updateSyncBadge(labelOverride, colorClass) {
+        const p = getLinkedPhone();
+        const meta = loadJSON(SYNC_META_KEY, {});
+        const lbl = document.getElementById('sync-btn-label');
+        const dot = document.getElementById('sync-btn-dot');
+        const stEl = document.getElementById('sync-status-text');
+        const phEl = document.getElementById('sync-phone-display');
+        const tmEl = document.getElementById('sync-last-time');
+        const nowBtn = document.getElementById('sync-now-btn');
+        const unlinkBtn = document.getElementById('unlink-sync-btn');
+
+        if (lbl) lbl.textContent = labelOverride || (p ? (navigator.onLine ? 'Synced' : 'Offline') : 'Sync');
+        if (dot) dot.className = 'h-1.5 w-1.5 rounded-full ' + (colorClass || (p ? (navigator.onLine ? 'bg-emerald-400' : 'bg-amber-400') : 'bg-zinc-500'));
+        if (stEl) stEl.textContent = !p ? 'Local only' : (!navigator.onLine ? 'Offline (will auto-sync)' : (labelOverride || 'Synced'));
+        if (phEl) phEl.textContent = p ? '+' + p : 'Not linked';
+        if (tmEl) tmEl.textContent = meta.lastSyncedAt ? new Date(meta.lastSyncedAt).toLocaleString() : '—';
+        if (nowBtn) nowBtn.classList.toggle('hidden', !p);
+        if (unlinkBtn) unlinkBtn.classList.toggle('hidden', !p);
+      }
+      function getSyncPayload() {
+        return {
+          pinned: state.pinned,
+          customLinks: state.customLinks,
+          targets: state.targets,
+          activeTargetId: state.activeTargetId,
+          missions: state.missions,
+        };
+      }
+      function applyCloudState(cs) {
+        if (!cs) return;
+        const mergeList = (a, b) => {
+          const m = new Map();
+          for (const x of (Array.isArray(a) ? a : [])) if (x && x.id) m.set(x.id, x);
+          for (const x of (Array.isArray(b) ? b : [])) if (x && x.id) m.set(x.id, x);
+          return Array.from(m.values());
+        };
+        if (Array.isArray(cs.pinned)) state.pinned = Array.from(new Set([...cs.pinned, ...state.pinned]));
+        if (Array.isArray(cs.customLinks)) state.customLinks = mergeList(cs.customLinks, state.customLinks);
+        if (Array.isArray(cs.targets) && cs.targets.length) state.targets = mergeList(cs.targets, state.targets);
+        if (cs.activeTargetId) state.activeTargetId = cs.activeTargetId;
+        if (Array.isArray(cs.missions)) state.missions = mergeList(cs.missions, state.missions);
+        try {
+          localStorage.setItem(STORAGE_KEYS.pinned, JSON.stringify(state.pinned));
+          localStorage.setItem(STORAGE_KEYS.customLinks, JSON.stringify(state.customLinks));
+          localStorage.setItem(STORAGE_KEYS.targets, JSON.stringify(state.targets));
+          localStorage.setItem(STORAGE_KEYS.activeTarget, JSON.stringify(state.activeTargetId));
+          localStorage.setItem(STORAGE_KEYS.missions, JSON.stringify(state.missions));
+        } catch (e) {}
+        notifyAndroidBridge();
+        renderCategoryTabs();
+        renderProjects();
+        renderMissions();
+        renderTargetPills();
+        updateTimeAndCountdown();
+      }
+      function scheduleMawSync() {
+        if (!getLinkedPhone() || !navigator.onLine) return;
+        clearTimeout(syncDebounce);
+        syncDebounce = setTimeout(() => pushMawSync(true), 1200);
+      }
+      async function pushMawSync(silent, forceReplace) {
+        const phone = getLinkedPhone();
+        if (!phone || !navigator.onLine || syncInFlight) return;
+        syncInFlight = true;
+        updateSyncBadge('Syncing...', 'bg-amber-400');
+        try {
+          const res = await fetch(MAW_SYNC_API, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ phone, state: getSyncPayload(), updatedAt: Date.now(), forceReplace: Boolean(forceReplace) })
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          const meta = loadJSON(SYNC_META_KEY, {});
+          meta.lastSyncedAt = Date.now();
+          try { localStorage.setItem(SYNC_META_KEY, JSON.stringify(meta)); } catch (e) {}
+          updateSyncBadge('Synced', 'bg-emerald-400');
+          if (!silent) showToast('Synced to +' + phone);
+        } catch (e) {
+          updateSyncBadge('Offline', 'bg-amber-400');
+        } finally {
+          syncInFlight = false;
+        }
+      }
+      async function pullAndMergeMawSync(phone, showNotice) {
+        if (!phone || !navigator.onLine) { updateSyncBadge(); return; }
+        syncInFlight = true;
+        updateSyncBadge('Syncing...', 'bg-amber-400');
+        try {
+          const res = await fetch(MAW_SYNC_API + '?phone=' + encodeURIComponent(phone), { cache: 'no-store' });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          if (data && data.found && data.state) {
+            applyCloudState(data.state);
+          }
+          syncInFlight = false;
+          await pushMawSync(true, true);
+          if (showNotice) showToast('Cloudflare sync active (+' + phone + ')');
+        } catch (e) {
+          syncInFlight = false;
+          updateSyncBadge('Offline', 'bg-amber-400');
+        }
+      }
+
+      document.getElementById('open-sync-modal-btn').addEventListener('click', openSyncModal);
+      document.getElementById('close-sync-modal-btn').addEventListener('click', closeSyncModal);
+      syncModal.addEventListener('click', (e) => { if (e.target === syncModal) closeSyncModal(); });
+      document.getElementById('sync-phone-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const norm = normalizePhone(document.getElementById('sync-phone-input').value);
+        if (!norm) { showToast('Enter a valid mobile number'); return; }
+        try { localStorage.setItem(SYNC_PHONE_KEY, norm); } catch (err) {}
+        const meta = loadJSON(SYNC_META_KEY, {}); meta.manuallyUnlinked = false;
+        try { localStorage.setItem(SYNC_META_KEY, JSON.stringify(meta)); } catch (err) {}
+        closeSyncModal();
+        await pullAndMergeMawSync(norm, true);
+      });
+      document.getElementById('sync-now-btn').addEventListener('click', async () => {
+        const p = getLinkedPhone();
+        if (p) await pullAndMergeMawSync(p, true);
+      });
+      document.getElementById('unlink-sync-btn').addEventListener('click', () => {
+        try { localStorage.removeItem(SYNC_PHONE_KEY); } catch (err) {}
+        const meta = loadJSON(SYNC_META_KEY, {}); meta.manuallyUnlinked = true;
+        try { localStorage.setItem(SYNC_META_KEY, JSON.stringify(meta)); } catch (err) {}
+        updateSyncBadge('Sync', 'bg-zinc-500');
+        closeSyncModal();
+        showToast('Sync unlinked (local data kept)');
+      });
+      window.addEventListener('online', () => {
+        const p = getLinkedPhone();
+        if (p) pullAndMergeMawSync(p, false);
+        else updateSyncBadge();
+      });
+      window.addEventListener('offline', () => updateSyncBadge('Offline', 'bg-amber-400'));
+
       // Initial render
       renderCategoryTabs();
       renderProjects();
@@ -1292,6 +1514,19 @@
       renderTargetPills();
       updateTimeAndCountdown();
       setInterval(updateTimeAndCountdown, 1000);
+      notifyAndroidBridge();
+
+      // Auto-link default mobile number 01339129852 unless manually unlinked
+      (function initAutoSync() {
+        const meta = loadJSON(SYNC_META_KEY, {});
+        let p = getLinkedPhone();
+        if (!p && !meta.manuallyUnlinked) {
+          p = DEFAULT_SYNC_PHONE;
+          try { localStorage.setItem(SYNC_PHONE_KEY, p); } catch (e) {}
+        }
+        updateSyncBadge();
+        if (p) pullAndMergeMawSync(p, false);
+      })();
     })();
   </script>
 </body>
