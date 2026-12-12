@@ -2956,69 +2956,7 @@ function renderMockTab() {
             </div>
           </div>
 
-          <!-- Timed Specific-Chapter Revision Planner (e.g., 1 Hour Sprint) -->
-      <div class="glass rounded-2xl p-4 border border-cyan-500/30 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <div class="text-sm font-extrabold text-cyan-300 flex items-center gap-1.5">⏱️ টাইম-বক্সড অধ্যায় রিভিশন প্ল্যানার</div>
-            <div class="text-[11px] text-slate-400">নির্দিষ্ট অধ্যায় বেছে নাও (যেমন: ১ ঘণ্টায় ৩টি অধ্যায়) — সময় অনুযায়ী স্মার্ট প্যাক তৈরি হবে</div>
-          </div>
-          <div class="flex items-center gap-1.5 flex-wrap">
-            ${[15, 30, 45, 60, 90].map(m => `
-              <button data-srstimed="${m}" class="srs-timed-min px-2.5 py-1 rounded-lg text-xs font-bold border transition ${revSrsTimedMinutes === m ? 'bg-cyan-600 text-white border-cyan-400' : 'glass-2 text-slate-300'}">${m === 60 ? '১ ঘণ্টা' : m + ' মি.'}</button>
-            `).join("")}
-            <input id="srsCustomMinInput" type="number" min="5" max="240" value="${revSrsTimedMinutes}" class="w-16 px-2 py-1 rounded-lg glass-2 text-xs font-mono text-center text-cyan-200 outline-none border border-slate-700" title="কাস্টম মিনিট">
-          </div>
-        </div>
-
-        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <button id="btnSrsPickTopPyq" class="px-2.5 py-1 rounded-lg glass-2 hover:border-amber-400/50 text-amber-300 font-bold">🔥 টপ ৫ PYQ অধ্যায়</button>
-            <button id="btnSrsPickDueCh" class="px-2.5 py-1 rounded-lg glass-2 hover:border-rose-400/50 text-rose-300 font-bold">⏰ বাকি থাকা অধ্যায়</button>
-            <button id="btnSrsPickAllCh" class="px-2.5 py-1 rounded-lg glass-2 text-slate-300 font-semibold">সব অধ্যায়</button>
-            ${revSrsSelectedLessons.size ? `<button id="btnSrsClearCh" class="px-2.5 py-1 rounded-lg glass-2 text-slate-400 hover:text-rose-300 font-semibold">✕ মুছুন (${revSrsSelectedLessons.size})</button>` : ''}
-          </div>
-          <label class="flex items-center gap-1.5 text-slate-300 cursor-pointer select-none">
-            <input id="chkSrsFitBudget" type="checkbox" ${revSrsTimedFitBudget ? 'checked' : ''} class="accent-cyan-500 rounded">
-            <span>সময়ের মধ্যে ফিট করো</span>
-          </label>
-        </div>
-
-        <div class="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto pr-1" id="srsTimedChapterGrid">
-          ${stickyList.filter(ch => cheatModuleFilter === "all" || ch.moduleId === cheatModuleFilter).map(ch => {
-            const sel = revSrsSelectedLessons.has(ch.lessonId);
-            const cnt = (ch.triggers || []).length + (ch.traps || []).length + (ch.mnemonic ? 1 : 0);
-            return `
-              <button type="button" data-pick-ch="${escHtml(ch.lessonId)}" class="srs-pick-ch px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${sel ? 'bg-cyan-600/30 text-cyan-200 border-cyan-400' : 'glass-2 text-slate-300 hover:border-slate-500'}">
-                ${sel ? '✓ ' : ''}${escHtml(ch.title)} <span class="opacity-65 font-mono">(${cnt})</span>
-              </button>
-            `;
-          }).join("")}
-        </div>
-
-        ${(() => {
-          const lids = Array.from(revSrsSelectedLessons);
-          if (!lids.length) {
-            return `<div class="text-xs text-slate-400 bg-slate-950/50 rounded-xl px-3 py-2 border border-slate-800/80">👆 ওপর থেকে যে অধ্যায়গুলো রিভিশন দিতে চাও সেগুলোতে ট্যাপ করো, তারপর টাইম-বক্সড সেশন শুরু করো।</div>`;
-          }
-          const plan = buildTimedChapterPlan(lids, revSrsTimedMinutes, revSrsTimedFitBudget);
-          return `
-            <div class="rounded-xl bg-cyan-500/10 border border-cyan-500/30 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <div class="text-xs space-y-0.5">
-                <div class="font-bold text-cyan-200">
-                  📦 ${lids.length}টি অধ্যায় · ${plan.finalIds.length}টি কার্ড${plan.trimmed ? ` (মোট ${plan.allAvailable}টি থেকে সর্বোচ্চ গুরুত্বেরগুলো বাছাই)` : ' (সব কার্ডই ফিট হয়েছে ✅)'}
-                </div>
-                <div class="text-[11px] text-slate-300">
-                  গড় গতি: প্রতি কার্ডে ~<strong class="text-emerald-300">${plan.secPerCard} সেকেন্ড</strong> · মোট সময়: <strong class="text-cyan-300">${revSrsTimedMinutes} মিনিট</strong> (সব অধ্যায় সমানভাবে ভাগ করা)
-                </div>
-              </div>
-              <button id="btnSrsStartTimed" class="px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-extrabold shrink-0 transition">⏱️ ${revSrsTimedMinutes === 60 ? '১ ঘণ্টার' : revSrsTimedMinutes + ' মি.'} সেশন শুরু করো</button>
-            </div>
-          `;
-        })()}
-      </div>
-
-      <!-- Filter Controls -->
+          <!-- Filter Controls -->
           <div class="flex flex-wrap items-center gap-1.5">
             <button data-qbyear="all" class="qb-year-pill px-2.5 py-1 rounded-full text-xs font-bold border ${qbYearFilter === 'all' ? 'bg-emerald-600 text-white border-emerald-500' : 'glass-2 text-slate-300'}">সব বছর</button>
             ${stats.years.map(y => `
@@ -3523,7 +3461,8 @@ let revSrsShowSuspendedModal = false;
 let revSrsSession = null;           // active study session or null
 let _revSrsTimerInt = null;
 let revSrsTimedMinutes = 60;        // default 1 hour
-let revSrsSelectedLessons = new Set(); // multi-selected chapters for timed revision
+let revSrsSelectedOrder = [];       // ordered array of lessonIds (index 0 = Rank #1)
+let revSrsRankMode = "weighted";    // sequential | weighted | roundrobin
 let revSrsTimedFitBudget = true;    // fit cards to time budget vs include all
 let _revSrsTouchStartX = 0;
 let _revSrsTouchStartY = 0;
@@ -4151,7 +4090,30 @@ function findRelevantMicroCards(card) {
   return result;
 }
 
-function buildTimedChapterPlan(lessonIds, minutes, fitToBudget = true) {
+function sortSelectedChaptersBy(criteria) {
+  if (!revSrsSelectedOrder.length) return;
+  const now = Date.now();
+  const pyq = _revSrsPyqCache || (_revSrsPyqCache = computePyqStats());
+  const deck = getRevisionSrsDeck();
+  const stickyM = state.stickyMastered || {};
+  const scoreMap = {};
+  for (const lid of revSrsSelectedOrder) {
+    if (criteria === "pyq") {
+      scoreMap[lid] = pyq.byLesson[lid]?.total || 0;
+    } else if (criteria === "due") {
+      scoreMap[lid] = deck.filter(c => c.lessonId === lid && isRevCardDue(getRevSrsRec(c.id), now)).length;
+    } else if (criteria === "weak") {
+      scoreMap[lid] = deck.filter(c => {
+        if (c.lessonId !== lid) return false;
+        const r = getRevSrsRec(c.id);
+        return (r && ((r.lapses || 0) >= 1 || r.state === "relearning")) || (c.stickyKey && stickyM[c.stickyKey] === "again");
+      }).length;
+    }
+  }
+  revSrsSelectedOrder.sort((a, b) => (scoreMap[b] || 0) - (scoreMap[a] || 0));
+}
+
+function buildTimedChapterPlan(lessonIds, minutes, fitToBudget = true, rankMode = revSrsRankMode) {
   const now = Date.now();
   const stickyM = state.stickyMastered || {};
   const deck = getRevisionSrsDeck();
@@ -4164,7 +4126,7 @@ function buildTimedChapterPlan(lessonIds, minutes, fitToBudget = true) {
     const r = getRevSrsRec(c.id);
     if (r && r.suspended) continue;
     if (!byChapter.has(c.lessonId)) byChapter.set(c.lessonId, []);
-    // Priority score: Due/Leech > Unseen Triggers/Traps > Remaining
+    // Priority inside chapter: Due/Leech > Unseen Triggers/Traps > Remaining
     let prio = 10;
     if (isRevCardDue(r, now)) prio = 100 + Math.min(50, Math.floor((now - (r.due || 0)) / 3600000));
     else if ((r && ((r.lapses || 0) >= 2 || r.state === "relearning")) || (c.stickyKey && stickyM[c.stickyKey] === "again")) prio = 90;
@@ -4173,66 +4135,97 @@ function buildTimedChapterPlan(lessonIds, minutes, fitToBudget = true) {
     byChapter.get(c.lessonId).push({ c, prio });
   }
 
-  // Sort inside each chapter by priority, then round-robin interleave across selected chapters
+  // Build ordered chapter buckets strictly following user's rank order (index 0 = Rank #1)
   const buckets = [];
   for (const lid of lessonIds) {
     const arr = byChapter.get(lid);
     if (arr && arr.length) {
       arr.sort((a, b) => b.prio - a.prio);
-      buckets.push(arr);
+      buckets.push({ lid, items: arr.map(x => x.c.id), ptr: 0 });
     }
   }
-  const interleaved = [];
-  let idx = 0;
-  let added = true;
-  while (added) {
-    added = false;
+
+  const ordered = [];
+  if (rankMode === "sequential") {
+    // Strict Rank Order: finish Rank #1 chapter completely, then Rank #2, then Rank #3...
     for (const b of buckets) {
-      if (idx < b.length) {
-        interleaved.push(b[idx].c.id);
-        added = true;
+      for (const id of b.items) ordered.push(id);
+    }
+  } else if (rankMode === "weighted") {
+    // Rank-Weighted Mix: Rank #1 gets weight N, Rank #2 gets N-1, ..., Rank #N gets 1 per cycle
+    const n = buckets.length;
+    let added = true;
+    while (added) {
+      added = false;
+      for (let bi = 0; bi < n; bi++) {
+        const b = buckets[bi];
+        const weight = Math.max(1, n - bi);
+        for (let w = 0; w < weight && b.ptr < b.items.length; w++) {
+          ordered.push(b.items[b.ptr++]);
+          added = true;
+        }
       }
     }
-    idx++;
+  } else {
+    // Equal Round-Robin: 1 from Rank #1 -> 1 from Rank #2 -> ...
+    let added = true;
+    while (added) {
+      added = false;
+      for (const b of buckets) {
+        if (b.ptr < b.items.length) {
+          ordered.push(b.items[b.ptr++]);
+          added = true;
+        }
+      }
+    }
   }
 
-  // Comfortable DU-C active recall pace: ~25 seconds per card (includes reading + flip + optional micro-card check)
+  // Comfortable DU-C active recall pace: ~25 seconds per card
   const totalSec = Math.max(60, Math.round(minutes * 60));
   const maxComfortCards = Math.max(5, Math.floor(totalSec / 25));
-  const finalIds = (fitToBudget && interleaved.length > maxComfortCards)
-    ? interleaved.slice(0, maxComfortCards)
-    : interleaved;
+  const finalIds = (fitToBudget && ordered.length > maxComfortCards)
+    ? ordered.slice(0, maxComfortCards)
+    : ordered;
   const secPerCard = finalIds.length ? Math.round(totalSec / finalIds.length) : 0;
 
+  // Count how many cards from each ranked chapter made it into finalIds
+  const perChapterCounts = {};
+  for (const id of finalIds) {
+    const card = _revSrsById && _revSrsById.get(id);
+    if (card) perChapterCounts[card.lessonId] = (perChapterCounts[card.lessonId] || 0) + 1;
+  }
+
   return {
-    allAvailable: interleaved.length,
+    allAvailable: ordered.length,
     finalIds,
     totalSec,
     secPerCard,
-    trimmed: fitToBudget && interleaved.length > maxComfortCards
+    trimmed: fitToBudget && ordered.length > maxComfortCards,
+    perChapterCounts
   };
 }
 
-function startTimedChapterSrsSession() {
-  const lids = Array.from(revSrsSelectedLessons);
+function startTimedChapterSrsSession(withTimer = true) {
+  const lids = [...revSrsSelectedOrder];
   if (!lids.length) {
     showToast("অন্তত ১টি অধ্যায় নির্বাচন করো!");
     return;
   }
   const mins = Math.max(5, Math.min(240, Number(revSrsTimedMinutes) || 60));
-  const plan = buildTimedChapterPlan(lids, mins, revSrsTimedFitBudget);
+  const plan = buildTimedChapterPlan(lids, mins, withTimer ? revSrsTimedFitBudget : false, revSrsRankMode);
   if (!plan.finalIds.length) {
     showToast("নির্বাচিত অধ্যায়গুলোতে এই ফিল্টারে কোনো কার্ড নেই!");
     return;
   }
   stopRevSrsTimer();
+  const rankTag = revSrsRankMode === "sequential" ? "সিরিয়াল" : (revSrsRankMode === "weighted" ? "র‍্যাঙ্ক ওয়েটেড" : "রাউন্ড-রবিন");
   const chNames = lids.map(id => (CURRICULUM.stickyNotes || []).find(x => x.lessonId === id)?.title || id);
-  const title = lids.length === 1
-    ? `⏱️ ${mins} মি. · ${chNames[0]}`
-    : `⏱️ ${mins} মি. · ${lids.length}টি অধ্যায় রিভিশন`;
+  const title = withTimer
+    ? (lids.length === 1 ? `⏱️ ${mins} মি. · ${chNames[0]}` : `⏱️ ${mins} মি. · ${lids.length} অধ্যায় (${rankTag})`)
+    : (lids.length === 1 ? `🎯 ${chNames[0]}` : `🎯 ${lids.length} অধ্যায় (${rankTag})`);
 
   revSrsSession = {
-    mode: "timed",
+    mode: withTimer ? "timed" : "ranked",
     title,
     cramMode: false,
     queue: plan.finalIds,
@@ -4247,8 +4240,8 @@ function startTimedChapterSrsSession() {
     totalMs: 0,
     undoStack: [],
     done: false,
-    timedBudgetSec: plan.totalSec,
-    timedEndAt: Date.now() + plan.totalSec * 1000,
+    timedBudgetSec: withTimer ? plan.totalSec : 0,
+    timedEndAt: withTimer ? (Date.now() + plan.totalSec * 1000) : 0,
     timedWarned5m: false,
     timedEndedNotified: false
   };
@@ -4355,6 +4348,123 @@ function renderRevSrsDashboardHtml() {
           <button id="btnSrsToggleReverse" class="px-3 py-1.5 rounded-lg text-xs font-bold border ${revSrsReverseMode ? 'bg-violet-600 text-white border-violet-400' : 'glass-2 text-slate-300'}">${revSrsReverseMode ? '🔄 রিভার্স চালু' : '🔄 রিভার্স মোড'}</button>
           ${sum.suspended > 0 ? `<button id="btnSrsManageSuspended" class="px-3 py-1.5 rounded-lg text-xs font-bold glass-2 text-slate-300 border border-slate-700 hover:border-emerald-400">🔇 সাসপেন্ডেড (${sum.suspended})</button>` : ''}
         </div>
+      </div>
+
+      <!-- Specific Chapters + Rank Order + Time-Boxed Planner -->
+      <div class="glass rounded-2xl p-4 border border-cyan-500/30 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="text-sm font-extrabold text-cyan-300 flex items-center gap-1.5">🎯 নির্দিষ্ট অধ্যায় ও র‍্যাঙ্ক প্ল্যানার</div>
+            <div class="text-[11px] text-slate-400">অধ্যায় বেছে র‍্যাঙ্ক (#১, #২, #৩...) ঠিক করো এবং সময় ও আসার ক্রম বেছে নাও</div>
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            ${[15, 30, 45, 60, 90].map(m => `
+              <button data-srstimed="${m}" class="srs-timed-min px-2.5 py-1 rounded-lg text-xs font-bold border transition ${revSrsTimedMinutes === m ? 'bg-cyan-600 text-white border-cyan-400' : 'glass-2 text-slate-300'}">${m === 60 ? '১ ঘণ্টা' : toBnNum(m) + ' মি.'}</button>
+            `).join("")}
+            <input id="srsCustomMinInput" type="number" min="5" max="240" value="${revSrsTimedMinutes}" class="w-16 px-2 py-1 rounded-lg glass-2 text-xs font-mono text-center text-cyan-200 outline-none border border-slate-700" title="কাস্টম মিনিট">
+          </div>
+        </div>
+
+        <!-- Quick Chapter Pickers -->
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button id="btnSrsPickTopPyq" class="px-2.5 py-1 rounded-lg glass-2 hover:border-amber-400/50 text-amber-300 font-bold">🔥 টপ ৫ PYQ</button>
+            <button id="btnSrsPickDueCh" class="px-2.5 py-1 rounded-lg glass-2 hover:border-rose-400/50 text-rose-300 font-bold">⏰ বাকি অধ্যায়</button>
+            <button id="btnSrsPickAllCh" class="px-2.5 py-1 rounded-lg glass-2 text-slate-300 font-semibold">সব অধ্যায়</button>
+            ${revSrsSelectedOrder.length ? `<button id="btnSrsClearCh" class="px-2.5 py-1 rounded-lg glass-2 text-slate-400 hover:text-rose-300 font-semibold">✕ মুছুন (${toBnNum(revSrsSelectedOrder.length)})</button>` : ''}
+          </div>
+          <label class="flex items-center gap-1.5 text-slate-300 cursor-pointer select-none">
+            <input id="chkSrsFitBudget" type="checkbox" ${revSrsTimedFitBudget ? 'checked' : ''} class="accent-cyan-500 rounded">
+            <span>সময়ের মধ্যে ফিট করো</span>
+          </label>
+        </div>
+
+        <!-- Chapter Multi-Select Grid (shows #rank badge on selected chips) -->
+        <div class="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto pr-1" id="srsTimedChapterGrid">
+          ${stickyList.filter(ch => cheatModuleFilter === "all" || ch.moduleId === cheatModuleFilter).map(ch => {
+            const rankIdx = revSrsSelectedOrder.indexOf(ch.lessonId);
+            const sel = rankIdx !== -1;
+            const cnt = (ch.triggers || []).length + (ch.traps || []).length + (ch.mnemonic ? 1 : 0);
+            return `
+              <button type="button" data-pick-ch="${escHtml(ch.lessonId)}" class="srs-pick-ch px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${sel ? 'bg-cyan-600/30 text-cyan-100 border-cyan-400' : 'glass-2 text-slate-300 hover:border-slate-500'}">
+                ${sel ? `<span class="inline-block px-1.5 py-0.2 mr-1 rounded bg-cyan-500 text-slate-950 font-extrabold text-[10px]">#${toBnNum(rankIdx + 1)}</span>` : ''}${escHtml(ch.title)} <span class="opacity-65 font-mono">(${cnt})</span>
+              </button>
+            `;
+          }).join("")}
+        </div>
+
+        <!-- Selected Chapters Rank Order Queue & Delivery Mode -->
+        ${(() => {
+          const lids = revSrsSelectedOrder;
+          if (!lids.length) {
+            return `<div class="text-xs text-slate-400 bg-slate-950/50 rounded-xl px-3 py-2 border border-slate-800/80">👆 ওপর থেকে যে অধ্যায়গুলো পড়তে চাও সেগুলোতে ট্যাপ করো — যে ক্রমে ট্যাপ করবে সেই অনুযায়ী #১, #২, #৩ র‍্যাঙ্ক তৈরি হবে।</div>`;
+          }
+          const plan = buildTimedChapterPlan(lids, revSrsTimedMinutes, revSrsTimedFitBudget, revSrsRankMode);
+          const chMap = Object.fromEntries(stickyList.map(x => [x.lessonId, x.title]));
+          return `
+            <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-extrabold text-sky-300">📊 নির্বাচিত অধ্যায়ের র‍্যাঙ্ক ক্রম (${toBnNum(lids.length)}টি)</span>
+                <div class="flex items-center gap-1 flex-wrap text-[11px]">
+                  <span class="text-slate-400 mr-0.5">অটো-র‍্যাঙ্ক:</span>
+                  <button id="btnSrsRankPyq" class="px-2 py-0.5 rounded-md glass-2 hover:border-amber-400/50 text-amber-300 font-bold">🔥 PYQ</button>
+                  <button id="btnSrsRankDue" class="px-2 py-0.5 rounded-md glass-2 hover:border-rose-400/50 text-rose-300 font-bold">⏰ বাকি</button>
+                  <button id="btnSrsRankWeak" class="px-2 py-0.5 rounded-md glass-2 hover:border-violet-400/50 text-violet-300 font-bold">🩸 দুর্বলতা</button>
+                </div>
+              </div>
+
+              <!-- Ordered Rank Rows with Up/Down/Remove -->
+              <div id="srsRankOrderList" class="space-y-1.5 max-h-44 overflow-y-auto pr-1">
+                ${lids.map((lid, idx) => `
+                  <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg glass-2 text-xs">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="px-1.5 py-0.5 rounded bg-cyan-500/25 text-cyan-300 border border-cyan-500/40 font-extrabold text-[11px] shrink-0">#${toBnNum(idx + 1)}</span>
+                      <span class="font-bold text-slate-100 truncate">${escHtml(chMap[lid] || lid)}</span>
+                      <span class="text-[11px] text-emerald-300 font-mono shrink-0">(${toBnNum(plan.perChapterCounts[lid] || 0)} কার্ড)</span>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                      <button type="button" data-rank-move="${idx}" data-dir="-1" class="srs-rank-move px-1.5 py-0.5 rounded glass text-[11px] ${idx === 0 ? 'opacity-30' : 'hover:text-cyan-300'}" ${idx === 0 ? 'disabled' : ''} title="উপরে তোলো">↑</button>
+                      <button type="button" data-rank-move="${idx}" data-dir="1" class="srs-rank-move px-1.5 py-0.5 rounded glass text-[11px] ${idx === lids.length - 1 ? 'opacity-30' : 'hover:text-cyan-300'}" ${idx === lids.length - 1 ? 'disabled' : ''} title="নিচে নামাও">↓</button>
+                      <button type="button" data-rank-rm="${escHtml(lid)}" class="srs-rank-rm px-1.5 py-0.5 rounded glass text-[11px] text-slate-400 hover:text-rose-400" title="সরাও">✕</button>
+                    </div>
+                  </div>
+                `).join("")}
+              </div>
+
+              <!-- Rank Delivery Mode Selector -->
+              <div class="pt-1 border-t border-slate-800/80 space-y-1.5">
+                <div class="text-[11px] font-bold text-slate-400">কার্ড আসার ধরন (র‍্যাঙ্ক অনুযায়ী):</div>
+                <div class="grid sm:grid-cols-3 gap-1.5">
+                  ${[
+                    ["sequential", "1️⃣ র‍্যাঙ্ক সিরিয়াল", "#১ শেষ করে #২, তারপর #৩"],
+                    ["weighted", "⚖️ র‍্যাঙ্ক ওয়েটেড", "#১ সবচেয়ে আগে ও বেশিবার"],
+                    ["roundrobin", "🔀 সমান রাউন্ড-রবিন", "সব অধ্যায় থেকে ১টি করে পালাক্রমে"]
+                  ].map(([mode, lbl, desc]) => `
+                    <button type="button" data-rankmode="${mode}" class="srs-rank-mode p-2 rounded-lg text-left border transition ${revSrsRankMode === mode ? 'bg-cyan-600/25 border-cyan-400 text-cyan-100' : 'glass-2 border-slate-800 text-slate-300 hover:border-slate-600'}">
+                      <div class="text-xs font-extrabold">${lbl}</div>
+                      <div class="text-[10px] opacity-75 mt-0.5">${desc}</div>
+                    </button>
+                  `).join("")}
+                </div>
+              </div>
+            </div>
+
+            <div class="rounded-xl bg-cyan-500/10 border border-cyan-500/30 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div class="text-xs space-y-0.5">
+                <div class="font-bold text-cyan-200">
+                  📦 ${toBnNum(lids.length)}টি অধ্যায় · ${toBnNum(plan.finalIds.length)}টি কার্ড${plan.trimmed ? ` (মোট ${toBnNum(plan.allAvailable)}টি থেকে র‍্যাঙ্ক ও গুরুত্ব অনুযায়ী বাছাই)` : ' (সব কার্ডই ফিট হয়েছে ✅)'}
+                </div>
+                <div class="text-[11px] text-slate-300">
+                  গড় গতি: প্রতি কার্ডে ~<strong class="text-emerald-300">${toBnNum(plan.secPerCard)} সেকেন্ড</strong> · মোট সময়: <strong class="text-cyan-300">${toBnNum(revSrsTimedMinutes)} মিনিট</strong>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0 flex-wrap">
+                <button id="btnSrsStartTimed" class="px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-extrabold transition">⏱️ ${revSrsTimedMinutes === 60 ? '১ ঘণ্টার' : toBnNum(revSrsTimedMinutes) + ' মি.'} সেশন</button>
+                <button id="btnSrsStartRankedUntimed" class="px-3 py-2 rounded-xl glass-2 hover:border-emerald-400/50 text-emerald-300 text-xs font-bold transition">🚀 টাইমার ছাড়া</button>
+              </div>
+            </div>
+          `;
+        })()}
       </div>
 
       <!-- Filter Controls -->
@@ -4502,7 +4612,7 @@ function bindRevSrsDashboardEvents() {
     renderNotesTab();
   }));
 
-  // Timed Specific-Chapter Planner bindings
+  // Specific Chapters + Rank Order + Time-Boxed Planner bindings
   document.querySelectorAll(".srs-timed-min").forEach(b => b.addEventListener("click", () => {
     revSrsTimedMinutes = Number(b.dataset.srstimed) || 60;
     renderNotesTab();
@@ -4519,8 +4629,49 @@ function bindRevSrsDashboardEvents() {
     const btn = e.target.closest(".srs-pick-ch");
     if (!btn) return;
     const lid = btn.dataset.pickCh;
-    if (revSrsSelectedLessons.has(lid)) revSrsSelectedLessons.delete(lid);
-    else revSrsSelectedLessons.add(lid);
+    const idx = revSrsSelectedOrder.indexOf(lid);
+    if (idx !== -1) revSrsSelectedOrder.splice(idx, 1);
+    else revSrsSelectedOrder.push(lid);
+    renderNotesTab();
+  });
+  document.getElementById("srsRankOrderList")?.addEventListener("click", e => {
+    const mv = e.target.closest(".srs-rank-move");
+    if (mv) {
+      const idx = Number(mv.dataset.rankMove);
+      const dir = Number(mv.dataset.dir);
+      const next = idx + dir;
+      if (next >= 0 && next < revSrsSelectedOrder.length) {
+        const tmp = revSrsSelectedOrder[idx];
+        revSrsSelectedOrder[idx] = revSrsSelectedOrder[next];
+        revSrsSelectedOrder[next] = tmp;
+        renderNotesTab();
+      }
+      return;
+    }
+    const rm = e.target.closest(".srs-rank-rm");
+    if (rm) {
+      const lid = rm.dataset.rankRm;
+      revSrsSelectedOrder = revSrsSelectedOrder.filter(x => x !== lid);
+      renderNotesTab();
+    }
+  });
+  document.querySelectorAll(".srs-rank-mode").forEach(b => b.addEventListener("click", () => {
+    revSrsRankMode = b.dataset.rankmode || "weighted";
+    renderNotesTab();
+  }));
+  document.getElementById("btnSrsRankPyq")?.addEventListener("click", () => {
+    sortSelectedChaptersBy("pyq");
+    showToast("🔥 PYQ গুরুত্ব অনুযায়ী র‍্যাঙ্ক করা হয়েছে");
+    renderNotesTab();
+  });
+  document.getElementById("btnSrsRankDue")?.addEventListener("click", () => {
+    sortSelectedChaptersBy("due");
+    showToast("⏰ বাকি (Due) কার্ড অনুযায়ী র‍্যাঙ্ক করা হয়েছে");
+    renderNotesTab();
+  });
+  document.getElementById("btnSrsRankWeak")?.addEventListener("click", () => {
+    sortSelectedChaptersBy("weak");
+    showToast("🩸 দুর্বলতা অনুযায়ী র‍্যাঙ্ক করা হয়েছে");
     renderNotesTab();
   });
   document.getElementById("btnSrsPickTopPyq")?.addEventListener("click", () => {
@@ -4528,29 +4679,31 @@ function bindRevSrsDashboardEvents() {
     const top = [...(CURRICULUM.stickyNotes || [])]
       .sort((a, b) => ((pyq.byLesson[b.lessonId]?.total || 0) - (pyq.byLesson[a.lessonId]?.total || 0)))
       .slice(0, 5);
-    revSrsSelectedLessons = new Set(top.map(x => x.lessonId));
+    revSrsSelectedOrder = top.map(x => x.lessonId);
     renderNotesTab();
   });
   document.getElementById("btnSrsPickDueCh")?.addEventListener("click", () => {
     const now = Date.now();
-    const dueLids = new Set();
+    const dueLids = [];
     for (const c of getRevisionSrsDeck()) {
-      if (isRevCardDue(getRevSrsRec(c.id), now)) dueLids.add(c.lessonId);
+      if (isRevCardDue(getRevSrsRec(c.id), now) && !dueLids.includes(c.lessonId)) dueLids.push(c.lessonId);
     }
-    if (!dueLids.size) { showToast("এখন কোনো অধ্যায় বাকি (Due) নেই!"); return; }
-    revSrsSelectedLessons = dueLids;
+    if (!dueLids.length) { showToast("এখন কোনো অধ্যায় বাকি (Due) নেই!"); return; }
+    revSrsSelectedOrder = dueLids;
+    sortSelectedChaptersBy("due");
     renderNotesTab();
   });
   document.getElementById("btnSrsPickAllCh")?.addEventListener("click", () => {
     const list = (CURRICULUM.stickyNotes || []).filter(ch => cheatModuleFilter === "all" || ch.moduleId === cheatModuleFilter);
-    revSrsSelectedLessons = new Set(list.map(x => x.lessonId));
+    revSrsSelectedOrder = list.map(x => x.lessonId);
     renderNotesTab();
   });
   document.getElementById("btnSrsClearCh")?.addEventListener("click", () => {
-    revSrsSelectedLessons.clear();
+    revSrsSelectedOrder = [];
     renderNotesTab();
   });
-  document.getElementById("btnSrsStartTimed")?.addEventListener("click", startTimedChapterSrsSession);
+  document.getElementById("btnSrsStartTimed")?.addEventListener("click", () => startTimedChapterSrsSession(true));
+  document.getElementById("btnSrsStartRankedUntimed")?.addEventListener("click", () => startTimedChapterSrsSession(false));
 
   const chDet = document.getElementById("srsChapterDeckDetails");
   if (chDet) {
