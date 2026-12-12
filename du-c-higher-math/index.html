@@ -537,7 +537,7 @@ function mergeStates(local, cloud) {
   merged.revSrs = srsMerged;
   const ls = local.revSrsStats || {};
   const cs = cloud.revSrsStats || {};
-  const todayKey = new Date().toISOString().slice(0, 10);
+  const todayKey = getRevTodayKey();
   const newestStats = (cloud.updatedAt || 0) >= (local.updatedAt || 0) ? cs : ls;
   merged.revSrsStats = {
     todayKey,
@@ -2072,7 +2072,7 @@ function renderCardStep(step) {
               ${dv ? `
                 <details class="lazy-math-details mt-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 p-2.5">
                   <summary class="cursor-pointer text-xs font-extrabold text-amber-300 flex items-center justify-between gap-2 select-none">
-                    <span>💡 এই সূত্র কীভাবে এল? — পূর্ণ প্রমাণ ও ৩ সেকেন্ডে যাচাই</span>
+                    <span>💡 এই সূত্র কীভাবে এল? — পূর্ণ প্রমাণ ও ধাপে ধাপে উদাহরণ</span>
                     <span class="text-[11px] text-slate-400 font-normal">খোলো ▾</span>
                   </summary>
                   <div class="mt-2.5 pt-2 border-t border-amber-500/20 space-y-2 text-xs sm:text-sm">
@@ -2082,11 +2082,7 @@ function renderCardStep(step) {
                     <ol class="space-y-1.5 pl-4 list-decimal text-slate-200 leading-relaxed">
                       ${(dv.steps || []).map(st => `<li>${escHtml(st)}</li>`).join("")}
                     </ol>
-                    ${dv.sanityCheck ? `
-                      <div class="rounded-lg bg-emerald-500/10 border border-emerald-500/30 px-3 py-2 text-xs text-emerald-200 leading-relaxed">
-                        <strong class="text-emerald-300">🧪 ৩ সেকেন্ডে যাচাই:</strong> ${escHtml(dv.sanityCheck)}
-                      </div>
-                    ` : ""}
+                    ${renderWorkedExampleHtml(dv)}
                   </div>
                 </details>
               ` : ""}
@@ -3642,13 +3638,45 @@ function isRevCardMastered(rec) {
   return (rec.s || 0) >= 6 && rec.state === "review";
 }
 
+function toBnNum(val) {
+  const bn = "০১২৩৪৫৬৭৮৯";
+  return String(val).replace(/[0-9]/g, ch => bn[Number(ch)]);
+}
+
 function formatRevInterval(days) {
   if (days < 0.004) return "১ মি.";
-  if (days < 0.04) return `${Math.max(2, Math.round(days * 1440))} মি.`;
-  if (days < 1) return `${Math.max(1, Math.round(days * 24))} ঘণ্টা`;
-  if (days < 14) return `${Math.round(days)} দিন`;
-  if (days < 60) return `${(days / 7).toFixed(1).replace(/\.0$/, "")} সপ্তাহ`;
-  return `${(days / 30).toFixed(1).replace(/\.0$/, "")} মাস`;
+  if (days < 0.04) return `${toBnNum(Math.max(2, Math.round(days * 1440)))} মি.`;
+  if (days < 1) return `${toBnNum(Math.max(1, Math.round(days * 24)))} ঘণ্টা`;
+  if (days < 14) return `${toBnNum(Math.round(days))} দিন`;
+  if (days < 60) return `${toBnNum((days / 7).toFixed(1).replace(/\.0$/, ""))} সপ্তাহ`;
+  return `${toBnNum((days / 30).toFixed(1).replace(/\.0$/, ""))} মাস`;
+}
+
+function renderWorkedExampleHtml(dv) {
+  if (!dv) return "";
+  if (dv.workedExample && dv.workedExample.problem) {
+    const ex = dv.workedExample;
+    return `
+      <div class="rounded-lg bg-emerald-500/10 border border-emerald-500/30 px-3 py-2.5 space-y-2 text-xs sm:text-sm leading-relaxed">
+        <div class="font-extrabold text-emerald-300">📝 ধাপে ধাপে উদাহরণ (Worked Example)</div>
+        <div class="text-slate-100 font-semibold">${escHtml(ex.problem)}</div>
+        ${(ex.steps && ex.steps.length) ? `
+          <ol class="space-y-1 pl-4 list-decimal text-slate-200">
+            ${ex.steps.map(st => `<li>${escHtml(st)}</li>`).join("")}
+          </ol>
+        ` : ""}
+        ${ex.answer ? `<div class="pt-1 text-emerald-300 font-extrabold">✅ উত্তর: ${escHtml(ex.answer)}</div>` : ""}
+      </div>
+    `;
+  }
+  if (dv.sanityCheck) {
+    return `
+      <div class="rounded-lg bg-emerald-500/10 border border-emerald-500/30 px-3 py-2 text-xs text-emerald-200 leading-relaxed">
+        <strong class="text-emerald-300">📝 উদাহরণ:</strong> ${escHtml(dv.sanityCheck)}
+      </div>
+    `;
+  }
+  return "";
 }
 
 // FSRS-lite scheduler: returns { nextRec, intervalDays }
@@ -4229,18 +4257,29 @@ function startTimedChapterSrsSession() {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+function getRevSrsDerivTargetCardId(card) {
+  if (!card || !DERIVATIONS.cardFormulas) return "";
+  if (card.cardId && DERIVATIONS.cardFormulas[card.cardId]) return card.cardId;
+  const rel = findRelevantMicroCards(card);
+  for (const mc of rel) {
+    if (mc && DERIVATIONS.cardFormulas[mc.id]) return mc.id;
+  }
+  return "";
+}
+
 function buildRevSrsDerivationHtml(card) {
-  if (!card || !card.cardId || !DERIVATIONS.cardFormulas) return "";
-  const cf = DERIVATIONS.cardFormulas[card.cardId];
+  const targetId = getRevSrsDerivTargetCardId(card);
+  if (!targetId) return "";
+  const cf = DERIVATIONS.cardFormulas[targetId];
   if (!cf) return "";
   const firstKey = Object.keys(cf)[0];
   const dv = cf[firstKey];
   if (!dv) return "";
   return `
-    <div class="mt-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 p-3 space-y-2 text-xs">
+    <div class="mt-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 p-3 space-y-2.5 text-xs">
       ${dv.intuition ? `<div class="text-amber-200"><strong class="text-amber-300">🧠 মূল ধারণা:</strong> ${escHtml(dv.intuition)}</div>` : ""}
       ${(dv.steps && dv.steps.length) ? `<ol class="list-decimal pl-4 space-y-1 text-slate-200">${dv.steps.map(s => `<li>${escHtml(s)}</li>`).join("")}</ol>` : ""}
-      ${dv.sanityCheck ? `<div class="text-emerald-300 font-semibold">🧪 যাচাই: ${escHtml(dv.sanityCheck)}</div>` : ""}
+      ${renderWorkedExampleHtml(dv)}
     </div>
   `;
 }
@@ -4598,12 +4637,14 @@ function renderRevSrsArena() {
         <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
           ${hardArr.length ? `<button id="btnSrsRetryHard" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">🔴 কঠিনগুলো আবার (${hardArr.length})</button>` : ''}
           <button id="btnSrsNextBatch" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">🚀 আরো রিভিউ</button>
+          ${revSrsSession.undoStack.length ? `<button id="btnSrsSummaryUndo" class="px-3.5 py-2.5 rounded-xl glass-2 text-xs font-bold text-amber-300 border border-amber-500/35">↩ শেষ কার্ড আনডু</button>` : ''}
           <button id="btnSrsBackDash" class="px-4 py-2.5 rounded-xl glass-2 text-xs font-bold text-slate-200">📊 ড্যাশবোর্ড</button>
         </div>
       </div>
     `;
     document.getElementById("btnSrsRetryHard")?.addEventListener("click", () => startRevSrsSession("custom_ids", { ids: hardArr, title: "🔴 কঠিন কার্ড পুনরাবৃত্তি", cramMode: true }));
     document.getElementById("btnSrsNextBatch")?.addEventListener("click", () => startRevSrsSession("smart"));
+    document.getElementById("btnSrsSummaryUndo")?.addEventListener("click", undoRevSrsLast);
     document.getElementById("btnSrsBackDash")?.addEventListener("click", exitRevSrsSession);
     return;
   }
@@ -4617,7 +4658,7 @@ function renderRevSrsArena() {
   const isLeech = rec && (rec.lapses || 0) >= 4;
   const isFlagged = Boolean(rec && rec.flag);
   const statusChip = isRevCardNew(rec) ? "✨ নতুন" : (rec && rec.state === "relearning" ? "🔁 রি-লার্নিং" : (isRevCardMastered(rec) ? "🏆 আয়ত্ত" : "⏰ বাকি"));
-  const hasDeriv = Boolean(card.cardId && DERIVATIONS.cardFormulas && DERIVATIONS.cardFormulas[card.cardId]);
+  const hasDeriv = Boolean(getRevSrsDerivTargetCardId(card));
 
   const frontTitle = revSrsReverseMode ? card.backLabel : card.frontLabel;
   const frontContent = revSrsReverseMode ? card.backMain : card.front;
@@ -4697,7 +4738,7 @@ function renderRevSrsArena() {
                 ` : ''}
                 ${hasDeriv ? `
                   <div>
-                    <button type="button" id="btnSrsShowDeriv" class="px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/35 text-xs font-bold">📐 প্রমাণ ও ৩ সেকেন্ডে যাচাই দেখো</button>
+                    <button type="button" id="btnSrsShowDeriv" class="px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/35 text-xs font-bold">📐 প্রমাণ ও ধাপে ধাপে উদাহরণ দেখো</button>
                   </div>
                 ` : ''}
               </div>
@@ -4714,24 +4755,33 @@ function renderRevSrsArena() {
       </div>
 
       <!-- 4-Button FSRS Rating Dock -->
+      ${(() => {
+        const now = Date.now();
+        const elMs = revSrsSession.elapsedMs || 4000;
+        const i1 = formatRevInterval(computeRevSrsNext(rec, 1, elMs, now).intervalDays);
+        const i2 = formatRevInterval(computeRevSrsNext(rec, 2, elMs, now).intervalDays);
+        const i3 = formatRevInterval(computeRevSrsNext(rec, 3, elMs, now).intervalDays);
+        const i4 = formatRevInterval(computeRevSrsNext(rec, 4, elMs, now).intervalDays);
+        return `
       <div id="revSrsRateDock" class="${revSrsSession.flipped ? '' : 'hidden'} grid grid-cols-4 gap-2">
         <button data-rate="1" class="srs-rate-btn py-2.5 px-1.5 rounded-xl bg-rose-600/20 hover:bg-rose-600/35 border border-rose-500/45 text-rose-300 flex flex-col items-center gap-0.5">
           <span class="text-xs sm:text-sm font-extrabold">আবার</span>
-          <span id="srsInt1" class="text-[11px] font-mono opacity-85">১ মি.</span>
+          <span id="srsInt1" class="text-[11px] font-mono opacity-85">${i1}</span>
         </button>
         <button data-rate="2" class="srs-rate-btn py-2.5 px-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-500/45 text-amber-300 flex flex-col items-center gap-0.5">
           <span class="text-xs sm:text-sm font-extrabold">কঠিন</span>
-          <span id="srsInt2" class="text-[11px] font-mono opacity-85">১২ ঘণ্টা</span>
+          <span id="srsInt2" class="text-[11px] font-mono opacity-85">${i2}</span>
         </button>
         <button data-rate="3" class="srs-rate-btn py-2.5 px-1.5 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-500/50 text-emerald-300 flex flex-col items-center gap-0.5">
           <span class="text-xs sm:text-sm font-extrabold">ঠিক আছে</span>
-          <span id="srsInt3" class="text-[11px] font-mono opacity-85">১ দিন</span>
+          <span id="srsInt3" class="text-[11px] font-mono opacity-85">${i3}</span>
         </button>
         <button data-rate="4" class="srs-rate-btn py-2.5 px-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/50 text-sky-300 flex flex-col items-center gap-0.5">
           <span class="text-xs sm:text-sm font-extrabold">সহজ</span>
-          <span id="srsInt4" class="text-[11px] font-mono opacity-85">৪ দিন</span>
+          <span id="srsInt4" class="text-[11px] font-mono opacity-85">${i4}</span>
         </button>
-      </div>
+      </div>`;
+      })()}
 
       <!-- Compact Card Actions -->
       <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -4895,11 +4945,7 @@ function buildLazyChapterDerivsHtml(lessonId) {
         <ol class="space-y-1.5 pl-4 list-decimal text-slate-200 leading-relaxed">
           ${(item.dv.steps || []).map(st => `<li>${escHtml(st)}</li>`).join("")}
         </ol>
-        ${item.dv.sanityCheck ? `
-          <div class="rounded-lg bg-emerald-500/10 border border-emerald-500/30 px-3 py-2 text-xs text-emerald-200 leading-relaxed">
-            <strong class="text-emerald-300">🧪 ৩ সেকেন্ডে যাচাই:</strong> ${escHtml(item.dv.sanityCheck)}
-          </div>
-        ` : ""}
+        ${renderWorkedExampleHtml(item.dv)}
       </div>
     </details>
   `).join("");
@@ -4942,7 +4988,7 @@ function renderNotesTab() {
           ${notesSubTab === 'sticky' ? `
             <button id="btnToggleBlurRecall" class="px-3 py-2 rounded-xl text-xs font-extrabold border ${stickyBlurMode ? 'bg-amber-500 text-slate-950 border-amber-400' : 'glass text-amber-300 border-amber-500/35'}">${stickyBlurMode ? '👁️ ব্লার বন্ধ' : '🫣 ব্লার মোড'}</button>
           ` : ''}
-          <button id="btnPrintNotes" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shrink-0">🖨️ প্রিন্ট</button>
+          ${notesSubTab !== "srs" ? `<button id="btnPrintNotes" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shrink-0">🖨️ প্রিন্ট</button>` : ""}
         </div>
       </div>
 
@@ -5068,7 +5114,7 @@ function renderNotesTab() {
                   ${formCnt > 0 ? `
                     <details data-lazy-kind="derivs" data-lazy-lid="${escHtml(ch.lessonId)}" class="lazy-dom-details rounded-xl bg-amber-500/10 border border-amber-500/30 p-3">
                       <summary class="cursor-pointer text-xs sm:text-sm font-extrabold text-amber-300 flex items-center justify-between gap-2 select-none">
-                        <span>💡 অধ্যায়ের সব সূত্রের পূর্ণ প্রমাণ ও ৩ সেকেন্ডে যাচাই (${formCnt}টি সূত্র)</span>
+                        <span>💡 অধ্যায়ের সব সূত্রের পূর্ণ প্রমাণ ও ধাপে ধাপে উদাহরণ (${formCnt}টি সূত্র)</span>
                         <span class="text-[11px] text-slate-400 font-normal">খোলো ▾</span>
                       </summary>
                       <div class="lazy-dom-slot mt-3 space-y-2.5"></div>
