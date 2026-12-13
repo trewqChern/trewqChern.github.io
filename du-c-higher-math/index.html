@@ -3663,7 +3663,9 @@ function getRevisionSrsDeck() {
         backLabel: "⚡ রিফ্লেক্স ও সূত্র",
         backMain: tr.reflex || "",
         backNote: tr.note || "",
-        cardId: tr.cardId || ""
+        cardId: tr.cardId || "",
+        relatedCardIds: Array.isArray(tr.relatedCardIds) ? tr.relatedCardIds : [],
+        formulaIdx: (tr.formulaIdx !== undefined && tr.formulaIdx !== null) ? Number(tr.formulaIdx) : null
       };
       deck.push(card);
       byId.set(id, card);
@@ -3680,7 +3682,9 @@ function getRevisionSrsDeck() {
         backLabel: "🛡️ অ্যান্টিডোট ও কারণ",
         backMain: tp.antidote || "",
         backNote: tp.why || "",
-        cardId: ""
+        cardId: tp.cardId || "",
+        relatedCardIds: Array.isArray(tp.relatedCardIds) ? tp.relatedCardIds : [],
+        formulaIdx: (tp.formulaIdx !== undefined && tp.formulaIdx !== null) ? Number(tp.formulaIdx) : null
       };
       deck.push(card);
       byId.set(id, card);
@@ -3697,7 +3701,9 @@ function getRevisionSrsDeck() {
         backLabel: "🔓 ডিকোড ও সূত্র",
         backMain: ch.mnemonic.decode || "",
         backNote: "",
-        cardId: ""
+        cardId: ch.mnemonic.cardId || "",
+        relatedCardIds: Array.isArray(ch.mnemonic.relatedCardIds) ? ch.mnemonic.relatedCardIds : [],
+        formulaIdx: (ch.mnemonic.formulaIdx !== undefined && ch.mnemonic.formulaIdx !== null) ? Number(ch.mnemonic.formulaIdx) : null
       };
       deck.push(card);
       byId.set(id, card);
@@ -4201,7 +4207,7 @@ function findRelevantMicroCards(card) {
   const result = [];
   const seen = new Set();
 
-  // 1. Always put explicit cardId first if present
+  // 1. Always put explicit cardId + verified relatedCardIds first
   if (card.cardId) {
     const exact = cards.find(c => c.id === card.cardId);
     if (exact) {
@@ -4209,8 +4215,19 @@ function findRelevantMicroCards(card) {
       seen.add(exact.id);
     }
   }
+  if (Array.isArray(card.relatedCardIds)) {
+    for (const rid of card.relatedCardIds) {
+      if (!rid || seen.has(rid)) continue;
+      const rel = cards.find(c => c.id === rid);
+      if (rel) {
+        result.push(rel);
+        seen.add(rel.id);
+      }
+    }
+  }
+  if (result.length > 0) return result;
 
-  // 2. Score remaining lesson micro-cards by keyword/math token overlap
+  // 2. Fallback: score lesson micro-cards by keyword/math token overlap
   const rawText = `${card.front || ""} ${card.backMain || ""} ${card.backNote || ""}`.toLowerCase();
   const tokens = rawText
     .replace(/[^a-z0-9\u0980-\u09FF]+/g, " ")
@@ -4402,7 +4419,9 @@ function startTimedChapterSrsSession(withTimer = true) {
 }
 
 function getRevSrsDerivTargetCardId(card) {
-  if (!card || !DERIVATIONS.cardFormulas) return "";
+  if (!card) return "";
+  if (DERIVATIONS.revCardDerivations && DERIVATIONS.revCardDerivations[card.id]) return "__custom__:" + card.id;
+  if (!DERIVATIONS.cardFormulas) return "";
   if (card.cardId && DERIVATIONS.cardFormulas[card.cardId]) return card.cardId;
   const rel = findRelevantMicroCards(card);
   for (const mc of rel) {
@@ -4414,13 +4433,33 @@ function getRevSrsDerivTargetCardId(card) {
 function buildRevSrsDerivationHtml(card) {
   const targetId = getRevSrsDerivTargetCardId(card);
   if (!targetId) return "";
-  const cf = DERIVATIONS.cardFormulas[targetId];
-  if (!cf) return "";
-  const firstKey = Object.keys(cf)[0];
-  const dv = cf[firstKey];
+  let dv = null;
+  let headerHtml = "";
+  if (targetId.startsWith("__custom__:")) {
+    dv = DERIVATIONS.revCardDerivations[card.id];
+    if (dv && dv.title) {
+      headerHtml = `<div class="font-extrabold text-amber-300 text-xs">📐 ${escHtml(dv.title)}</div>`;
+    }
+  } else {
+    const cf = DERIVATIONS.cardFormulas[targetId];
+    if (!cf) return "";
+    const desiredKey = (card.formulaIdx !== undefined && card.formulaIdx !== null && cf[String(card.formulaIdx)])
+      ? String(card.formulaIdx)
+      : Object.keys(cf)[0];
+    dv = cf[desiredKey];
+    const mc = CARD_MAP[targetId];
+    const fObj = mc && mc.formulas ? mc.formulas[Number(desiredKey)] : null;
+    if (fObj) {
+      headerHtml = `<div class="rounded-lg bg-slate-950/60 border border-amber-500/25 p-2 space-y-1">
+        <div class="text-[11px] font-extrabold text-amber-300">📐 ${escHtml(fObj.label || mc.title || "")}</div>
+        ${fObj.latex ? `<div class="overflow-x-auto text-center">${renderLatexDisplay(fObj.latex)}</div>` : ""}
+      </div>`;
+    }
+  }
   if (!dv) return "";
   return `
     <div class="mt-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 p-3 space-y-2.5 text-xs">
+      ${headerHtml}
       ${dv.intuition ? `<div class="text-amber-200"><strong class="text-amber-300">🧠 মূল ধারণা:</strong> ${escHtml(dv.intuition)}</div>` : ""}
       ${(dv.steps && dv.steps.length) ? `<ol class="list-decimal pl-4 space-y-1 text-slate-200">${dv.steps.map(s => `<li>${escHtml(s)}</li>`).join("")}</ol>` : ""}
       ${renderWorkedExampleHtml(dv)}
