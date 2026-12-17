@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bagdhara-anki-v2';
+const CACHE_NAME = 'bagdhara-anki-v3';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -9,7 +9,7 @@ const CORE_ASSETS = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(CORE_ASSETS))
+      .then((cache) => Promise.all(CORE_ASSETS.map((u) => fetch(new Request(u, { cache: 'reload' })).then((r) => { if (r && r.status === 200) return cache.put(u, r); }))))
       .then(() => self.skipWaiting())
   );
 });
@@ -28,17 +28,18 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.hostname.includes('workers.dev')) return;
 
+  // Stale-while-revalidate for instant launch on old phones & slow networks
   if (req.mode === 'navigate' || url.pathname.endsWith('/index.html') || url.pathname.endsWith('/bagdhara-anki/')) {
     event.respondWith(
-      fetch(req)
-        .then((res) => {
-          if (res && res.status === 200) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put('./index.html', copy));
-          }
-          return res;
+      caches.open(CACHE_NAME).then((cache) =>
+        cache.match('./index.html').then((cached) => {
+          const net = fetch(req).then((res) => {
+            if (res && res.status === 200) cache.put('./index.html', res.clone());
+            return res;
+          }).catch(() => cached || cache.match('./'));
+          return cached || net;
         })
-        .catch(() => caches.match('./index.html').then((r) => r || caches.match('./')))
+      )
     );
     return;
   }
