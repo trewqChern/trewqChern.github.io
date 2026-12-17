@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bagdhara-anki-v3';
+const CACHE_NAME = 'bagdhara-anki-v4';
 const CORE_ASSETS = [
   './',
   './index.html',
