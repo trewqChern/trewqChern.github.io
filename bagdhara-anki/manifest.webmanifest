@@ -1,0 +1,18 @@
+{
+  "name": "বাগধারা — 48h DU-B Sprint",
+  "short_name": "বাগধারা Sprint",
+  "description": "DU B Unit বাগধারা ৪৮-ঘণ্টা স্প্রিন্ট — কমপ্যাক্ট বুক (৪৬৫) + ঢাবি বিগত (+৫) + ভার্সিটি বিগত (+২১), ১৪২টি আসল MCQ, লিখিত ৫-মার্ক ও ৩২টি সমার্থক ক্লাস্টার।",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#050608",
+  "theme_color": "#050608",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
