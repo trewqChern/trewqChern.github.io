@@ -3587,17 +3587,11 @@ function renderReviewTab() {
 const REV_SRS_EXAM_DATE_STR = "2026-12-26";
 const REV_SRS_SESSION_STORAGE_KEY = "du_c_rev_srs_session_v1";
 const REV_SRS_BLIND_STORAGE_KEY = "du_c_rev_srs_blind_v1";
-const REV_SRS_TYPE_STORAGE_KEY = "du_c_rev_srs_type_v1";
 
 let _revSrsDeck = null;
 let _revSrsById = null;
 let _revSrsPyqCache = null;
-let revSrsTypeFilter = (() => {
-  try {
-    const v = localStorage.getItem(REV_SRS_TYPE_STORAGE_KEY);
-    return ["all", "formula", "trigger", "trap", "mnemonic"].includes(v) ? v : "all";
-  } catch { return "all"; }
-})();       // all | formula | trigger | trap | mnemonic
+let revSrsTypeFilter = "trigger";   // pure Reflex triggers only
 let revSrsBatchSize = 25;           // 15 | 25 | 50 | 999
 let revSrsReverseMode = false;
 let revSrsBlindMode = (() => {
@@ -3762,81 +3756,6 @@ function getRevisionSrsDeck() {
       deck.push(card);
       byId.set(id, card);
     });
-    (ch.traps || []).forEach((tp, ti) => {
-      const id = `${ch.lessonId}_tp_${ti}`;
-      const card = {
-        ...base,
-        id,
-        type: "trap",
-        stickyKey: "",
-        frontLabel: "💀 ঢাবি ফাঁদ (-০.২৫ সতর্কতা)",
-        front: tp.trap || "",
-        backLabel: "🛡️ অ্যান্টিডোট ও কারণ",
-        backMain: tp.antidote || "",
-        backNote: tp.why || "",
-        cardId: tp.cardId || "",
-        relatedCardIds: Array.isArray(tp.relatedCardIds) ? tp.relatedCardIds : [],
-        formulaIdx: (tp.formulaIdx !== undefined && tp.formulaIdx !== null) ? Number(tp.formulaIdx) : null
-      };
-      deck.push(card);
-      byId.set(id, card);
-    });
-    if (ch.mnemonic && (ch.mnemonic.hook || ch.mnemonic.decode)) {
-      const id = `${ch.lessonId}_mn`;
-      const card = {
-        ...base,
-        id,
-        type: "mnemonic",
-        stickyKey: "",
-        frontLabel: `🧠 ছড়া / হুক · ${ch.mnemonic.title || ""}`,
-        front: `“${ch.mnemonic.hook || ""}”`,
-        backLabel: "🔓 ডিকোড ও সূত্র",
-        backMain: ch.mnemonic.decode || "",
-        backNote: "",
-        cardId: ch.mnemonic.cardId || "",
-        relatedCardIds: Array.isArray(ch.mnemonic.relatedCardIds) ? ch.mnemonic.relatedCardIds : [],
-        formulaIdx: (ch.mnemonic.formulaIdx !== undefined && ch.mnemonic.formulaIdx !== null) ? Number(ch.mnemonic.formulaIdx) : null
-      };
-      deck.push(card);
-      byId.set(id, card);
-    }
-  }
-  // Pure Formula ("শুধু সূত্র") cards generated from every lesson's micro-card formulas
-  const stickyTitleByLesson = Object.fromEntries(stickyList.map(x => [x.lessonId, x.title || ""]));
-  for (const mod of (CURRICULUM.modules || [])) {
-    for (const les of (mod.lessons || [])) {
-      const dna = _revSrsPyqCache.byLesson[les.id];
-      const pyqTotal = dna ? dna.total : 0;
-      const chTitle = stickyTitleByLesson[les.id] || les.title || "";
-      for (const mc of (les.cards || [])) {
-        (mc.formulas || []).forEach((fm, fi) => {
-          const label = (fm.label || "").trim();
-          const latex = (fm.latex || "").trim();
-          if (!label || !latex) return;
-          const id = `${les.id}_fm_${mc.id}_${fi}`;
-          const card = {
-            lessonId: les.id,
-            moduleId: mod.id,
-            chapterTitle: chTitle,
-            pyqTotal,
-            id,
-            type: "formula",
-            stickyKey: "",
-            frontLabel: "📐 সূত্র (Formula)",
-            front: label,
-            frontSub: (mc.title && mc.title.trim() !== label) ? mc.title.trim() : "",
-            backLabel: "📐 মূল সূত্র",
-            backMain: `$$${latex}$$`,
-            backNote: (fm.whenToUse || "").trim(),
-            cardId: mc.id || "",
-            relatedCardIds: [],
-            formulaIdx: fi
-          };
-          deck.push(card);
-          byId.set(id, card);
-        });
-      }
-    }
   }
   _revSrsDeck = deck;
   _revSrsById = byId;
@@ -4764,7 +4683,7 @@ function renderRevSrsDashboardHtml() {
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-base sm:text-lg font-extrabold text-emerald-300 flex items-center gap-2">⚡ রিভিশন SRS ফ্ল্যাশকার্ড</h2>
-            <p class="text-xs text-slate-400 mt-0.5">৩ সেকেন্ডে সূত্র, ফাঁদ ও ছড়া আয়ত্ত করো</p>
+            <p class="text-xs text-slate-400 mt-0.5">৩ সেকেন্ড রিফ্লেক্স ড্রিল · ফ্ল্যাশকার্ডে শুধু রিফ্লেক্স (ফাঁদ ও ছড়া স্টিকি নোটে)</p>
           </div>
           <div class="flex items-center gap-1.5 flex-wrap text-xs">
             <span class="px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/35 font-bold">🔥 ${stats.streakDays || 0} দিন</span>
@@ -4790,21 +4709,10 @@ function renderRevSrsDashboardHtml() {
           </div>
         </div>
 
-        <!-- Quick Mode Switch: শুধু সূত্র vs সব কার্ড -->
-        <div class="grid grid-cols-2 gap-2">
-          <button id="btnSrsQuickFormulaOnly" class="py-2 px-3 rounded-xl text-xs font-extrabold border transition flex items-center justify-center gap-1.5 ${revSrsTypeFilter === 'formula' ? 'bg-indigo-600 text-white border-indigo-400 shadow-md shadow-indigo-950/40' : 'glass-2 text-indigo-200 border-indigo-500/35 hover:border-indigo-400'}">
-            <span>📐 শুধু সূত্র টেস্ট</span>
-            ${revSrsTypeFilter === 'formula' ? '<span class="text-[10px] px-1.5 py-0.2 rounded bg-black/25">চালু</span>' : ''}
-          </button>
-          <button id="btnSrsQuickAllCards" class="py-2 px-3 rounded-xl text-xs font-extrabold border transition flex items-center justify-center gap-1.5 ${revSrsTypeFilter === 'all' ? 'bg-emerald-600/25 text-emerald-200 border-emerald-400/60' : 'glass-2 text-slate-300 border-slate-700 hover:border-slate-500'}">
-            <span>📚 সব কার্ড (সূত্র+রিফ্লেক্স+ফাঁদ)</span>
-          </button>
-        </div>
-
         <!-- Active Scope Indicator + 4 Stats -->
         <div class="space-y-2">
           <div class="flex items-center justify-between gap-2 text-xs">
-            <span class="font-bold ${hasSel ? 'text-cyan-300' : 'text-slate-300'} truncate">${escHtml(scopeLabel)}${revSrsTypeFilter === 'formula' ? ' · 📐 শুধু সূত্র' : ''}</span>
+            <span class="font-bold ${hasSel ? 'text-cyan-300' : 'text-slate-300'} truncate">${escHtml(scopeLabel)}</span>
             ${hasSel ? `<button id="btnSrsClearScopeTop" class="text-[11px] font-bold text-rose-300 hover:text-rose-200 shrink-0">✕ সব অধ্যায়</button>` : ''}
           </div>
           <div class="grid grid-cols-4 gap-2 text-center">
@@ -4845,30 +4753,17 @@ function renderRevSrsDashboardHtml() {
         </div>
 
         <!-- Clean Separated Settings Bar -->
-        <div class="pt-3 border-t border-slate-800/80 space-y-2.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-1 flex-wrap">
-              ${[
-                ["formula", "📐 সূত্র"],
-                ["all", "সব"],
-                ["trigger", "🎯 রিফ্লেক্স"],
-                ["trap", "💀 ফাঁদ"],
-                ["mnemonic", "🧠 ছড়া"]
-              ].map(([val, lbl]) => `
-                <button data-srstype="${val}" class="srs-type-pill px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${revSrsTypeFilter === val ? 'bg-emerald-600 text-white border-emerald-400' : 'glass-2 text-slate-300'}">${lbl}</button>
-              `).join("")}
-            </div>
-            <div class="flex items-center gap-1">
-              <span class="text-[11px] text-slate-400 mr-0.5">ব্যাচ:</span>
-              ${[15, 25, 50, 999].map(n => `
-                <button data-srsbatch="${n}" class="srs-batch-pill px-2 py-1 rounded-lg text-[11px] font-bold border ${revSrsBatchSize === n ? 'bg-indigo-600 text-white border-indigo-400' : 'glass-2 text-slate-300'}">${n === 999 ? 'সব' : n}</button>
-              `).join("")}
-            </div>
-          </div>
-          <div class="flex flex-wrap items-center gap-1.5">
+        <div class="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 flex-wrap">
             <button id="btnSrsToggleBlind" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${revSrsBlindMode ? 'bg-cyan-600 text-white border-cyan-400' : 'glass-2 text-slate-300'}">${revSrsBlindMode ? '🙈 ব্লাইন্ড চালু' : '🙈 অধ্যায় লুকাও'}</button>
             <button id="btnSrsToggleReverse" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${revSrsReverseMode ? 'bg-violet-600 text-white border-violet-400' : 'glass-2 text-slate-300'}">${revSrsReverseMode ? '🔄 রিভার্স চালু' : '🔄 রিভার্স মোড'}</button>
             ${sum.suspended > 0 ? `<button id="btnSrsManageSuspended" class="px-2.5 py-1 rounded-lg text-[11px] font-bold glass-2 text-slate-300 border border-slate-700 hover:border-emerald-400">🔇 সাসপেন্ডেড (${sum.suspended})</button>` : ''}
+          </div>
+          <div class="flex items-center gap-1">
+            <span class="text-[11px] text-slate-400 mr-0.5">ব্যাচ:</span>
+            ${[15, 25, 50, 999].map(n => `
+              <button data-srsbatch="${n}" class="srs-batch-pill px-2 py-1 rounded-lg text-[11px] font-bold border ${revSrsBatchSize === n ? 'bg-indigo-600 text-white border-indigo-400' : 'glass-2 text-slate-300'}">${n === 999 ? 'সব' : n}</button>
+            `).join("")}
           </div>
         </div>
       </div>
@@ -5102,14 +4997,7 @@ function bindRevSrsDashboardEvents() {
       renderNotesTab();
     }
   }));
-  const setSrsTypeFilter = (val) => {
-    revSrsTypeFilter = val;
-    try { localStorage.setItem(REV_SRS_TYPE_STORAGE_KEY, val); } catch {}
-    renderNotesTab();
-  };
-  document.getElementById("btnSrsQuickFormulaOnly")?.addEventListener("click", () => setSrsTypeFilter("formula"));
-  document.getElementById("btnSrsQuickAllCards")?.addEventListener("click", () => setSrsTypeFilter("all"));
-  document.querySelectorAll(".srs-type-pill").forEach(b => b.addEventListener("click", () => setSrsTypeFilter(b.dataset.srstype)));
+
   document.querySelectorAll(".srs-batch-pill").forEach(b => b.addEventListener("click", () => {
     revSrsBatchSize = Number(b.dataset.srsbatch) || 25;
     renderNotesTab();
