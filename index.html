@@ -2,7 +2,8 @@
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
   <title>My Admission War — Command Center</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -20,10 +21,10 @@
           colors: {
             obsidian: {
               950: '#000000',
-              900: '#07080a',
-              850: '#0c0d11',
-              800: '#12141a',
-              700: '#1a1d26',
+              900: '#060709',
+              850: '#0b0c10',
+              800: '#111319',
+              700: '#191c25',
             }
           }
         }
@@ -43,19 +44,19 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Subtle tactical grid backdrop on pure black */
+    /* Tactical AMOLED backdrop */
     .war-grid {
       background-image:
-        radial-gradient(circle at 50% -10%, rgba(239, 68, 68, 0.14), transparent 52%),
-        radial-gradient(circle at 85% 15%, rgba(16, 185, 129, 0.08), transparent 40%),
-        linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+        radial-gradient(ellipse 75% 45% at 50% -8%, rgba(239, 68, 68, 0.14), transparent 60%),
+        radial-gradient(ellipse 45% 35% at 88% 8%, rgba(16, 185, 129, 0.09), transparent 55%),
+        linear-gradient(to right, rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
       background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
       background-position: top center;
     }
 
     .glass-card {
-      background: linear-gradient(180deg, rgba(16, 17, 22, 0.92) 0%, rgba(9, 10, 13, 0.96) 100%);
+      background: linear-gradient(180deg, rgba(16, 18, 24, 0.94) 0%, rgba(8, 9, 12, 0.97) 100%);
       border: 1px solid rgba(255, 255, 255, 0.08);
       transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
                   border-color 0.2s ease,
@@ -65,7 +66,12 @@
     .glass-card:hover {
       transform: translateY(-2px);
       border-color: rgba(255, 255, 255, 0.18);
-      box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.04);
+      box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(255, 255, 255, 0.04);
+    }
+
+    .glass-static {
+      background: linear-gradient(180deg, rgba(16, 18, 24, 0.94) 0%, rgba(8, 9, 12, 0.97) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     .accent-crimson:hover { border-color: rgba(239, 68, 68, 0.45); box-shadow: 0 18px 40px -20px rgba(239, 68, 68, 0.35); }
@@ -73,6 +79,7 @@
     .accent-amber:hover { border-color: rgba(245, 158, 11, 0.45); box-shadow: 0 18px 40px -20px rgba(245, 158, 11, 0.30); }
     .accent-cyan:hover { border-color: rgba(6, 182, 212, 0.45); box-shadow: 0 18px 40px -20px rgba(6, 182, 212, 0.30); }
     .accent-violet:hover { border-color: rgba(139, 92, 246, 0.45); box-shadow: 0 18px 40px -20px rgba(139, 92, 246, 0.30); }
+    .accent-indigo:hover { border-color: rgba(99, 102, 241, 0.45); box-shadow: 0 18px 40px -20px rgba(99, 102, 241, 0.32); }
     .accent-zinc:hover { border-color: rgba(161, 161, 170, 0.45); box-shadow: 0 18px 40px -20px rgba(255, 255, 255, 0.16); }
     .accent-rose:hover { border-color: rgba(244, 63, 94, 0.45); box-shadow: 0 18px 40px -20px rgba(244, 63, 94, 0.32); }
 
@@ -88,6 +95,13 @@
       color: #ffffff;
     }
 
+    .line-clamp-3 {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
     @keyframes pulse-dot {
       0%, 100% { opacity: 1; transform: scale(1); }
       50% { opacity: 0.45; transform: scale(0.85); }
@@ -96,6 +110,10 @@
     .live-dot {
       animation: pulse-dot 2.2s ease-in-out infinite;
     }
+
+    /* Hide scrollbar for horizontal pill rails on mobile */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
     /* Custom subtle scrollbar */
     ::-webkit-scrollbar { width: 8px; height: 8px; }
@@ -107,55 +125,80 @@
 <body class="min-h-screen bg-black text-zinc-100 war-grid selection:bg-red-500/30 selection:text-white">
 
   <!-- Top Navigation Bar -->
-  <header class="sticky top-0 z-30 border-b border-white/[0.07] bg-black/80 backdrop-blur-xl">
-    <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-red-500/30 bg-red-500/10 text-red-400">
+  <header class="sticky top-0 z-30 border-b border-white/[0.07] bg-black/85 backdrop-blur-xl">
+    <div class="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-red-500/35 bg-red-500/10 text-red-400 shadow-[0_0_20px_-6px_rgba(239,68,68,0.6)]">
           <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
           </svg>
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <span class="truncate text-sm font-bold tracking-wider uppercase text-white">My Admission War</span>
+            <span class="truncate text-sm font-extrabold tracking-wider uppercase text-white">My Admission War</span>
             <span class="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-emerald-400">
               <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 live-dot"></span>
-              Online
+              v2 HQ
             </span>
           </div>
           <p class="truncate font-mono text-[11px] text-zinc-500">trewqchern.github.io</p>
         </div>
       </div>
 
-      <div class="flex items-center gap-2 sm:gap-3">
-        <div id="live-clock" class="hidden md:block font-mono text-xs text-zinc-400 tabular-nums px-2.5 py-1.5 rounded-lg border border-white/[0.06] bg-white/[0.02]">
+      <div class="flex items-center gap-1.5 sm:gap-2.5">
+        <!-- Live Clock -->
+        <div id="live-clock" class="hidden lg:block font-mono text-xs text-zinc-400 tabular-nums px-2.5 py-1.5 rounded-lg border border-white/[0.06] bg-white/[0.02]">
           --:--:--
         </div>
+
+        <!-- Sprint Timer Pill -->
+        <button
+          id="open-timer-btn"
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/25 bg-amber-500/10 px-2.5 py-2 text-xs font-semibold text-amber-300 transition hover:border-amber-400/50 hover:bg-amber-500/20 active:scale-[0.98]"
+          title="Focus Sprint Timer"
+        >
+          <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="13" r="8"></circle>
+            <path d="M12 9v4l2 2"></path>
+            <path d="M5 3 2 6"></path>
+            <path d="m22 6-3-3"></path>
+            <line x1="10" y1="2" x2="14" y2="2"></line>
+          </svg>
+          <span id="header-timer-label" class="font-mono tabular-nums">Sprint</span>
+        </button>
+
+        <!-- KV Sync Pill -->
         <button
           id="open-sync-modal-btn"
           type="button"
-          class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-300 transition hover:border-emerald-400/50 hover:bg-emerald-500/20 active:scale-[0.98]"
+          class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-2.5 sm:px-3 py-2 text-xs font-semibold text-emerald-300 transition hover:border-emerald-400/50 hover:bg-emerald-500/20 active:scale-[0.98]"
           title="Cloudflare KV Phone Sync"
         >
           <span class="h-1.5 w-1.5 rounded-full bg-emerald-400" id="sync-btn-dot"></span>
           <span id="sync-btn-label">Sync</span>
         </button>
+
+        <!-- Add Link -->
         <button
           id="open-add-modal-btn"
           type="button"
-          class="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-3 py-2 text-xs font-semibold text-white transition hover:border-white/30 hover:bg-white/[0.12] active:scale-[0.98]"
+          class="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-2.5 sm:px-3 py-2 text-xs font-semibold text-white transition hover:border-white/30 hover:bg-white/[0.12] active:scale-[0.98]"
+          title="Add Custom Link"
         >
           <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <line x1="12" y1="5" x2="12" y2="19"></line>
             <line x1="5" y1="12" x2="19" y2="12"></line>
           </svg>
-          <span>Add Link</span>
+          <span class="hidden sm:inline">Add Link</span>
         </button>
+
+        <!-- GitHub Link -->
         <a
           href="https://github.com/trewqChern"
           target="_blank"
           rel="noopener noreferrer"
-          class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] text-zinc-400 transition hover:border-white/25 hover:bg-white/[0.08] hover:text-white"
+          class="hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] text-zinc-400 transition hover:border-white/25 hover:bg-white/[0.08] hover:text-white"
           title="GitHub Profile (trewqChern)"
           aria-label="GitHub Profile"
         >
@@ -167,93 +210,176 @@
     </div>
   </header>
 
-  <main class="mx-auto max-w-6xl px-4 pb-20 pt-10 sm:px-6 sm:pt-14">
+  <main class="mx-auto max-w-6xl px-4 pb-20 pt-8 sm:px-6 sm:pt-11">
 
     <!-- Hero + Countdown Command Strip -->
-    <section class="mb-10 grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-end">
-      <div class="lg:col-span-7">
-        <div class="mb-4 inline-flex items-center gap-2 rounded-full border border-red-500/25 bg-red-500/10 px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-widest text-red-400">
-          <span class="h-1.5 w-1.5 rounded-full bg-red-500"></span>
-          2026–27 Campaign HQ
+    <section class="mb-7 grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-stretch">
+      <div class="lg:col-span-7 flex flex-col justify-between">
+        <div>
+          <div class="mb-3 inline-flex items-center gap-2 rounded-full border border-red-500/25 bg-red-500/10 px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-widest text-red-400">
+            <span class="h-1.5 w-1.5 rounded-full bg-red-500 live-dot"></span>
+            <span id="campaign-phase-badge">2026–27 Campaign HQ</span>
+          </div>
+          <h1 class="text-4xl font-black tracking-tight text-white sm:text-5xl">
+            My Admission <span class="bg-gradient-to-r from-red-500 via-orange-400 to-amber-300 bg-clip-text text-transparent">War</span>
+          </h1>
+          <p class="mt-3 max-w-xl text-sm leading-relaxed text-zinc-400">
+            Pitch-black launchpad for every FSRS flashcard deck, MCQ sprint, micro-table PWA, and model test simulator across DU C, DU B &amp; JU.
+          </p>
         </div>
-        <h1 class="text-4xl font-black tracking-tight text-white sm:text-5xl lg:text-6xl">
-          My Admission <span class="bg-gradient-to-r from-red-500 via-orange-400 to-amber-300 bg-clip-text text-transparent">War</span>
-        </h1>
-        <p class="mt-4 max-w-xl text-sm leading-relaxed text-zinc-400 sm:text-base">
-          Every interactive study app, question bank, and focus tool for my 2026–27 admission prep—organized in one pitch-black launchpad.
-        </p>
+
+        <!-- Arsenal Telemetry Strip -->
+        <div class="mt-5 grid grid-cols-3 gap-2.5 max-w-lg">
+          <div class="rounded-xl border border-white/[0.07] bg-white/[0.02] px-3 py-2.5">
+            <div id="stat-total-apps" class="font-mono text-lg font-bold text-white tabular-nums">--</div>
+            <div class="font-mono text-[10px] uppercase tracking-wider text-zinc-500">Live Apps</div>
+          </div>
+          <div class="rounded-xl border border-white/[0.07] bg-white/[0.02] px-3 py-2.5">
+            <div id="stat-pinned-apps" class="font-mono text-lg font-bold text-amber-300 tabular-nums">--</div>
+            <div class="font-mono text-[10px] uppercase tracking-wider text-zinc-500">Pinned</div>
+          </div>
+          <div class="rounded-xl border border-white/[0.07] bg-white/[0.02] px-3 py-2.5">
+            <div id="stat-warlog" class="font-mono text-lg font-bold text-emerald-400 tabular-nums">0/0</div>
+            <div class="font-mono text-[10px] uppercase tracking-wider text-zinc-500">War Log</div>
+          </div>
+        </div>
       </div>
 
       <!-- Countdown Widget -->
       <div class="lg:col-span-5">
-        <div class="glass-card rounded-2xl p-5">
-          <div class="flex items-center justify-between gap-2 mb-3">
-            <div class="min-w-0">
-              <p class="font-mono text-[10px] font-semibold uppercase tracking-widest text-zinc-500">Active Target</p>
-              <h2 id="countdown-label" class="truncate text-sm font-bold text-white">DU B Unit — Arts, Law & Social Science</h2>
+        <div class="glass-static rounded-2xl p-5 h-full flex flex-col justify-between">
+          <div>
+            <div class="flex items-start justify-between gap-2 mb-3">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <p class="font-mono text-[10px] font-semibold uppercase tracking-widest text-zinc-500">Active Target</p>
+                  <span id="countdown-status-pill" class="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-emerald-300">Active</span>
+                </div>
+                <h2 id="countdown-label" class="mt-0.5 truncate text-sm font-bold text-white">DU C Unit — Business Studies (Science)</h2>
+              </div>
+              <button
+                id="open-countdown-modal-btn"
+                type="button"
+                class="shrink-0 inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.05] px-2.5 py-1 font-mono text-[11px] text-zinc-200 transition hover:border-white/25 hover:bg-white/[0.12] hover:text-white"
+              >
+                <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                <span>Targets</span>
+              </button>
             </div>
-            <button
-              id="open-countdown-modal-btn"
-              type="button"
-              class="shrink-0 inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.05] px-2.5 py-1 font-mono text-[11px] text-zinc-200 transition hover:border-white/25 hover:bg-white/[0.12] hover:text-white"
-            >
-              <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-              <span>Targets</span>
-            </button>
+
+            <div class="grid grid-cols-4 gap-2 text-center">
+              <div class="rounded-xl border border-white/[0.06] bg-black/75 py-2.5 px-1">
+                <div id="cd-days" class="font-mono text-2xl font-bold text-white tabular-nums">--</div>
+                <div class="mt-0.5 font-mono text-[10px] uppercase tracking-wider text-zinc-500">Days</div>
+              </div>
+              <div class="rounded-xl border border-white/[0.06] bg-black/75 py-2.5 px-1">
+                <div id="cd-hours" class="font-mono text-2xl font-bold text-white tabular-nums">--</div>
+                <div class="mt-0.5 font-mono text-[10px] uppercase tracking-wider text-zinc-500">Hrs</div>
+              </div>
+              <div class="rounded-xl border border-white/[0.06] bg-black/75 py-2.5 px-1">
+                <div id="cd-mins" class="font-mono text-2xl font-bold text-white tabular-nums">--</div>
+                <div class="mt-0.5 font-mono text-[10px] uppercase tracking-wider text-zinc-500">Min</div>
+              </div>
+              <div class="rounded-xl border border-white/[0.06] bg-black/75 py-2.5 px-1">
+                <div id="cd-secs" class="font-mono text-2xl font-bold text-red-400 tabular-nums">--</div>
+                <div class="mt-0.5 font-mono text-[10px] uppercase tracking-wider text-zinc-500">Sec</div>
+              </div>
+            </div>
           </div>
-          <div class="grid grid-cols-4 gap-2 text-center">
-            <div class="rounded-xl border border-white/[0.06] bg-black/70 py-2.5 px-1">
-              <div id="cd-days" class="font-mono text-2xl font-bold text-white tabular-nums">--</div>
-              <div class="mt-0.5 font-mono text-[10px] uppercase tracking-wider text-zinc-500">Days</div>
-            </div>
-            <div class="rounded-xl border border-white/[0.06] bg-black/70 py-2.5 px-1">
-              <div id="cd-hours" class="font-mono text-2xl font-bold text-white tabular-nums">--</div>
-              <div class="mt-0.5 font-mono text-[10px] uppercase tracking-wider text-zinc-500">Hrs</div>
-            </div>
-            <div class="rounded-xl border border-white/[0.06] bg-black/70 py-2.5 px-1">
-              <div id="cd-mins" class="font-mono text-2xl font-bold text-white tabular-nums">--</div>
-              <div class="mt-0.5 font-mono text-[10px] uppercase tracking-wider text-zinc-500">Min</div>
-            </div>
-            <div class="rounded-xl border border-white/[0.06] bg-black/70 py-2.5 px-1">
-              <div id="cd-secs" class="font-mono text-2xl font-bold text-red-400 tabular-nums">--</div>
-              <div class="mt-0.5 font-mono text-[10px] uppercase tracking-wider text-zinc-500">Sec</div>
-            </div>
-          </div>
-          <div class="mt-3 flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-white/[0.06]">
+
+          <div class="mt-3.5 flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-white/[0.06]">
             <div id="target-pills" class="flex flex-wrap items-center gap-1.5 min-w-0">
               <!-- Target switcher pills populated by JS -->
             </div>
-            <p id="countdown-date-display" class="font-mono text-[11px] text-zinc-500 shrink-0">Dec 19, 2026 · 11:00 AM</p>
+            <p id="countdown-date-display" class="font-mono text-[11px] text-zinc-500 shrink-0">Dec 26, 2026 · 11:00 AM</p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Search & Category Filter Bar -->
-    <section class="mb-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div id="category-tabs" class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Filter projects by category">
+    <!-- Collapsible Focus Sprint Bar (hidden until opened or running) -->
+    <section id="sprint-timer-bar" class="mb-7 hidden">
+      <div class="glass-static rounded-2xl border-amber-500/25 px-4 py-3.5 sm:px-5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="flex h-9 w-9 items-center justify-center rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-300">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2 2"></path></svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span id="timer-display" class="font-mono text-xl font-bold text-white tabular-nums">25:00</span>
+              <span id="timer-mode-badge" class="rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-amber-300">Focus Sprint</span>
+            </div>
+            <p class="text-[11px] text-zinc-500">Stay locked in until the bell rings.</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" data-timer-preset="15" class="timer-preset rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5 font-mono text-[11px] text-zinc-300 transition hover:border-white/25 hover:text-white">15m</button>
+          <button type="button" data-timer-preset="25" class="timer-preset rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5 font-mono text-[11px] text-zinc-300 transition hover:border-white/25 hover:text-white">25m</button>
+          <button type="button" data-timer-preset="50" class="timer-preset rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5 font-mono text-[11px] text-zinc-300 transition hover:border-white/25 hover:text-white">50m</button>
+          <button id="timer-toggle-btn" type="button" class="rounded-xl bg-amber-400 px-3.5 py-1.5 text-xs font-bold text-black transition hover:bg-amber-300">Start</button>
+          <button id="timer-reset-btn" type="button" class="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-zinc-300 transition hover:bg-white/[0.1]">Reset</button>
+          <button id="timer-close-btn" type="button" class="rounded-lg p-1.5 text-zinc-500 transition hover:bg-white/10 hover:text-white" aria-label="Hide timer">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Resume Strip (Recent Launches) -->
+    <section id="recent-strip" class="mb-7 hidden">
+      <div class="flex items-center justify-between gap-2 mb-2.5">
+        <div class="flex items-center gap-2">
+          <span class="h-1.5 w-1.5 rounded-full bg-cyan-400"></span>
+          <h2 class="font-mono text-[11px] font-semibold uppercase tracking-widest text-zinc-400">Quick Resume</h2>
+        </div>
+        <button id="clear-recent-btn" type="button" class="font-mono text-[10px] text-zinc-500 transition hover:text-zinc-300">Clear</button>
+      </div>
+      <div id="recent-list" class="flex gap-2.5 overflow-x-auto pb-1 no-scrollbar">
         <!-- Populated by JS -->
       </div>
+    </section>
 
-      <div class="relative w-full sm:w-72">
-        <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="11" cy="11" r="8"></circle>
-          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-        </svg>
-        <input
-          id="search-input"
-          type="search"
-          placeholder="Search apps or subjects..."
-          autocomplete="off"
-          class="w-full rounded-xl border border-white/10 bg-[#0b0c10] py-2.5 pl-10 pr-10 text-sm text-white placeholder-zinc-500 outline-none transition focus:border-white/30 focus:bg-[#101218]"
-        />
-        <kbd class="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded border border-white/15 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[10px] text-zinc-500 sm:inline-block">/</kbd>
+    <!-- Search, Filter & View Controls -->
+    <section class="mb-6 flex flex-col gap-3">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <!-- Horizontal scrollable filter rail on mobile, wrap on desktop -->
+        <div id="category-tabs" class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0 no-scrollbar" role="tablist" aria-label="Filter projects by unit or subject">
+          <!-- Populated by JS -->
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="relative flex-1 sm:w-64">
+            <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              id="search-input"
+              type="search"
+              placeholder="Search apps, chapters, GK..."
+              autocomplete="off"
+              class="w-full rounded-xl border border-white/10 bg-[#0b0c10] py-2 pl-9 pr-8 text-xs sm:text-sm text-white placeholder-zinc-500 outline-none transition focus:border-white/30 focus:bg-[#101218]"
+            />
+            <kbd class="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border border-white/15 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[10px] text-zinc-500 sm:inline-block">/</kbd>
+          </div>
+
+          <!-- Compact / Detailed View Toggle -->
+          <button
+            id="toggle-view-btn"
+            type="button"
+            class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-white/10 bg-[#0b0c10] px-2.5 text-xs font-medium text-zinc-300 transition hover:border-white/25 hover:text-white"
+            title="Toggle Compact / Detailed Grid"
+          >
+            <svg id="view-icon-grid" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+            <span id="view-mode-label" class="hidden sm:inline font-mono text-[11px]">Cards</span>
+          </button>
+        </div>
       </div>
     </section>
 
     <!-- Arsenal Grid -->
-    <section aria-label="Deployed projects">
-      <div id="projects-grid" class="grid grid-cols-1 gap-5 md:grid-cols-2">
+    <section aria-label="Deployed study apps">
+      <div id="projects-grid" class="grid grid-cols-1 gap-4 md:grid-cols-2">
         <!-- Cards rendered dynamically -->
       </div>
 
@@ -270,10 +396,10 @@
       </div>
     </section>
 
-    <!-- Today's Mission Targets (Lightweight Scratchpad) -->
-    <section class="mt-12">
-      <div class="glass-card rounded-2xl p-5 sm:p-6">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+    <!-- Today's War Log -->
+    <section class="mt-10">
+      <div class="glass-static rounded-2xl p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div class="flex items-center gap-2.5">
             <span class="flex h-7 w-7 items-center justify-center rounded-lg border border-amber-500/25 bg-amber-500/10 text-amber-400">
               <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -283,17 +409,25 @@
             </span>
             <div>
               <h2 class="text-sm font-bold text-white">Today's War Log</h2>
-              <p class="text-xs text-zinc-500">Saved locally in your browser. Set targets before launching an app.</p>
+              <p class="text-xs text-zinc-500">Synced via Cloudflare KV. Lock in today's chapters before launching.</p>
             </div>
           </div>
-          <span id="mission-progress" class="font-mono text-xs text-zinc-400">0 / 0 done</span>
+          <div class="flex items-center gap-3">
+            <button id="clear-done-missions-btn" type="button" class="hidden font-mono text-[11px] text-zinc-400 underline-offset-4 transition hover:text-red-400 hover:underline">Clear done</button>
+            <span id="mission-progress" class="font-mono text-xs text-zinc-400">0 / 0 done</span>
+          </div>
+        </div>
+
+        <!-- Progress bar -->
+        <div class="mb-4 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
+          <div id="mission-progress-bar" class="h-full w-0 rounded-full bg-gradient-to-r from-emerald-500 to-cyan-400 transition-all duration-300"></div>
         </div>
 
         <form id="mission-form" class="flex gap-2">
           <input
             id="mission-input"
             type="text"
-            placeholder="Add a study target (e.g., Finish Physics Ch 2 Boss Quiz)..."
+            placeholder="Add a study target (e.g., Finish DU-C Math Matrix &amp; Determinant Reflex SRS)..."
             maxlength="120"
             class="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/80 px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 outline-none transition focus:border-white/30"
           />
@@ -318,7 +452,7 @@
       <div class="flex items-center gap-2 font-mono">
         <span class="text-zinc-300 font-semibold">MY ADMISSION WAR</span>
         <span>·</span>
-        <span id="footer-count">4 Study Resources</span>
+        <span id="footer-count">16 Study Resources</span>
       </div>
       <div class="flex items-center gap-4">
         <a href="https://github.com/trewqChern" target="_blank" rel="noopener noreferrer" class="transition hover:text-white">
@@ -340,7 +474,7 @@
       <form id="add-link-form" class="space-y-3.5">
         <div>
           <label for="new-link-title" class="mb-1 block text-xs font-medium text-zinc-400">Title</label>
-          <input id="new-link-title" type="text" required maxlength="60" placeholder="e.g. Bangla 1st Paper Notes" class="w-full rounded-xl border border-white/10 bg-black px-3.5 py-2.5 text-sm text-white placeholder-zinc-600 outline-none focus:border-white/30" />
+          <input id="new-link-title" type="text" required maxlength="60" placeholder="e.g. DU C English Notes" class="w-full rounded-xl border border-white/10 bg-black px-3.5 py-2.5 text-sm text-white placeholder-zinc-600 outline-none focus:border-white/30" />
         </div>
         <div>
           <label for="new-link-url" class="mb-1 block text-xs font-medium text-zinc-400">URL</label>
@@ -353,9 +487,11 @@
         <div>
           <label for="new-link-category" class="mb-1 block text-xs font-medium text-zinc-400">Category</label>
           <select id="new-link-category" class="w-full rounded-xl border border-white/10 bg-black px-3.5 py-2.5 text-sm text-white outline-none focus:border-white/30">
-            <option value="admission">Admission Prep</option>
-            <option value="courses">Courses</option>
-            <option value="tools">Tools & Focus</option>
+            <option value="du-c">DU C Sprint</option>
+            <option value="bangla">Bangla</option>
+            <option value="gk">GK</option>
+            <option value="math-sci">Math &amp; Science</option>
+            <option value="tools">Tools &amp; Focus</option>
           </select>
         </div>
         <div class="flex justify-end gap-2 pt-2">
@@ -416,7 +552,7 @@
       <div class="flex items-center justify-between mb-4">
         <div>
           <h3 id="sync-modal-title" class="text-base font-bold text-white">Cloudflare KV Phone Sync</h3>
-          <p class="text-xs text-zinc-500">Sync custom links, pinned apps, targets & War Log across phone and PC.</p>
+          <p class="text-xs text-zinc-500">Sync custom links, pinned apps, targets &amp; War Log across phone and PC.</p>
         </div>
         <button id="close-sync-modal-btn" type="button" class="rounded-lg p-1.5 text-zinc-400 transition hover:bg-white/10 hover:text-white" aria-label="Close modal">
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
@@ -436,7 +572,7 @@
           <button id="unlink-sync-btn" type="button" class="hidden text-xs text-red-400 underline-offset-4 hover:underline">Unlink</button>
           <div class="flex gap-2 ml-auto">
             <button id="sync-now-btn" type="button" class="hidden rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/25">Sync Now</button>
-            <button type="submit" class="rounded-xl bg-white px-4 py-2 text-xs font-bold text-black transition hover:bg-zinc-200">Link & Sync</button>
+            <button type="submit" class="rounded-xl bg-white px-4 py-2 text-xs font-bold text-black transition hover:bg-zinc-200">Link &amp; Sync</button>
           </div>
         </div>
       </form>
@@ -458,14 +594,17 @@
         targets: 'maw_targets_v2',
         activeTarget: 'maw_active_target_v2',
         missions: 'maw_missions_v1',
+        recent: 'maw_recent_v2',
+        viewMode: 'maw_view_mode_v2',
+        kvPausedUntil: 'maw_kv_paused_until_v1',
       };
 
       const DEFAULT_TARGETS = [
         {
-          id: 'du-b-unit',
-          shortLabel: 'DU B Unit',
-          label: 'DU B Unit — Arts, Law & Social Science',
-          date: '2026-12-19',
+          id: 'du-c-unit',
+          shortLabel: 'DU C Unit',
+          label: 'DU C Unit — Business Studies (Science)',
+          date: '2026-12-26',
           time: '11:00',
         },
         {
@@ -475,126 +614,195 @@
           date: '2027-01-10',
           time: '09:00',
         },
+        {
+          id: 'du-b-unit',
+          shortLabel: 'DU B Unit',
+          label: 'DU B Unit — Arts, Law & Social Science',
+          date: '2026-12-19',
+          time: '11:00',
+        },
       ];
 
+      // Tags drive multi-axis unit + subject filtering: 'du-c', 'du-b', 'bangla', 'gk', 'math-sci', 'tools'
       const CORE_PROJECTS = [
         {
-          id: 'bagdhara-anki',
-          title: 'বাগধারা — 48h DU-B Sprint (Compact + DU + Varsity)',
-          badge: 'Admission Prep',
+          id: 'du-c-higher-math',
+          title: 'DU-C উচ্চতর গণিত মাস্টার',
+          badge: 'DU C Priority',
+          version: 'v31',
           category: 'admission',
+          tags: ['du-c', 'math-sci'],
+          accent: 'emerald',
+          accentBg: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
+          tagText: '27 Ch • 447 Reflex FSRS • 2,197 MCQs',
+          url: 'https://trewqchern.github.io/du-c-higher-math/',
+          repo: 'https://github.com/trewqChern/trewqChern.github.io/tree/main/du-c-higher-math',
+          description: 'DU C (বিভাগ পরিবর্তন) Higher Math PWA v31 — ৬ মডিউল, ২৭ অধ্যায়, ২৪৩ মাইক্রো-কার্ড, ৯৪১ বেস MCQ (২,১৯৭ ভ্যারিয়েন্টসহ), ১১৩ লিখিত ড্রিল, ৪ PYQ পেপার, ৪৪৭-কার্ড Reflex-only FSRS ফ্ল্যাশকার্ড (Dec 26 ক্যাপ), ডেরিভেশন ড্রয়ার ও ৪২৯-সেফ KV ফোন সিঙ্ক।',
+          icon: 'calculator',
+          sublinks: [],
+        },
+        {
+          id: 'du-b-grammar',
+          title: 'DU B/C বাংলা ব্যাকরণ — সমাস, বাক্য ও পদ প্রকরণ',
+          badge: 'Bangla Grammar',
+          version: 'FSRS',
+          category: 'admission',
+          tags: ['du-c', 'du-b', 'bangla'],
+          accent: 'cyan',
+          accentBg: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/25',
+          tagText: '17 Lessons • 407 MCQs • 169 FSRS Cards',
+          url: 'https://trewqchern.github.io/du-b-grammar/',
+          repo: 'https://github.com/trewqChern/trewqChern.github.io/tree/main/du-b-grammar',
+          description: 'সমাস, বাক্য ও পদ প্রকরণের SoloLearn কোর্স + ফ্ল্যাশকার্ড ট্যাব — ১৭ লেসন (৩৪ মাইক্রো-কার্ড), ৪০৭ ব্যাখ্যাসহ MCQ, ১৬৯-কার্ড কনসেপ্ট-ফোকাসড FSRS ও Sticky Revision (ব্লার-টু-রিকল, ৬৮ স্পিড হ্যাক, ১২৬ ব্রেকডাউন), টাইমড চ্যাপ্টার প্ল্যানার ও KV সিঙ্ক।',
+          icon: 'book',
+          sublinks: [],
+        },
+        {
+          id: 'agradoot-bangla',
+          title: 'অগ্রদূত বাংলা ২০২৬–২৭ মাস্টার',
+          badge: 'Bangla',
+          version: 'PWA',
+          category: 'admission',
+          tags: ['du-c', 'du-b', 'bangla'],
+          accent: 'rose',
+          accentBg: 'bg-rose-500/10 text-rose-400 border-rose-500/25',
+          tagText: 'Offline PWA • Bangla Master • KV Sync',
+          url: 'https://trewqchern.github.io/agradoot-bangla/',
+          repo: 'https://github.com/trewqChern/trewqChern.github.io/tree/main/agradoot-bangla',
+          description: 'অগ্রদূত বাংলা ২০২৬–২৭ ভর্তি প্রস্তুতি ইন্টারেক্টিভ মাস্টার PWA — অফলাইন ক্যাশিং, চ্যাপ্টার-ওয়াইজ প্র্যাকটিস ও Cloudflare KV ফোন সিঙ্কসহ।',
+          icon: 'book',
+          sublinks: [],
+        },
+        {
+          id: 'zubairs-gk-anki',
+          title: "Zubair's GK — Anki MCQ Sprint",
+          badge: 'GK Sprint',
+          version: 'v26.4',
+          category: 'admission',
+          tags: ['du-b', 'gk'],
           accent: 'amber',
           accentBg: 'bg-amber-500/10 text-amber-400 border-amber-500/25',
-          tagText: '276 Real MCQs • 535 Cards • Written 5-Mark',
-          url: 'https://trewqchern.github.io/bagdhara-anki/',
-          repo: 'https://github.com/trewqChern/trewqChern.github.io/tree/main/bagdhara-anki',
-          description: '১৯ ডিসেম্বরের DU B পরীক্ষার জন্য MCQ-First বাগধারা স্প্রিন্ট — ২৭৬টি আসল বিগত/সম্ভাব্য MCQ (উদ্ভাস + জয়কলি বাংলা বিচিত্রা; ঢাবি ৮১, অন্যান্য ভার্সিটি ১৬০, সম্ভাব্য ৩৫; −০.২৫ নেগেটিভ ও প্রায়োরিটি কিউ), ৫৩৫টি ফ্ল্যাশকার্ড (ব্যুৎপত্তি-ভিত্তিক ব্যাখ্যাসহ) (৪-স্লট ৪৮h ক্র্যাম ও FSRS), DU-B ৫-মার্ক লিখিত সিমুলেটর, ৩২টি সমার্থক ক্লাস্টার ও ১৬টি VS ট্র্যাপ।',
+          tagText: '6,263 Cards • 71 Decks • Wiki Photos',
+          url: 'https://zubairs-gk-anki.treytrewq61.workers.dev/',
+          repo: 'https://github.com/trewqChern/zubairs-gk',
+          description: '৬,২৬৩টি অডিটেড GK MCQ (৭১ ডেক: ৫,২৯৭ কোর + ৯৬৬ এক্সাম মেট ও সহায়ক ২০২৬ সাম্প্রতিক) — EV-FSRS, আপগ্রেডেড ভুল ড্রিল, উইকিপিডিয়া ছবি ও লিংক, ডুয়াল ভল্ট (Tier 1+2 / All), মক টেস্ট (-০.২৫) ও KV ফোন সিঙ্ক।',
           icon: 'cards',
           sublinks: [],
         },
         {
-          id: 'bangla-kobi-micro',
-          title: "Bangla 1st — Kobi Porichiti Micro + FSRS (DU-Filter)",
-          badge: 'Admission Prep',
+          id: 'zubairs-gk-micro',
+          title: "Zubair's GK — Micro-Tables + FSRS",
+          badge: 'GK Tables',
+          version: 'AMOLED',
           category: 'admission',
-          accent: 'violet',
-          accentBg: 'bg-violet-500/10 text-violet-400 border-violet-500/25',
-          tagText: '78 Micro-Tables • Auto-Advance • FSRS',
-          url: 'https://bangla-kobi-micro.treytrewq61.workers.dev/',
+          tags: ['du-b', 'gk'],
+          accent: 'emerald',
+          accentBg: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25',
+          tagText: '363 Micro-Tables • 90° Landscape • 2,903 MCQs',
+          url: 'https://zubairs-gk-micro.treytrewq61.workers.dev/',
           repo: '',
-          description: 'বাংলাবাজ ও ঢাবি প্রশ্নব্যাংক অ্যানালাইসিস থেকে ২৬ অধ্যায়ের ৭৮টি DU-Filter কবি/লেখক পরিচিতি মাইক্রো-টেবিল (সাহিত্যকর্ম, পত্রিকা, ছন্দ ও ঢাবি সংযোগ) ও ৩৯৪টি ইন্টারলিভড MCQ — অটো-অ্যাডভান্স, ৯০° ল্যান্ডস্কেপ (ফোন না ঘুরিয়েই), A+ ফন্ট, Dec 19 FSRS ও আলাদা KV ফোন সিঙ্ক।',
-          icon: 'cards',
-          sublinks: [],
-        },
-        {
-          id: 'du-b-bangla1st-anki',
-          title: 'বাংলা ১ম পত্র — Anki MCQ Sprint (DU B 2026)',
-          badge: 'Admission Prep',
-          category: 'admission',
-          accent: 'indigo',
-          accentBg: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/25',
-          tagText: 'EV-FSRS • 26 Chapters • KV Sync',
-          url: 'https://du-b-bangla1st-anki.treytrewq61.workers.dev/',
-          repo: '',
-          description: 'বাংলাবাজ ১ম পত্র ও উদ্ভাস মাস্টার প্রশ্নব্যাংক থেকে ২৬টি অধ্যায়ের (১২ গদ্যাংশ, ১২ পদ্যাংশ, ২ সহপাঠ) ২,৪২৭টি পিওর সাহিত্য MCQ (৯১৯টি পরীক্ষায় আসা) — EV-FSRS, ৩-টিয়ার সিলেবাস (Tier 1+2 ডিফল্ট ১,৭৭১), ব্লাইন্ড রিকল, টাইমড মক (-০.২৫), ১-ট্যাপ কার্ড বাদ/Undo ও Cloudflare KV ফোন সিঙ্ক।',
+          description: '৩৬৩টি ৪–৬ সারির মাইক্রো-টেবিল (৬৩ গ্র্যান্ড টেবিল + ১৫৩ VS ট্র্যাপ + ৩-অ্যাক্সিস মেগা-ইনডেক্স) ও ২,৯০৩টি ইন্টারলিভড Tier 1+2 MCQ — ১-ট্যাপ ৯০° ল্যান্ডস্কেপ মোড, Blur-to-Recall, Peek Table, FSRS ও আলাদা KV ফোন সিঙ্ক।',
           icon: 'cards',
           sublinks: [],
         },
         {
           id: 'boss-gk-mock',
-          title: "BOSS GK — DU-B 15-Min Model Test Simulator",
-          badge: 'Admission Prep',
+          title: 'BOSS GK — 15-Min Model Test Simulator',
+          badge: 'GK Mock',
+          version: '49 Tests',
           category: 'admission',
+          tags: ['du-b', 'gk'],
           accent: 'rose',
           accentBg: 'bg-rose-500/10 text-rose-400 border-rose-500/25',
-          tagText: '15m Timer • 49 Tests • KV Sync',
+          tagText: '15m Timer • 1,470 MCQs • OMR',
           url: 'https://boss-gk-mock.treytrewq61.workers.dev/',
           repo: '',
-          description: 'জোবায়ের’স GK মডেল টেস্ট "BOSS" (২০২৬–২৭)-এর ৪৯টি পূর্ণাঙ্গ মডেল টেস্ট (১,৪৭০টি MCQ ও ১,৪৪০টি প্রিন্টেড বাংলা ব্যাখ্যা) — ১৫ মিনিট টাইমার, ঢাবি খ-ইউনিট নেগেটিভ মার্কিং (+১/-০.২৫), OMR ১–৩০ নেভিগেটর, Skip ও Mark for Review, ভুল ব্যাংক রিভিশন টেস্ট, স্কোর ট্রেন্ড ও Cloudflare KV ফোন সিঙ্ক।',
+          description: 'জোবায়ের’স GK মডেল টেস্ট "BOSS" (২০২৬–২৭)-এর ৪৯টি পূর্ণাঙ্গ মডেল টেস্ট (১,৪৭০টি MCQ ও ১,৪৪০টি বাংলা ব্যাখ্যা) — ১৫ মিনিট টাইমার, +১/-০.২৫ নেগেটিভ মার্কিং, OMR ১–৩০ নেভিগেটর, ভুল ব্যাংক ও KV ফোন সিঙ্ক।',
           icon: 'cards',
           sublinks: [],
         },
         {
           id: 'zubairs-gk-maps',
           title: "Zubair's GK — Info-Populated Maps (BD + World)",
-          badge: 'Admission Prep',
+          badge: 'GK Atlas',
           category: 'admission',
+          tags: ['du-b', 'gk'],
           accent: 'cyan',
           accentBg: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/25',
           tagText: '185 Pins • 854 MCQs • Offline Atlas',
           url: 'https://zubairs-gk-maps.treytrewq61.workers.dev/',
           repo: '',
-          description: 'বাংলাদেশ (৯৯ পিন, ৬ লেয়ার: জেলা-প্রাচীন নাম, সীমান্ত-নদ-নদী, পাহাড়-দ্বীপ-হাওর, নৃগোষ্ঠী-জনপদ, মুক্তিযুদ্ধ ও গ্যাস-খনিজ-বিদ্যুৎ-বন্দর) ও বিশ্ব মানচিত্র (৮৬ পিন, ৫ লেয়ার: সদর দপ্তর, প্রণালী-খাল-সীমারেখা, সাম্প্রতিক, সভ্যতা-স্কয়ার ও ভূগোল) — ইনফো ব্যাজ, DU ট্র্যাপ, ৮৫৪টি লিঙ্কড MCQ ও ব্লাইন্ড কুইজ মোড।',
-          icon: 'cards',
+          description: 'বাংলাদেশ (৯৯ পিন, ৬ লেয়ার) ও বিশ্ব মানচিত্র (৮৬ পিন, ৫ লেয়ার: সদর দপ্তর, প্রণালী-খাল-সীমারেখা, সাম্প্রতিক, সভ্যতা ও ভূগোল) — ইনফো ব্যাজ, DU ট্র্যাপ, ৮৫৪টি লিঙ্কড MCQ ও ব্লাইন্ড কুইজ মোড।',
+          icon: 'map',
           sublinks: [],
         },
         {
-          id: 'zubairs-gk-micro',
-          title: "Zubair's GK — Micro-Tables + FSRS (DU B 2026)",
-          badge: 'Admission Prep',
+          id: 'du-b-bangla1st-anki',
+          title: 'বাংলা ১ম পত্র — Anki MCQ Sprint',
+          badge: 'Bangla 1st',
+          version: 'v6',
           category: 'admission',
-          accent: 'emerald',
-          accentBg: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25',
-          tagText: '363 Micro-Tables • 90° Landscape • FSRS',
-          url: 'https://zubairs-gk-micro.treytrewq61.workers.dev/',
+          tags: ['du-c', 'du-b', 'bangla'],
+          accent: 'indigo',
+          accentBg: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/25',
+          tagText: 'EV-FSRS • 26 Chapters • 2,427 MCQs',
+          url: 'https://du-b-bangla1st-anki.treytrewq61.workers.dev/',
           repo: '',
-          description: '৩৬৩টি ৪–৬ সারির মাইক্রো-টেবিল (৬৩ গ্র্যান্ড টেবিল + ১৫৩ VS ট্র্যাপ + ৩-অ্যাক্সিস মেগা-ইনডেক্স) ও সাথে সাথে ২,৯০৩টি ইন্টারলিভড Tier 1+2 MCQ — ১-ট্যাপ ৯০° ল্যান্ডস্কেপ মোড (ফোন না ঘুরিয়েই), Blur-to-Recall, Peek Table, Dec 19 এক্সাম-হরাইজন FSRS ও আলাদা KV ফোন সিঙ্ক।',
+          description: 'বাংলাবাজ ১ম পত্র ও উদ্ভাস মাস্টার প্রশ্নব্যাংক থেকে ২৬টি অধ্যায়ের (১২ গদ্যাংশ, ১২ পদ্যাংশ, ২ সহপাঠ) ২,৪২৭টি সাহিত্য MCQ (৯১৯টি পরীক্ষায় আসা) — EV-FSRS, ৩-টিয়ার সিলেবাস, ব্লাইন্ড রিকল, টাইমড মক (-০.২৫) ও KV ফোন সিঙ্ক।',
           icon: 'cards',
           sublinks: [],
         },
         {
-          id: 'zubairs-gk-anki',
-          title: "Zubair's GK — Anki MCQ Sprint (DU B 2026)",
-          badge: 'Admission Prep',
+          id: 'bangla-kobi-micro',
+          title: 'Bangla 1st — Kobi Porichiti Micro + FSRS',
+          badge: 'Bangla 1st',
           category: 'admission',
+          tags: ['du-c', 'du-b', 'bangla'],
+          accent: 'violet',
+          accentBg: 'bg-violet-500/10 text-violet-400 border-violet-500/25',
+          tagText: '78 Micro-Tables • 394 MCQs • FSRS',
+          url: 'https://bangla-kobi-micro.treytrewq61.workers.dev/',
+          repo: '',
+          description: '২৬ অধ্যায়ের ৭৮টি DU-Filter কবি/লেখক পরিচিতি মাইক্রো-টেবিল (সাহিত্যকর্ম, পত্রিকা, ছন্দ ও ঢাবি সংযোগ) ও ৩৯৪টি ইন্টারলিভড MCQ — অটো-অ্যাডভান্স, ৯০° ল্যান্ডস্কেপ, A+ ফন্ট, FSRS ও আলাদা KV ফোন সিঙ্ক।',
+          icon: 'cards',
+          sublinks: [],
+        },
+        {
+          id: 'bagdhara-anki',
+          title: 'বাগধারা — 48h Sprint (Compact + DU + Varsity)',
+          badge: 'Bangla',
+          category: 'admission',
+          tags: ['du-c', 'du-b', 'bangla'],
           accent: 'amber',
           accentBg: 'bg-amber-500/10 text-amber-400 border-amber-500/25',
-          tagText: 'EV-FSRS • 3-Tier • KV Sync',
-          url: 'https://zubairs-gk-anki.treytrewq61.workers.dev/',
-          repo: 'https://github.com/trewqChern/zubairs-gk',
-          description: 'ঢাবি খ-ইউনিটের জন্য ৫,২৯৭টি অডিটেড GK MCQ (২০২৬ সাম্প্রতিকসহ) — EV-FSRS স্পেসড রিপিটিশন, ৩-টিয়ার সিলেবাস (Tier 1+2 টপ-৫০ ডিফল্ট), ব্লাইন্ড রিকল, টাইমড মক টেস্ট (-০.২৫), ১-ট্যাপ কার্ড বাদ/Undo, ফন্ট সাইজ কন্ট্রোল ও Cloudflare KV ফোন সিঙ্ক।',
+          tagText: '276 Real MCQs • 535 Cards • 5-Mark Written',
+          url: 'https://trewqchern.github.io/bagdhara-anki/',
+          repo: 'https://github.com/trewqChern/trewqChern.github.io/tree/main/bagdhara-anki',
+          description: 'MCQ-First বাগধারা স্প্রিন্ট — ২৭৬টি আসল বিগত/সম্ভাব্য MCQ (ঢাবি ৮১, অন্যান্য ভার্সিটি ১৬০, সম্ভাব্য ৩৫; −০.২৫ নেগেটিভ), ৫৩৫টি ব্যুৎপত্তি-ভিত্তিক ফ্ল্যাশকার্ড, ৫-মার্ক লিখিত সিমুলেটর, ৩২ সমার্থক ক্লাস্টার ও ১৬ VS ট্র্যাপ।',
           icon: 'cards',
           sublinks: [],
         },
         {
-          id: 'du-c-higher-math',
-          title: 'DU-C উচ্চতর গণিত মাস্টার',
-          badge: 'Admission Prep',
+          id: 'birochon-anki',
+          title: 'বিরচন Anki — বাগধারা, প্রবাদ, অনুবাদ, পারিভাষিক ও বিপরীত',
+          badge: 'Bangla',
           category: 'admission',
-          accent: 'emerald',
-          accentBg: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25',
-          tagText: 'DU C • বিভাগ পরিবর্তন',
-          url: 'https://trewqchern.github.io/du-c-higher-math/',
-          repo: 'https://github.com/trewqChern/trewqChern.github.io/tree/main/du-c-higher-math',
-          description: 'Maximum-Safety 2026–27 NCTB HSC Higher Math app in Bangla (25 lessons, 224 atomic micro-cards interleaved with 786 MCQs + 1,098 adaptive retry variants, 82 1-mark written drills) with Strict Learning Mode, Boss Quizzes, KV phone sync & Gemini AI tutor.',
-          icon: 'calculator',
+          tags: ['du-c', 'du-b', 'bangla'],
+          accent: 'violet',
+          accentBg: 'bg-violet-500/10 text-violet-400 border-violet-500/25',
+          tagText: '2,237 Cards • Offline + KV Sync',
+          url: 'https://trewqchern.github.io/birochon-anki/',
+          repo: 'https://github.com/trewqChern/trewqChern.github.io/tree/main/birochon-anki',
+          description: 'বাগধারা (৪৫০), প্রবাদ প্রবচন (১৪৮), অনুবাদ (২৯৫), পারিভাষিক শব্দ (৮৯৪) ও বিপরীত শব্দ (৪৫০) — মোট ২,২৩৭টি কার্ডের অফলাইন-ফার্স্ট Anki ক্লোন, ৩-দিন স্প্রিন্ট SRS, ডিলিট/ট্র্যাশ ও ক্লাউড সিঙ্কসহ।',
+          icon: 'cards',
           sublinks: [],
         },
         {
           id: 'physicslab-2nd-paper',
           title: 'PhysicsLab — 2nd Paper',
-          badge: 'Admission Prep',
+          badge: 'Science',
           category: 'admission',
+          tags: ['du-c', 'math-sci'],
           accent: 'crimson',
           accentBg: 'bg-red-500/10 text-red-400 border-red-500/25',
           tagText: 'HSC + DU Ka',
@@ -607,11 +815,12 @@
         {
           id: 'zubairs-gk',
           title: "Zubair's GK — ভর্তি সহায়িকা",
-          badge: 'Admission Prep',
+          badge: 'GK Bank',
           category: 'admission',
+          tags: ['du-b', 'gk'],
           accent: 'emerald',
           accentBg: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25',
-          tagText: 'DU B & C + GST',
+          tagText: 'DU B & C + GST • 6 Sub-Pages',
           url: 'https://trewqchern.github.io/zubairs-gk/',
           repo: 'https://github.com/trewqChern/zubairs-gk',
           description: 'High-yield admission question bank, highlighted chapters, flashcards, and full textbook transcription for DU B & C Units and GST.',
@@ -626,58 +835,32 @@
           ],
         },
         {
-          id: 'bangla-birochon-mcq',
-          title: 'বাংলা বিরচন MCQ — DU-B SRS',
-          badge: 'Admission Prep',
+          id: 'gk-anki',
+          title: 'জিকে ২০০০ Anki — ঢাবি ‘খ’ ইউনিট',
+          badge: 'GK Anki',
           category: 'admission',
+          tags: ['du-b', 'gk'],
+          accent: 'emerald',
+          accentBg: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25',
+          tagText: '2,000 Cards • 37 Decks • KV Sync',
+          url: 'https://trewqchern.github.io/gk-anki/',
+          repo: 'https://github.com/trewqChern/trewqChern.github.io/tree/main/gk-anki',
+          description: 'জুবায়ের’স জিকে ২,০০০ প্রশ্নের অফলাইন-ফার্স্ট Anki ক্লোন — প্রতিটি কার্ডে ঢাবি ‘খ’ প্রসঙ্গ ও ট্র্যাপ নোট, ৩-দিন স্প্রিন্ট SRS, ৮ পর্ব ও ৩৭ অধ্যায়ের ডেক ট্রি ও Cloudflare KV ক্লাউড সিঙ্কসহ।',
+          icon: 'cards',
+          sublinks: [],
+        },
+        {
+          id: 'bangla-birochon-mcq',
+          title: 'বাংলা বিরচন MCQ — SM-2 SRS',
+          badge: 'Bangla',
+          category: 'admission',
+          tags: ['du-c', 'du-b', 'bangla'],
           accent: 'rose',
           accentBg: 'bg-rose-500/10 text-rose-400 border-rose-500/25',
           tagText: 'Offline + SM-2',
           url: 'https://trewqchern.github.io/bangla-birochon-mcq/',
           repo: 'https://github.com/trewqChern/bangla-birochon-mcq',
-          description: 'ঢাবি খ-ইউনিট ভর্তি প্রস্তুতির জন্য সমার্থক ও বিপরীত শব্দের অফলাইন MCQ ও SM-2 স্পেসড রিপিটিশন অ্যাপ।',
-          icon: 'cards',
-          sublinks: [],
-        },
-        {
-          id: 'du-b-grammar',
-          title: 'DU B বাংলা ব্যাকরণ — সমাস, বাক্য ও পদ প্রকরণ',
-          badge: 'Admission Prep',
-          category: 'admission',
-          accent: 'cyan',
-          accentBg: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/25',
-          tagText: 'SoloLearn + Gemini 3.8 AI',
-          url: 'https://trewqchern.github.io/du-b-grammar/',
-          repo: 'https://github.com/trewqChern/trewqChern.github.io/tree/main/du-b-grammar',
-          description: 'ঢাবি খ-ইউনিটের সমাস, বাক্য প্রকরণ ও পদ প্রকরণের SoloLearn-স্টাইল ইন্টারেক্টিভ কোর্স — ১৪টি লেসন, ৩৫১টি ব্যাখ্যাসহ MCQ, -০.২৫ নেগেটিভ মার্কিং মক টেস্ট, অন-ডিমান্ড Gemini 3.8 Flash AI কনফিউশন লেসন, শর্টকাট নোটস ও Cloudflare KV হাইব্রিড সিঙ্ক।',
-          icon: 'book',
-          sublinks: [],
-        },
-        {
-          id: 'birochon-anki',
-          title: 'বিরচন Anki — বাগধারা, প্রবাদ, অনুবাদ, পারিভাষিক ও বিপরীত',
-          badge: 'Admission Prep',
-          category: 'admission',
-          accent: 'violet',
-          accentBg: 'bg-violet-500/10 text-violet-400 border-violet-500/25',
-          tagText: 'Hybrid Offline + Cloud Sync',
-          url: 'https://trewqchern.github.io/birochon-anki/',
-          repo: 'https://github.com/trewqChern/trewqChern.github.io/tree/main/birochon-anki',
-          description: 'বাগধারা (৪৫০), প্রবাদ প্রবচন (১৪৮), অনুবাদ (২৯৫), পারিভাষিক শব্দ (৮৯৪) ও বিপরীত শব্দ (৪৫০) — মোট ২,২৩৭টি কার্ডের অফলাইন-ফার্স্ট Anki ক্লোন, ৩-দিন স্প্রিন্ট SRS, ডিলিট/ট্র্যাশ ও ক্লাউড সিঙ্কসহ।',
-          icon: 'cards',
-          sublinks: [],
-        },
-        {
-          id: 'gk-anki',
-          title: 'জিকে ২০০০ Anki — ঢাবি ‘খ’ ইউনিট (৩-দিন স্প্রিন্ট)',
-          badge: 'Admission Prep',
-          category: 'admission',
-          accent: 'emerald',
-          accentBg: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25',
-          tagText: 'Hybrid Offline + Cloud Sync',
-          url: 'https://trewqchern.github.io/gk-anki/',
-          repo: 'https://github.com/trewqChern/trewqChern.github.io/tree/main/gk-anki',
-          description: 'জুবায়ের’স জিকে ২,০০০ প্রশ্নের অফলাইন-ফার্স্ট Anki ক্লোন — প্রতিটি কার্ডে ঢাবি ‘খ’ প্রসঙ্গ ও ট্র্যাপ নোট, ৩-দিন স্প্রিন্ট SRS, ৮ পর্ব ও ৩৭ অধ্যায়ের ডেক ট্রি, ডিলিট/ট্র্যাশ ও Cloudflare KV ক্লাউড সিঙ্কসহ।',
+          description: 'ভর্তি প্রস্তুতির জন্য সমার্থক ও বিপরীত শব্দের অফলাইন MCQ ও SM-2 স্পেসড রিপিটিশন অ্যাপ।',
           icon: 'cards',
           sublinks: [],
         },
@@ -686,6 +869,7 @@
           title: 'FocusLab — Identity Integrity',
           badge: 'Tools & Focus',
           category: 'tools',
+          tags: ['tools'],
           accent: 'zinc',
           accentBg: 'bg-zinc-500/15 text-zinc-300 border-zinc-500/30',
           tagText: 'Focus System',
@@ -727,6 +911,17 @@
         try { return localStorage.getItem(SYNC_PHONE_KEY) || ''; } catch (e) { return ''; }
       }
 
+      function isKvPaused() {
+        const until = loadJSON(STORAGE_KEYS.kvPausedUntil, 0);
+        return typeof until === 'number' && Date.now() < until;
+      }
+
+      function pauseKvUntilNextUtcDay() {
+        const now = new Date();
+        const nextUtcMidnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 0, 1, 0);
+        try { localStorage.setItem(STORAGE_KEYS.kvPausedUntil, JSON.stringify(nextUtcMidnight)); } catch (e) {}
+      }
+
       function notifyAndroidBridge() {
         try {
           if (window.AdmissionWarApp && typeof window.AdmissionWarApp.updateCustomLinks === 'function') {
@@ -735,24 +930,56 @@
         } catch (e) {}
       }
 
-      function saveJSON(key, value) {
+      function saveJSON(key, value, skipSync) {
         try {
           localStorage.setItem(key, JSON.stringify(value));
-        } catch (e) {
-          // Ignore storage quota or sandbox restrictions
-        }
+        } catch (e) {}
         if (key === STORAGE_KEYS.customLinks) notifyAndroidBridge();
-        if (typeof scheduleMawSync === 'function') scheduleMawSync();
+        if (!skipSync && typeof scheduleMawSync === 'function') scheduleMawSync();
       }
+
+      function getTargetTimestamp(t) {
+        if (!t || !t.date) return 0;
+        const timePart = t.time || '09:00';
+        const d = new Date(`${t.date}T${timePart}:00+06:00`);
+        return isNaN(d.getTime()) ? 0 : d.getTime();
+      }
+
+      // Ensure DU C Unit exists and auto-advance active target if it already passed
+      function ensureUpToDateTargets(targets, activeId) {
+        const list = Array.isArray(targets) && targets.length ? [...targets] : JSON.parse(JSON.stringify(DEFAULT_TARGETS));
+        if (!list.some((t) => t.id === 'du-c-unit')) {
+          list.unshift(JSON.parse(JSON.stringify(DEFAULT_TARGETS[0])));
+        }
+        const now = Date.now();
+        let nextActiveId = activeId || list[0].id;
+        const current = list.find((t) => t.id === nextActiveId);
+        if (!current || getTargetTimestamp(current) <= now) {
+          const upcoming = list
+            .filter((t) => getTargetTimestamp(t) > now)
+            .sort((a, b) => getTargetTimestamp(a) - getTargetTimestamp(b));
+          if (upcoming.length > 0) {
+            nextActiveId = upcoming[0].id;
+          }
+        }
+        return { targets: list, activeTargetId: nextActiveId };
+      }
+
+      const initTargetState = ensureUpToDateTargets(
+        loadJSON(STORAGE_KEYS.targets, DEFAULT_TARGETS),
+        loadJSON(STORAGE_KEYS.activeTarget, 'du-c-unit')
+      );
 
       // Application state
       const state = {
-        category: 'all',
+        filter: 'all',
         query: '',
-        pinned: loadJSON(STORAGE_KEYS.pinned, ['physicslab-2nd-paper', 'zubairs-gk']),
+        viewMode: loadJSON(STORAGE_KEYS.viewMode, 'cards'), // 'cards' | 'compact'
+        pinned: loadJSON(STORAGE_KEYS.pinned, ['du-c-higher-math', 'du-b-grammar', 'zubairs-gk-anki']),
         customLinks: loadJSON(STORAGE_KEYS.customLinks, []),
-        targets: loadJSON(STORAGE_KEYS.targets, DEFAULT_TARGETS),
-        activeTargetId: loadJSON(STORAGE_KEYS.activeTarget, 'du-b-unit'),
+        recent: loadJSON(STORAGE_KEYS.recent, []),
+        targets: initTargetState.targets,
+        activeTargetId: initTargetState.activeTargetId,
         missions: loadJSON(STORAGE_KEYS.missions, []),
         collapsedSublinks: {},
       };
@@ -761,26 +988,24 @@
       function getIconSvg(name) {
         switch (name) {
           case 'atom':
-            return '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1.5" fill="currentColor"></circle><ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(30 12 12)"></ellipse><ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(-30 12 12)"></ellipse><ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(90 12 12)"></ellipse></svg>';
+            return '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1.5" fill="currentColor"></circle><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(30 12 12)"></ellipse><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(150 12 12)"></ellipse><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(90 12 12)"></ellipse></svg>';
           case 'book':
             return '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>';
-          case 'notes':
-            return '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>';
-          case 'layers':
-            return '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>';
-          case 'printer':
-            return '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>';
+          case 'calculator':
+            return '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"></rect><line x1="8" y1="6" x2="16" y2="6"></line><line x1="8" y1="10" x2="8" y2="10.01"></line><line x1="12" y1="10" x2="12" y2="10.01"></line><line x1="16" y1="10" x2="16" y2="10.01"></line><line x1="8" y1="14" x2="8" y2="14.01"></line><line x1="12" y1="14" x2="12" y2="14.01"></line><line x1="16" y1="14" x2="16" y2="14.01"></line><line x1="8" y1="18" x2="16" y2="18"></line></svg>';
+          case 'cards':
+            return '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="14" rx="2"></rect><path d="M8 6V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-2"></path></svg>';
+          case 'map':
+            return '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon><line x1="8" y1="2" x2="8" y2="18"></line><line x1="16" y1="6" x2="16" y2="22"></line></svg>';
           case 'target':
             return '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg>';
-          case 'cards':
-            return '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="14" height="14" rx="2"></rect><path d="M7 3h12a2 2 0 0 1 2 2v12"></path></svg>';
           default:
             return '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>';
         }
       }
 
       function escapeHtml(str) {
-        return String(str)
+        return String(str || '')
           .replace(/&/g, '&amp;')
           .replace(/</g, '&lt;')
           .replace(/>/g, '&gt;')
@@ -788,12 +1013,10 @@
           .replace(/'/g, '&#39;');
       }
 
-      // Toast helper
       let toastTimer = null;
       function showToast(msg) {
         const toast = document.getElementById('toast');
         const text = document.getElementById('toast-text');
-        if (!toast || !text) return;
         text.textContent = msg;
         toast.classList.remove('opacity-0', 'translate-y-3');
         toast.classList.add('opacity-100', 'translate-y-0');
@@ -808,28 +1031,85 @@
         return [...CORE_PROJECTS, ...state.customLinks];
       }
 
+      function matchesFilter(p, filterKey) {
+        if (filterKey === 'all') return true;
+        if (filterKey === 'pinned') return state.pinned.includes(p.id);
+        const tags = Array.isArray(p.tags) ? p.tags : [p.category];
+        if (tags.includes(filterKey)) return true;
+        if (p.category === filterKey) return true;
+        return false;
+      }
+
+      function updateTelemetry() {
+        const all = getAllProjects();
+        const totalEl = document.getElementById('stat-total-apps');
+        const pinnedEl = document.getElementById('stat-pinned-apps');
+        const warlogEl = document.getElementById('stat-warlog');
+        const pinnedValid = all.filter((p) => state.pinned.includes(p.id)).length;
+        const mDone = state.missions.filter((m) => m.done).length;
+        if (totalEl) totalEl.textContent = String(all.length);
+        if (pinnedEl) pinnedEl.textContent = String(pinnedValid);
+        if (warlogEl) warlogEl.textContent = `${mDone}/${state.missions.length}`;
+      }
+
+      function recordLaunch(id) {
+        if (!id) return;
+        state.recent = [id, ...state.recent.filter((x) => x !== id)].slice(0, 5);
+        saveJSON(STORAGE_KEYS.recent, state.recent, true);
+        renderRecentStrip();
+      }
+
+      function renderRecentStrip() {
+        const strip = document.getElementById('recent-strip');
+        const list = document.getElementById('recent-list');
+        if (!strip || !list) return;
+        const all = getAllProjects();
+        const items = state.recent.map((id) => all.find((p) => p.id === id)).filter(Boolean);
+        if (items.length === 0) {
+          strip.classList.add('hidden');
+          return;
+        }
+        strip.classList.remove('hidden');
+        list.innerHTML = items
+          .map(
+            (p) => `
+              <a
+                href="${escapeHtml(p.url)}"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-launch-id="${escapeHtml(p.id)}"
+                class="group inline-flex shrink-0 items-center gap-2 rounded-xl border border-white/10 bg-[#0b0c10] px-3 py-2 text-xs font-semibold text-zinc-200 transition hover:border-white/25 hover:bg-white/[0.08] hover:text-white"
+              >
+                <span class="flex h-6 w-6 items-center justify-center rounded-lg border ${escapeHtml(p.accentBg || 'bg-white/10 text-white border-white/20')}">
+                  <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                </span>
+                <span class="max-w-[180px] truncate">${escapeHtml(p.title)}</span>
+              </a>
+            `
+          )
+          .join('');
+      }
+
       function renderCategoryTabs() {
         const container = document.getElementById('category-tabs');
         const all = getAllProjects();
-        const counts = {
-          all: all.length,
-          admission: all.filter((p) => p.category === 'admission').length,
-          courses: all.filter((p) => p.category === 'courses').length,
-          tools: all.filter((p) => p.category === 'tools').length,
-          pinned: all.filter((p) => state.pinned.includes(p.id)).length,
-        };
 
-        const tabs = [
+        const tabDefs = [
           { key: 'all', label: 'All' },
-          { key: 'admission', label: 'Admission Prep' },
-          { key: 'courses', label: 'Courses' },
-          { key: 'tools', label: 'Tools & Focus' },
+          { key: 'du-c', label: 'DU C Sprint' },
+          { key: 'math-sci', label: 'Math & Sci' },
+          { key: 'bangla', label: 'Bangla' },
+          { key: 'gk', label: 'GK' },
+          { key: 'du-b', label: 'DU B' },
+          { key: 'tools', label: 'Tools' },
           { key: 'pinned', label: 'Pinned' },
-        ].filter((t) => t.key === 'all' || t.key === 'pinned' || counts[t.key] > 0);
+        ];
 
-        container.innerHTML = tabs
+        container.innerHTML = tabDefs
           .map((t) => {
-            const active = state.category === t.key;
+            const count = all.filter((p) => matchesFilter(p, t.key)).length;
+            if (t.key !== 'all' && t.key !== 'pinned' && count === 0) return '';
+            const active = state.filter === t.key;
             const cls = active
               ? 'border-white/30 bg-white text-black font-bold'
               : 'border-white/10 bg-[#0b0c10] text-zinc-400 hover:border-white/20 hover:text-white font-medium';
@@ -840,14 +1120,26 @@
                 data-category="${t.key}"
                 role="tab"
                 aria-selected="${active}"
-                class="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs transition ${cls}"
+                class="inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs transition ${cls}"
               >
                 <span>${t.label}</span>
-                <span class="rounded-md px-1.5 py-0.5 font-mono text-[10px] ${countCls}">${counts[t.key]}</span>
+                <span class="rounded-md px-1.5 py-0.5 font-mono text-[10px] ${countCls}">${count}</span>
               </button>
             `;
           })
           .join('');
+      }
+
+      function renderViewToggle() {
+        const lbl = document.getElementById('view-mode-label');
+        const grid = document.getElementById('projects-grid');
+        if (state.viewMode === 'compact') {
+          if (lbl) lbl.textContent = 'Compact';
+          grid.className = 'grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3';
+        } else {
+          if (lbl) lbl.textContent = 'Cards';
+          grid.className = 'grid grid-cols-1 gap-4 md:grid-cols-2';
+        }
       }
 
       function renderProjects() {
@@ -856,20 +1148,24 @@
         const footerCount = document.getElementById('footer-count');
         const all = getAllProjects();
 
+        updateTelemetry();
+        renderViewToggle();
+
         if (footerCount) {
           footerCount.textContent = `${all.length} Study ${all.length === 1 ? 'Resource' : 'Resources'}`;
         }
 
         const q = state.query.trim().toLowerCase();
         let filtered = all.filter((p) => {
-          if (state.category === 'pinned' && !state.pinned.includes(p.id)) return false;
-          if (state.category !== 'all' && state.category !== 'pinned' && p.category !== state.category) return false;
+          if (!matchesFilter(p, state.filter)) return false;
           if (!q) return true;
           const hay = [
             p.title,
             p.description,
             p.tagText || '',
             p.badge || '',
+            p.version || '',
+            ...(p.tags || []),
             ...(p.sublinks || []).map((s) => s.label),
           ]
             .join(' ')
@@ -877,7 +1173,7 @@
           return hay.includes(q);
         });
 
-        // Sort pinned first
+        // Sort pinned first (preserving core priority order within pinned & unpinned)
         filtered.sort((a, b) => {
           const ap = state.pinned.includes(a.id) ? 0 : 1;
           const bp = state.pinned.includes(b.id) ? 0 : 1;
@@ -891,12 +1187,81 @@
         }
 
         empty.classList.add('hidden');
+        const isCompact = state.viewMode === 'compact';
 
         grid.innerHTML = filtered
           .map((p) => {
             const isPinned = state.pinned.includes(p.id);
             const hasSublinks = Array.isArray(p.sublinks) && p.sublinks.length > 0;
             const isCollapsed = Boolean(state.collapsedSublinks[p.id]);
+
+            const versionPill = p.version
+              ? `<span class="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-300">${escapeHtml(p.version)}</span>`
+              : '';
+
+            const deleteBtn = p.custom
+              ? `
+                <button
+                  type="button"
+                  data-delete-custom="${escapeHtml(p.id)}"
+                  title="Remove custom link"
+                  aria-label="Remove custom link"
+                  class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-zinc-500 transition hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-400"
+                >
+                  <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>
+                </button>
+              `
+              : '';
+
+            if (isCompact) {
+              return `
+                <article class="glass-card accent-${escapeHtml(p.accent || 'zinc')} flex flex-col justify-between rounded-2xl p-4">
+                  <div class="flex items-start justify-between gap-2.5">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${escapeHtml(p.accentBg || 'bg-zinc-500/15 text-zinc-300 border-zinc-500/30')}">
+                        ${getIconSvg(p.icon)}
+                      </div>
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-1.5">
+                          <span class="font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-500 truncate">${escapeHtml(p.badge || 'App')}</span>
+                          ${versionPill}
+                        </div>
+                        <h3 class="mt-0.5 truncate text-sm font-bold text-white" title="${escapeHtml(p.title)}">${escapeHtml(p.title)}</h3>
+                      </div>
+                    </div>
+                    <div class="flex shrink-0 items-center gap-1">
+                      <button
+                        type="button"
+                        data-pin="${escapeHtml(p.id)}"
+                        title="${isPinned ? 'Unpin' : 'Pin to top'}"
+                        class="inline-flex h-7 w-7 items-center justify-center rounded-lg border transition ${
+                          isPinned
+                            ? 'border-amber-400/40 bg-amber-400/15 text-amber-300'
+                            : 'border-white/10 bg-white/[0.03] text-zinc-500 hover:border-white/25 hover:text-white'
+                        }"
+                      >
+                        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="${isPinned ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                      </button>
+                      ${deleteBtn}
+                    </div>
+                  </div>
+                  ${p.tagText ? `<p class="mt-2.5 truncate font-mono text-[10px] text-zinc-400">${escapeHtml(p.tagText)}</p>` : ''}
+                  <div class="mt-3.5 flex items-center justify-between gap-2 pt-2.5 border-t border-white/[0.06]">
+                    <a
+                      href="${escapeHtml(p.url)}"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-launch-id="${escapeHtml(p.id)}"
+                      class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-black transition hover:bg-zinc-200 active:scale-[0.98]"
+                    >
+                      <span>Launch</span>
+                      <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>
+                    </a>
+                    ${p.repo ? `<a href="${escapeHtml(p.repo)}" target="_blank" rel="noopener noreferrer" title="GitHub Repo" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] text-zinc-400 transition hover:border-white/25 hover:text-white"><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg></a>` : ''}
+                  </div>
+                </article>
+              `;
+            }
 
             const sublinksHtml = hasSublinks
               ? `
@@ -919,6 +1284,7 @@
                             href="${escapeHtml(s.url)}"
                             target="_blank"
                             rel="noopener noreferrer"
+                            data-launch-id="${escapeHtml(p.id)}"
                             class="sublink-pill inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium ${hl}"
                           >
                             <span>${escapeHtml(s.label)}</span>
@@ -929,20 +1295,6 @@
                       .join('')}
                   </div>
                 </div>
-              `
-              : '';
-
-            const deleteBtn = p.custom
-              ? `
-                <button
-                  type="button"
-                  data-delete-custom="${escapeHtml(p.id)}"
-                  title="Remove custom link"
-                  aria-label="Remove custom link"
-                  class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-zinc-500 transition hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-400"
-                >
-                  <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>
-                </button>
               `
               : '';
 
@@ -961,19 +1313,20 @@
               : '';
 
             return `
-              <article class="glass-card accent-${escapeHtml(p.accent || 'zinc')} flex flex-col justify-between rounded-2xl p-5 sm:p-6">
+              <article class="glass-card accent-${escapeHtml(p.accent || 'zinc')} flex flex-col justify-between rounded-2xl p-5">
                 <div>
                   <div class="flex items-start justify-between gap-3">
-                    <div class="flex items-center gap-3 min-w-0">
+                    <div class="flex items-start gap-3 min-w-0">
                       <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${escapeHtml(p.accentBg || 'bg-zinc-500/15 text-zinc-300 border-zinc-500/30')}">
                         ${getIconSvg(p.icon)}
                       </div>
                       <div class="min-w-0">
                         <div class="flex flex-wrap items-center gap-1.5">
                           <span class="font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-500">${escapeHtml(p.badge || 'Custom')}</span>
+                          ${versionPill}
                           ${p.tagText ? `<span class="rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[10px] text-zinc-300">${escapeHtml(p.tagText)}</span>` : ''}
                         </div>
-                        <h3 class="mt-0.5 truncate text-base font-bold text-white sm:text-lg">${escapeHtml(p.title)}</h3>
+                        <h3 class="mt-1 text-base font-bold leading-snug text-white">${escapeHtml(p.title)}</h3>
                       </div>
                     </div>
 
@@ -995,15 +1348,16 @@
                     </div>
                   </div>
 
-                  <p class="mt-3 text-sm leading-relaxed text-zinc-400">${escapeHtml(p.description)}</p>
+                  <p class="mt-3 text-xs sm:text-sm leading-relaxed text-zinc-400">${escapeHtml(p.description)}</p>
                   ${sublinksHtml}
                 </div>
 
-                <div class="mt-5 flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/[0.06]">
+                <div class="mt-4 flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/[0.06]">
                   <a
                     href="${escapeHtml(p.url)}"
                     target="_blank"
                     rel="noopener noreferrer"
+                    data-launch-id="${escapeHtml(p.id)}"
                     class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-xs font-bold text-black transition hover:bg-zinc-200 active:scale-[0.98]"
                   >
                     <span>${escapeHtml(p.actionLabel || 'Launch App')}</span>
@@ -1020,9 +1374,14 @@
       function renderMissions() {
         const list = document.getElementById('mission-list');
         const progress = document.getElementById('mission-progress');
+        const bar = document.getElementById('mission-progress-bar');
+        const clearDoneBtn = document.getElementById('clear-done-missions-btn');
         const total = state.missions.length;
         const done = state.missions.filter((m) => m.done).length;
         progress.textContent = `${done} / ${total} done`;
+        if (bar) bar.style.width = total > 0 ? `${Math.round((done / total) * 100)}%` : '0%';
+        if (clearDoneBtn) clearDoneBtn.classList.toggle('hidden', done === 0);
+        updateTelemetry();
 
         if (total === 0) {
           list.innerHTML = '<li class="rounded-xl border border-dashed border-white/10 py-4 text-center text-xs text-zinc-500">No targets set yet. Add your first study target above.</li>';
@@ -1086,12 +1445,16 @@
         const container = document.getElementById('target-pills');
         if (!container) return;
         const active = getActiveTarget();
+        const now = Date.now();
         container.innerHTML = state.targets
           .map((t) => {
             const isActive = active && t.id === active.id;
+            const isPast = getTargetTimestamp(t) <= now;
             const cls = isActive
               ? 'border-red-500/40 bg-red-500/15 text-red-300 font-semibold'
-              : 'border-white/10 bg-white/[0.03] text-zinc-400 hover:border-white/25 hover:text-white';
+              : isPast
+                ? 'border-emerald-500/20 bg-emerald-500/[0.05] text-emerald-400/75 hover:border-emerald-500/40 hover:text-emerald-300'
+                : 'border-white/10 bg-white/[0.03] text-zinc-400 hover:border-white/25 hover:text-white';
             return `
               <button
                 type="button"
@@ -1099,7 +1462,7 @@
                 class="rounded-lg border px-2 py-1 font-mono text-[10px] transition ${cls}"
                 title="${escapeHtml(t.label)}"
               >
-                ${escapeHtml(t.shortLabel || t.label)}
+                ${escapeHtml(t.shortLabel || t.label)}${isPast ? ' ✓' : ''}
               </button>
             `;
           })
@@ -1110,6 +1473,7 @@
         const list = document.getElementById('targets-modal-list');
         if (!list) return;
         const active = getActiveTarget();
+        const now = Date.now();
         if (state.targets.length === 0) {
           list.innerHTML = '<p class="rounded-xl border border-dashed border-white/10 py-4 text-center text-xs text-zinc-500">No targets saved. Add one below.</p>';
           return;
@@ -1117,6 +1481,7 @@
         list.innerHTML = state.targets
           .map((t) => {
             const isActive = active && t.id === active.id;
+            const isPast = getTargetTimestamp(t) <= now;
             return `
               <div class="flex items-center justify-between gap-2 rounded-xl border ${isActive ? 'border-red-500/40 bg-red-500/10' : 'border-white/10 bg-black/60'} px-3 py-2.5">
                 <button
@@ -1127,6 +1492,7 @@
                   <div class="flex items-center gap-2">
                     <span class="truncate text-xs font-bold text-white">${escapeHtml(t.label)}</span>
                     ${isActive ? '<span class="rounded bg-red-500/20 px-1.5 py-0.5 font-mono text-[9px] uppercase text-red-300">Active</span>' : ''}
+                    ${isPast ? '<span class="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[9px] uppercase text-emerald-300">Done</span>' : ''}
                   </div>
                   <div class="mt-0.5 font-mono text-[10px] text-zinc-400">${escapeHtml(formatTargetDateTime(t))}</div>
                 </button>
@@ -1160,6 +1526,8 @@
         const active = getActiveTarget();
         const labelEl = document.getElementById('countdown-label');
         const dateDisplayEl = document.getElementById('countdown-date-display');
+        const statusPill = document.getElementById('countdown-status-pill');
+        const phaseBadge = document.getElementById('campaign-phase-badge');
         const daysEl = document.getElementById('cd-days');
         const hoursEl = document.getElementById('cd-hours');
         const minsEl = document.getElementById('cd-mins');
@@ -1168,14 +1536,16 @@
         if (labelEl) labelEl.textContent = active.label;
         if (dateDisplayEl) dateDisplayEl.textContent = formatTargetDateTime(active);
 
-        const timePart = active.time || '09:00';
-        const targetDate = new Date(`${active.date}T${timePart}:00+06:00`);
-        const diff = targetDate.getTime() - now.getTime();
+        const diff = getTargetTimestamp(active) - now.getTime();
         if (isNaN(diff) || diff <= 0) {
           daysEl.textContent = '00';
           hoursEl.textContent = '00';
           minsEl.textContent = '00';
           secsEl.textContent = '00';
+          if (statusPill) {
+            statusPill.textContent = 'Completed ✓';
+            statusPill.className = 'rounded-md border border-emerald-500/30 bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-emerald-300';
+          }
           return;
         }
 
@@ -1189,15 +1559,138 @@
         hoursEl.textContent = String(hours).padStart(2, '0');
         minsEl.textContent = String(mins).padStart(2, '0');
         secsEl.textContent = String(secs).padStart(2, '0');
+
+        if (statusPill) {
+          if (days <= 7) {
+            statusPill.textContent = days === 0 ? 'Final Hours' : `Final ${days}d Sprint`;
+            statusPill.className = 'rounded-md border border-red-500/35 bg-red-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-red-300';
+          } else {
+            statusPill.textContent = 'Locked On';
+            statusPill.className = 'rounded-md border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-emerald-300';
+          }
+        }
+        if (phaseBadge) {
+          phaseBadge.textContent = `${active.shortLabel || 'Exam'} · ${days}d left`;
+        }
       }
+
+      // Focus Sprint Timer (Pomodoro)
+      const timerState = {
+        totalSecs: 25 * 60,
+        remainingSecs: 25 * 60,
+        running: false,
+        intervalId: null,
+      };
+
+      function formatMMSS(sec) {
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
+      function renderTimerUI() {
+        const disp = document.getElementById('timer-display');
+        const hdr = document.getElementById('header-timer-label');
+        const toggleBtn = document.getElementById('timer-toggle-btn');
+        const txt = formatMMSS(timerState.remainingSecs);
+        if (disp) disp.textContent = txt;
+        if (hdr) hdr.textContent = timerState.running ? txt : 'Sprint';
+        if (toggleBtn) toggleBtn.textContent = timerState.running ? 'Pause' : 'Start';
+      }
+
+      function stopTimer() {
+        timerState.running = false;
+        if (timerState.intervalId) {
+          clearInterval(timerState.intervalId);
+          timerState.intervalId = null;
+        }
+        renderTimerUI();
+      }
+
+      function playChime() {
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(880, ctx.currentTime);
+          gain.gain.setValueAtTime(0.15, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.6);
+        } catch (e) {}
+      }
+
+      function toggleTimer() {
+        if (timerState.running) {
+          stopTimer();
+          return;
+        }
+        if (timerState.remainingSecs <= 0) timerState.remainingSecs = timerState.totalSecs;
+        timerState.running = true;
+        renderTimerUI();
+        timerState.intervalId = setInterval(() => {
+          timerState.remainingSecs -= 1;
+          if (timerState.remainingSecs <= 0) {
+            timerState.remainingSecs = 0;
+            stopTimer();
+            playChime();
+            showToast('Sprint complete! Take a short break.');
+            return;
+          }
+          renderTimerUI();
+        }, 1000);
+      }
+
+      document.getElementById('open-timer-btn').addEventListener('click', () => {
+        document.getElementById('sprint-timer-bar').classList.toggle('hidden');
+      });
+      document.getElementById('timer-close-btn').addEventListener('click', () => {
+        document.getElementById('sprint-timer-bar').classList.add('hidden');
+      });
+      document.getElementById('timer-toggle-btn').addEventListener('click', toggleTimer);
+      document.getElementById('timer-reset-btn').addEventListener('click', () => {
+        stopTimer();
+        timerState.remainingSecs = timerState.totalSecs;
+        renderTimerUI();
+      });
+      document.querySelectorAll('.timer-preset').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const mins = Number(btn.getAttribute('data-timer-preset')) || 25;
+          stopTimer();
+          timerState.totalSecs = mins * 60;
+          timerState.remainingSecs = mins * 60;
+          renderTimerUI();
+          showToast(`Sprint timer set to ${mins}m`);
+        });
+      });
 
       // Event Listeners
       document.getElementById('category-tabs').addEventListener('click', (e) => {
         const btn = e.target.closest('button[data-category]');
         if (!btn) return;
-        state.category = btn.getAttribute('data-category');
+        state.filter = btn.getAttribute('data-category');
         renderCategoryTabs();
         renderProjects();
+      });
+
+      document.getElementById('toggle-view-btn').addEventListener('click', () => {
+        state.viewMode = state.viewMode === 'compact' ? 'cards' : 'compact';
+        saveJSON(STORAGE_KEYS.viewMode, state.viewMode, true);
+        renderProjects();
+      });
+
+      document.getElementById('clear-recent-btn').addEventListener('click', () => {
+        state.recent = [];
+        saveJSON(STORAGE_KEYS.recent, state.recent, true);
+        renderRecentStrip();
+      });
+
+      document.getElementById('recent-list').addEventListener('click', (e) => {
+        const link = e.target.closest('a[data-launch-id]');
+        if (link) recordLaunch(link.getAttribute('data-launch-id'));
       });
 
       const searchInput = document.getElementById('search-input');
@@ -1219,7 +1712,7 @@
       });
 
       document.getElementById('reset-filters-btn').addEventListener('click', () => {
-        state.category = 'all';
+        state.filter = 'all';
         state.query = '';
         searchInput.value = '';
         renderCategoryTabs();
@@ -1227,6 +1720,12 @@
       });
 
       document.getElementById('projects-grid').addEventListener('click', (e) => {
+        const launchLink = e.target.closest('a[data-launch-id]');
+        if (launchLink) {
+          recordLaunch(launchLink.getAttribute('data-launch-id'));
+          return;
+        }
+
         const pinBtn = e.target.closest('button[data-pin]');
         if (pinBtn) {
           const id = pinBtn.getAttribute('data-pin');
@@ -1276,6 +1775,13 @@
         renderMissions();
       });
 
+      document.getElementById('clear-done-missions-btn').addEventListener('click', () => {
+        state.missions = state.missions.filter((m) => !m.done);
+        saveJSON(STORAGE_KEYS.missions, state.missions);
+        renderMissions();
+        showToast('Cleared completed targets');
+      });
+
       document.getElementById('mission-list').addEventListener('change', (e) => {
         const cb = e.target.closest('input[data-toggle-mission]');
         if (!cb) return;
@@ -1318,16 +1824,17 @@
         const title = document.getElementById('new-link-title').value.trim();
         const url = document.getElementById('new-link-url').value.trim();
         const desc = document.getElementById('new-link-desc').value.trim() || 'Custom saved study link.';
-        const category = document.getElementById('new-link-category').value;
-        const badgeMap = { admission: 'Admission Prep', courses: 'Courses', tools: 'Tools & Focus' };
+        const tag = document.getElementById('new-link-category').value;
+        const badgeMap = { 'du-c': 'DU C Sprint', bangla: 'Bangla', gk: 'GK', 'math-sci': 'Math & Science', tools: 'Tools & Focus' };
 
         state.customLinks.push({
           id: 'custom_' + Date.now(),
           title,
           url,
           description: desc,
-          category,
-          badge: badgeMap[category] || 'Custom',
+          category: tag === 'tools' ? 'tools' : 'admission',
+          tags: [tag],
+          badge: badgeMap[tag] || 'Custom',
           tagText: 'Custom',
           accent: 'zinc',
           accentBg: 'bg-white/10 text-white border-white/20',
@@ -1433,16 +1940,16 @@
 
       document.getElementById('reset-cd-btn').addEventListener('click', () => {
         state.targets = JSON.parse(JSON.stringify(DEFAULT_TARGETS));
-        state.activeTargetId = 'du-b-unit';
+        state.activeTargetId = 'du-c-unit';
         saveJSON(STORAGE_KEYS.targets, state.targets);
         saveJSON(STORAGE_KEYS.activeTarget, state.activeTargetId);
         renderTargetsModalList();
         renderTargetPills();
         updateTimeAndCountdown();
-        showToast('Reset to DU B Unit & JU targets');
+        showToast('Reset to DU C, JU & DU B targets');
       });
 
-      // Cloudflare KV Phone Sync Logic
+      // Cloudflare KV Phone Sync Logic (with 429 failsafe + 3s batch debounce)
       const syncModal = document.getElementById('sync-modal');
       function openSyncModal() {
         const p = getLinkedPhone();
@@ -1458,6 +1965,7 @@
       function updateSyncBadge(labelOverride, colorClass) {
         const p = getLinkedPhone();
         const meta = loadJSON(SYNC_META_KEY, {});
+        const paused = isKvPaused();
         const lbl = document.getElementById('sync-btn-label');
         const dot = document.getElementById('sync-btn-dot');
         const stEl = document.getElementById('sync-status-text');
@@ -1466,9 +1974,20 @@
         const nowBtn = document.getElementById('sync-now-btn');
         const unlinkBtn = document.getElementById('unlink-sync-btn');
 
-        if (lbl) lbl.textContent = labelOverride || (p ? (navigator.onLine ? 'Synced' : 'Offline') : 'Sync');
-        if (dot) dot.className = 'h-1.5 w-1.5 rounded-full ' + (colorClass || (p ? (navigator.onLine ? 'bg-emerald-400' : 'bg-amber-400') : 'bg-zinc-500'));
-        if (stEl) stEl.textContent = !p ? 'Local only' : (!navigator.onLine ? 'Offline (will auto-sync)' : (labelOverride || 'Synced'));
+        const defaultLbl = !p ? 'Sync' : (paused ? 'Paused' : (navigator.onLine ? 'Synced' : 'Offline'));
+        const defaultColor = !p ? 'bg-zinc-500' : (paused ? 'bg-amber-400' : (navigator.onLine ? 'bg-emerald-400' : 'bg-amber-400'));
+
+        if (lbl) lbl.textContent = labelOverride || defaultLbl;
+        if (dot) dot.className = 'h-1.5 w-1.5 rounded-full ' + (colorClass || defaultColor);
+        if (stEl) {
+          stEl.textContent = !p
+            ? 'Local only'
+            : paused
+              ? 'KV daily limit paused (resumes 6 AM BST)'
+              : !navigator.onLine
+                ? 'Offline (will auto-sync)'
+                : (labelOverride || 'Synced');
+        }
         if (phEl) phEl.textContent = p ? '+' + p : 'Not linked';
         if (tmEl) tmEl.textContent = meta.lastSyncedAt ? new Date(meta.lastSyncedAt).toLocaleString() : '—';
         if (nowBtn) nowBtn.classList.toggle('hidden', !p);
@@ -1496,6 +2015,11 @@
         if (Array.isArray(cs.targets) && cs.targets.length) state.targets = mergeList(cs.targets, state.targets);
         if (cs.activeTargetId) state.activeTargetId = cs.activeTargetId;
         if (Array.isArray(cs.missions)) state.missions = mergeList(cs.missions, state.missions);
+
+        const upgraded = ensureUpToDateTargets(state.targets, state.activeTargetId);
+        state.targets = upgraded.targets;
+        state.activeTargetId = upgraded.activeTargetId;
+
         try {
           localStorage.setItem(STORAGE_KEYS.pinned, JSON.stringify(state.pinned));
           localStorage.setItem(STORAGE_KEYS.customLinks, JSON.stringify(state.customLinks));
@@ -1511,13 +2035,13 @@
         updateTimeAndCountdown();
       }
       function scheduleMawSync() {
-        if (!getLinkedPhone() || !navigator.onLine) return;
+        if (!getLinkedPhone() || !navigator.onLine || isKvPaused()) return;
         clearTimeout(syncDebounce);
-        syncDebounce = setTimeout(() => pushMawSync(true), 1200);
+        syncDebounce = setTimeout(() => pushMawSync(true), 3000);
       }
       async function pushMawSync(silent, forceReplace) {
         const phone = getLinkedPhone();
-        if (!phone || !navigator.onLine || syncInFlight) return;
+        if (!phone || !navigator.onLine || syncInFlight || isKvPaused()) return;
         syncInFlight = true;
         updateSyncBadge('Syncing...', 'bg-amber-400');
         try {
@@ -1526,8 +2050,14 @@
             headers: { 'content-type': 'application/json' },
             body: JSON.stringify({ phone, state: getSyncPayload(), updatedAt: Date.now(), forceReplace: Boolean(forceReplace) })
           });
+          if (res.status === 429) {
+            pauseKvUntilNextUtcDay();
+            updateSyncBadge('Paused', 'bg-amber-400');
+            if (!silent) showToast('KV daily write limit reached — local save active');
+            return;
+          }
           if (!res.ok) throw new Error('HTTP ' + res.status);
-          const data = await res.json();
+          await res.json();
           const meta = loadJSON(SYNC_META_KEY, {});
           meta.lastSyncedAt = Date.now();
           try { localStorage.setItem(SYNC_META_KEY, JSON.stringify(meta)); } catch (e) {}
@@ -1545,13 +2075,21 @@
         updateSyncBadge('Syncing...', 'bg-amber-400');
         try {
           const res = await fetch(MAW_SYNC_API + '?phone=' + encodeURIComponent(phone), { cache: 'no-store' });
+          if (res.status === 429) {
+            pauseKvUntilNextUtcDay();
+            syncInFlight = false;
+            updateSyncBadge('Paused', 'bg-amber-400');
+            return;
+          }
           if (!res.ok) throw new Error('HTTP ' + res.status);
           const data = await res.json();
           if (data && data.found && data.state) {
             applyCloudState(data.state);
           }
           syncInFlight = false;
-          await pushMawSync(true, true);
+          if (!isKvPaused()) {
+            await pushMawSync(true, true);
+          }
           if (showNotice) showToast('Cloudflare sync active (+' + phone + ')');
         } catch (e) {
           syncInFlight = false;
@@ -1566,7 +2104,10 @@
         e.preventDefault();
         const norm = normalizePhone(document.getElementById('sync-phone-input').value);
         if (!norm) { showToast('Enter a valid mobile number'); return; }
-        try { localStorage.setItem(SYNC_PHONE_KEY, norm); } catch (err) {}
+        try {
+          localStorage.setItem(SYNC_PHONE_KEY, norm);
+          localStorage.removeItem(STORAGE_KEYS.kvPausedUntil);
+        } catch (err) {}
         const meta = loadJSON(SYNC_META_KEY, {}); meta.manuallyUnlinked = false;
         try { localStorage.setItem(SYNC_META_KEY, JSON.stringify(meta)); } catch (err) {}
         closeSyncModal();
@@ -1574,6 +2115,7 @@
       });
       document.getElementById('sync-now-btn').addEventListener('click', async () => {
         const p = getLinkedPhone();
+        try { localStorage.removeItem(STORAGE_KEYS.kvPausedUntil); } catch (err) {}
         if (p) await pullAndMergeMawSync(p, true);
       });
       document.getElementById('unlink-sync-btn').addEventListener('click', () => {
@@ -1593,9 +2135,11 @@
 
       // Initial render
       renderCategoryTabs();
+      renderRecentStrip();
       renderProjects();
       renderMissions();
       renderTargetPills();
+      renderTimerUI();
       updateTimeAndCountdown();
       setInterval(updateTimeAndCountdown, 1000);
       notifyAndroidBridge();
