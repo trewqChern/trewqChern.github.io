@@ -654,7 +654,8 @@ function mergeStates(local, cloud) {
     reviewedToday: Math.max(ls.todayKey === todayKey ? (ls.reviewedToday || 0) : 0, cs.todayKey === todayKey ? (cs.reviewedToday || 0) : 0),
     streakDays: Math.max(ls.streakDays || 0, cs.streakDays || 0),
     lastStudyDay: (ls.lastStudyDay || "") >= (cs.lastStudyDay || "") ? (ls.lastStudyDay || "") : (cs.lastStudyDay || ""),
-    dailyGoal: newestStats.dailyGoal || 25
+    dailyGoal: newestStats.dailyGoal || 25,
+    examCapEnabled: newestStats.examCapEnabled !== undefined ? Boolean(newestStats.examCapEnabled) : true
   };
   merged.updatedAt = Math.max(local.updatedAt || 0, cloud.updatedAt || 0, Date.now());
   return merged;
@@ -2101,25 +2102,6 @@ function closePlayer() {
 
 function renderPlayerStep() {
   clearPlayerTimers();
-  if (!session && activeTab === "notes" && notesSubTab === "srs" && revSrsSession && !revSrsSession.done) {
-    if (e.key === " " || e.key === "Enter") {
-      if (!revSrsSession.flipped) { e.preventDefault(); flipRevSrsCard(); }
-    } else if (revSrsSession.flipped && ["1","2","3","4"].includes(e.key)) {
-      e.preventDefault();
-      rateRevSrsCard(Number(e.key));
-    } else if (e.key.toLowerCase() === "z") {
-      e.preventDefault(); undoRevSrsLast();
-    } else if (e.key.toLowerCase() === "f") {
-      e.preventDefault(); toggleRevSrsFlag(revSrsSession.currentId);
-    } else if (e.key.toLowerCase() === "s") {
-      e.preventDefault(); suspendRevSrsCard(revSrsSession.currentId);
-    } else if (e.key.toLowerCase() === "r") {
-      e.preventDefault(); revSrsReverseMode = !revSrsReverseMode; renderRevSrsArena();
-    } else if (e.key === "Escape") {
-      e.preventDefault(); exitRevSrsSession();
-    }
-    return;
-  }
   if (!session) return;
   const _pb = document.getElementById("playerBody");
   if (_pb) _pb.scrollTop = 0;
@@ -3601,13 +3583,20 @@ function renderReviewTab() {
 }
 
 
-/* ==================== REVISION SRS FLASHCARDS ENGINE (FSRS-LITE, ZERO-LAG) ==================== */
+/* ==================== REVISION SRS FLASHCARDS ENGINE (FSRS-LITE v28, EXAM-AWARE) ==================== */
+const REV_SRS_EXAM_DATE_STR = "2026-12-26";
+const REV_SRS_SESSION_STORAGE_KEY = "du_c_rev_srs_session_v1";
+const REV_SRS_BLIND_STORAGE_KEY = "du_c_rev_srs_blind_v1";
+
 let _revSrsDeck = null;
 let _revSrsById = null;
 let _revSrsPyqCache = null;
 let revSrsTypeFilter = "all";       // all | trigger | trap | mnemonic
 let revSrsBatchSize = 25;           // 15 | 25 | 50 | 999
 let revSrsReverseMode = false;
+let revSrsBlindMode = (() => {
+  try { return localStorage.getItem(REV_SRS_BLIND_STORAGE_KEY) === "1"; } catch { return false; }
+})();
 let revSrsShowSuspendedModal = false;
 let revSrsSession = null;           // active study session or null
 let _revSrsTimerInt = null;
@@ -3617,23 +3606,118 @@ let revSrsRankMode = "weighted";    // sequential | weighted | roundrobin
 let revSrsTimedFitBudget = true;    // fit cards to time budget vs include all
 let _revSrsTouchStartX = 0;
 let _revSrsTouchStartY = 0;
+let _revSrsTouchValid = false;
 
-function getRevTodayKey() {
-  const d = new Date();
+function toggleRevSrsBlindMode() {
+  revSrsBlindMode = !revSrsBlindMode;
+  try { localStorage.setItem(REV_SRS_BLIND_STORAGE_KEY, revSrsBlindMode ? "1" : "0"); } catch {}
+  showToast(revSrsBlindMode ? "🙈 ব্লাইন্ড মোড চালু — উত্তর দেখার আগে অধ্যায় লুকানো থাকবে" : "👁️ ব্লাইন্ড মোড বন্ধ — অধ্যায়ের নাম দেখাবে");
+}
+
+function getRevStudyDayStartMs(now = Date.now()) {
+  const d = new Date(now);
+  if (d.getHours() < 4) d.setDate(d.getDate() - 1);
+  d.setHours(4, 0, 0, 0);
+  return d.getTime();
+}
+
+function getRevNextRolloverMs(now = Date.now()) {
+  return getRevStudyDayStartMs(now) + 86400000;
+}
+
+function getRevTodayKey(now = Date.now()) {
+  const d = new Date(getRevStudyDayStartMs(now));
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
 function getRevSrsStatsObj() {
   const today = getRevTodayKey();
   if (!state.revSrsStats) {
-    state.revSrsStats = { todayKey: today, reviewedToday: 0, streakDays: 0, lastStudyDay: "", dailyGoal: 25 };
+    state.revSrsStats = { todayKey: today, reviewedToday: 0, streakDays: 0, lastStudyDay: "", dailyGoal: 25, examCapEnabled: true };
   }
   if (state.revSrsStats.todayKey !== today) {
     state.revSrsStats.todayKey = today;
     state.revSrsStats.reviewedToday = 0;
   }
   if (!state.revSrsStats.dailyGoal) state.revSrsStats.dailyGoal = 25;
+  if (state.revSrsStats.examCapEnabled === undefined) state.revSrsStats.examCapEnabled = true;
   return state.revSrsStats;
+}
+
+function getRevDaysUntilExam(now = Date.now()) {
+  const [y, m, d] = REV_SRS_EXAM_DATE_STR.split("-").map(Number);
+  const examStart = new Date(y, m - 1, d, 4, 0, 0, 0).getTime();
+  const studyStart = getRevStudyDayStartMs(now);
+  return Math.round((examStart - studyStart) / 86400000);
+}
+
+function getRevSrsMaxIntervalDays(now = Date.now()) {
+  const stats = getRevSrsStatsObj();
+  if (!stats.examCapEnabled) return 180;
+  const daysLeft = getRevDaysUntilExam(now);
+  if (daysLeft <= 0) return 180;
+  return Math.max(1, Math.min(180, daysLeft - 1));
+}
+
+function computeRevDueTimestamp(now, intervalDays, applyFuzz = false, maxInt = 180) {
+  if (intervalDays < 1) {
+    return now + Math.round(intervalDays * 86400000);
+  }
+  let days = intervalDays;
+  if (applyFuzz && days >= 3) {
+    const jitter = (Math.random() * 0.1 - 0.05) * days;
+    days = Math.max(1, Math.min(maxInt, days + jitter));
+  }
+  return getRevStudyDayStartMs(now) + Math.max(1, Math.round(days)) * 86400000;
+}
+
+function saveRevSrsSessionSnap() {
+  try {
+    if (!revSrsSession || revSrsSession.done) {
+      sessionStorage.removeItem(REV_SRS_SESSION_STORAGE_KEY);
+      return;
+    }
+    const snap = {
+      ...revSrsSession,
+      hardIds: Array.from(revSrsSession.hardIds || []),
+      undoStack: (revSrsSession.undoStack || []).slice(-10),
+      savedAt: Date.now()
+    };
+    sessionStorage.setItem(REV_SRS_SESSION_STORAGE_KEY, JSON.stringify(snap));
+  } catch {}
+}
+
+function restoreRevSrsSessionSnap() {
+  if (revSrsSession) return;
+  try {
+    const raw = sessionStorage.getItem(REV_SRS_SESSION_STORAGE_KEY);
+    if (!raw) return;
+    const snap = JSON.parse(raw);
+    if (!snap || snap.done || !Array.isArray(snap.queue) || !snap.queue.length) {
+      sessionStorage.removeItem(REV_SRS_SESSION_STORAGE_KEY);
+      return;
+    }
+    // Discard stale snapshots older than 12 hours
+    if (snap.savedAt && (Date.now() - snap.savedAt) > 12 * 3600000) {
+      sessionStorage.removeItem(REV_SRS_SESSION_STORAGE_KEY);
+      return;
+    }
+    getRevisionSrsDeck();
+    const validQueue = snap.queue.filter(id => _revSrsById && _revSrsById.has(id));
+    if (!validQueue.length) {
+      sessionStorage.removeItem(REV_SRS_SESSION_STORAGE_KEY);
+      return;
+    }
+    revSrsSession = {
+      ...snap,
+      queue: validQueue,
+      currentId: validQueue[0],
+      flipped: false,
+      cardShownAt: Date.now(),
+      hardIds: new Set(Array.isArray(snap.hardIds) ? snap.hardIds : []),
+      undoStack: Array.isArray(snap.undoStack) ? snap.undoStack : []
+    };
+  } catch {}
 }
 
 function getRevisionSrsDeck() {
@@ -3718,14 +3802,18 @@ function getRevSrsRec(cardId) {
   return (state.revSrs && state.revSrs[cardId]) || null;
 }
 
+function isRevCardBuried(rec, now = Date.now()) {
+  return Boolean(rec && rec.buriedUntil && rec.buriedUntil > now);
+}
+
 function isRevCardDue(rec, now = Date.now()) {
-  if (!rec || rec.suspended) return false;
+  if (!rec || rec.suspended || isRevCardBuried(rec, now)) return false;
   return (rec.reps > 0 || rec.state === "learning" || rec.state === "relearning") && (rec.due || 0) <= now;
 }
 
-function isRevCardNew(rec) {
+function isRevCardNew(rec, now = Date.now()) {
   if (!rec) return true;
-  if (rec.suspended) return false;
+  if (rec.suspended || isRevCardBuried(rec, now)) return false;
   return !rec.reps && rec.state !== "learning" && rec.state !== "relearning";
 }
 
@@ -3775,11 +3863,14 @@ function renderWorkedExampleHtml(dv) {
   return "";
 }
 
-// FSRS-lite scheduler: returns { nextRec, intervalDays }
-function computeRevSrsNext(prevRec, rating, elapsedMs = 4000, now = Date.now()) {
+// FSRS-lite v28 scheduler: exam-capped, anti-early-inflation, relearn-preserving, 4 AM rollover
+function computeRevSrsNext(prevRec, rating, elapsedMs = 4000, now = Date.now(), opts = {}) {
   const prev = prevRec || { s: 0, d: 5, reps: 0, lapses: 0, due: 0, last: 0, state: "new", flag: false, suspended: false };
   const isNew = !prev.reps && prev.state === "new";
   const fastBonus = elapsedMs > 0 && elapsedMs <= 3500;
+  const maxInt = getRevSrsMaxIntervalDays(now);
+  const applyFuzz = Boolean(opts.applyFuzz);
+
   let s = prev.s || 0;
   let d = prev.d || 5;
   let reps = prev.reps || 0;
@@ -3791,10 +3882,29 @@ function computeRevSrsNext(prevRec, rating, elapsedMs = 4000, now = Date.now()) 
     // Again
     lapses += 1;
     d = Math.min(10, Number((d + 1.1).toFixed(2)));
-    s = isNew ? 0.25 : Math.max(0.25, Number((s * 0.35).toFixed(2)));
+    s = isNew ? 0.25 : Math.max(0.5, Number((s * 0.35).toFixed(2)));
     st = isNew ? "learning" : "relearning";
     intervalDays = 0.0007; // ~1 min (re-queued in session)
-  } else if (isNew || st === "learning" || st === "relearning") {
+  } else if (st === "relearning") {
+    // Preserve decayed stability when graduating from a lapse
+    reps += 1;
+    const baseS = Math.max(1, s || 1);
+    if (rating === 2) {
+      d = Math.min(10, Number((d + 0.3).toFixed(2)));
+      intervalDays = Math.min(maxInt, Math.max(0.5, Number((baseS * 0.5).toFixed(2))));
+      st = "relearning";
+    } else if (rating === 3) {
+      d = Math.max(1, Number((d - 0.1).toFixed(2)));
+      intervalDays = Math.min(maxInt, Number(baseS.toFixed(2)));
+      s = intervalDays;
+      st = "review";
+    } else {
+      d = Math.max(1, Number((d - 0.55).toFixed(2)));
+      intervalDays = Math.min(maxInt, Math.max(2, Number((baseS * 1.35).toFixed(2))));
+      s = intervalDays;
+      st = "review";
+    }
+  } else if (isNew || st === "learning") {
     reps += 1;
     if (rating === 2) {
       d = Math.min(10, Number((d + 0.35).toFixed(2)));
@@ -3803,31 +3913,44 @@ function computeRevSrsNext(prevRec, rating, elapsedMs = 4000, now = Date.now()) 
       st = "learning";
     } else if (rating === 3) {
       d = Math.max(1, Number((d - 0.1).toFixed(2)));
-      intervalDays = fastBonus && isNew ? 2 : 1;
+      intervalDays = Math.min(maxInt, fastBonus && isNew ? 2 : 1);
       s = intervalDays;
       st = "review";
     } else {
       d = Math.max(1, Number((d - 0.65).toFixed(2)));
-      intervalDays = fastBonus ? 5 : 4;
+      intervalDays = Math.min(maxInt, fastBonus ? 5 : 4);
       s = intervalDays;
       st = "review";
     }
   } else {
     // Mature / Review card
     reps += 1;
-    const elapsedDays = prev.last ? Math.max(0.05, (now - prev.last) / 86400000) : s;
+    const elapsedDays = prev.last ? Math.max(0.01, (now - prev.last) / 86400000) : Math.max(1, s);
     const R = Math.pow(1 + elapsedDays / (9 * Math.max(0.5, s)), -1);
-    const factor = 1 + (11 - d) * 0.22 * Math.pow(Math.max(0.5, s), -0.15) * (1.5 - 0.5 * R);
+    const retDrop = Math.max(0, 1 - R);
+    const factor = 1 + (11 - d) * 0.24 * Math.pow(Math.max(0.5, s), -0.15) * (0.65 + 1.35 * retDrop);
+    const isEarly = Boolean(prev.due && now < prev.due && elapsedDays < s * 0.5);
+    const earlyFrac = isEarly ? Math.min(1, elapsedDays / Math.max(0.5, s)) : 1;
+
     if (rating === 2) {
-      d = Math.min(10, Number((d + 0.4).toFixed(2)));
-      s = Number(Math.min(180, Math.max(s * 1.15, s * factor * 0.72)).toFixed(2));
+      d = Math.min(10, Number((d + (isEarly ? 0.25 : 0.4)).toFixed(2)));
+      const targetS = isEarly
+        ? Math.max(0.5, s * (0.95 + 0.1 * earlyFrac))
+        : Math.max(s * 1.1, s * factor * 0.72);
+      s = Number(Math.min(maxInt, targetS).toFixed(2));
     } else if (rating === 3) {
-      d = Math.max(1, Number((d - 0.1).toFixed(2)));
+      d = Math.max(1, Number((d - (isEarly ? 0.05 : 0.1)).toFixed(2)));
       const speedMult = fastBonus ? 1.15 : 1;
-      s = Number(Math.min(180, Math.max(s + 1, s * factor * speedMult)).toFixed(2));
+      const targetS = isEarly
+        ? s * (1 + (factor * speedMult - 1) * earlyFrac)
+        : Math.max(s + 1, s * factor * speedMult);
+      s = Number(Math.min(maxInt, targetS).toFixed(2));
     } else {
-      d = Math.max(1, Number((d - 0.7).toFixed(2)));
-      s = Number(Math.min(180, Math.max(s + 2, s * factor * 1.35)).toFixed(2));
+      d = Math.max(1, Number((d - (isEarly ? 0.35 : 0.7)).toFixed(2)));
+      const targetS = isEarly
+        ? Math.max(s + 0.5, s * (1 + (factor * 1.25 - 1) * Math.max(0.25, earlyFrac)))
+        : Math.max(s + 2, s * factor * 1.35);
+      s = Number(Math.min(maxInt, targetS).toFixed(2));
     }
     intervalDays = s;
     st = "review";
@@ -3840,12 +3963,13 @@ function computeRevSrsNext(prevRec, rating, elapsedMs = 4000, now = Date.now()) 
       d,
       reps,
       lapses,
-      due: now + Math.round(intervalDays * 86400000),
+      due: computeRevDueTimestamp(now, intervalDays, applyFuzz, maxInt),
       last: now,
       updatedAt: now,
       state: st,
       flag: Boolean(prev.flag),
-      suspended: Boolean(prev.suspended)
+      suspended: Boolean(prev.suspended),
+      buriedUntil: 0
     }
   };
 }
@@ -3873,9 +3997,9 @@ function computeRevSrsSummary(cards) {
     if (r && r.flag) flagged++;
     if ((r && ((r.lapses || 0) >= 2 || r.state === "relearning")) || (c.stickyKey && stickyM[c.stickyKey] === "again")) leeches++;
     if (isRevCardDue(r, now)) due++;
-    if (isRevCardNew(r)) fresh++;
+    if (isRevCardNew(r, now)) fresh++;
     else if (isRevCardMastered(r)) mastered++;
-    else learning++;
+    else if (!isRevCardBuried(r, now)) learning++;
   }
   return { total: cards.length - suspended, due, fresh, learning, mastered, flagged, leeches, suspended };
 }
@@ -3888,7 +4012,7 @@ function stopRevSrsTimer() {
 }
 
 function startRevSrsSession(mode = "smart", customOpts = {}) {
-  if (!revSrsSession.timedEndAt) stopRevSrsTimer();
+  stopRevSrsTimer();
   const now = Date.now();
   const cards = getFilteredRevSrsCards(customOpts);
   const stickyM = state.stickyMastered || {};
@@ -3902,22 +4026,28 @@ function startRevSrsSession(mode = "smart", customOpts = {}) {
     const newCards = [];
     for (const c of cards) {
       const r = getRevSrsRec(c.id);
-      if (r && r.suspended) continue;
+      if ((r && r.suspended) || isRevCardBuried(r, now)) continue;
       if (isRevCardDue(r, now)) dueCards.push({ c, overdue: now - (r.due || 0) });
-      else if (isRevCardNew(r)) newCards.push({ c, pyq: c.pyqTotal || 0 });
+      else if (isRevCardNew(r, now)) newCards.push({ c, pyq: c.pyqTotal || 0 });
     }
     dueCards.sort((a, b) => b.overdue - a.overdue);
     newCards.sort((a, b) => b.pyq - a.pyq);
     pool = [...dueCards.map(x => x.c.id), ...newCards.map(x => x.c.id)];
     if (!pool.length) {
       // All cards in this scope are already done & not due: offer free cram seamlessly
-      pool = shuffleArr(cards.filter(c => !(getRevSrsRec(c.id)?.suspended)).map(c => c.id));
+      pool = shuffleArr(cards.filter(c => {
+        const r = getRevSrsRec(c.id);
+        return !(r && r.suspended) && !isRevCardBuried(r, now);
+      }).map(c => c.id));
       cramMode = true;
       title = (customOpts.title || "অধ্যায়") + " (ফ্রি রিভিশন)";
     }
   } else if (mode === "pyq") {
     title = "🔥 হাই-PYQ অধ্যায় স্প্রিন্ট";
-    const hi = cards.filter(c => c.pyqTotal >= 5 && !(getRevSrsRec(c.id)?.suspended));
+    const hi = cards.filter(c => {
+      const r = getRevSrsRec(c.id);
+      return c.pyqTotal >= 5 && !(r && r.suspended) && !isRevCardBuried(r, now);
+    });
     const due = hi.filter(c => isRevCardDue(getRevSrsRec(c.id), now));
     const rest = shuffleArr(hi.filter(c => !isRevCardDue(getRevSrsRec(c.id), now)));
     pool = [...due.map(c => c.id), ...rest.map(c => c.id)];
@@ -3969,6 +4099,7 @@ function startRevSrsSession(mode = "smart", customOpts = {}) {
     undoStack: [],
     done: false
   };
+  saveRevSrsSessionSnap();
   notesSubTab = "srs";
   renderNotesTab();
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -3977,24 +4108,51 @@ function startRevSrsSession(mode = "smart", customOpts = {}) {
 function exitRevSrsSession() {
   stopRevSrsTimer();
   revSrsSession = null;
+  saveRevSrsSessionSnap();
   renderNotesTab();
+}
+
+function updateRevSrsTimerPill(timerEl, elapsedMs, isFlipped = false) {
+  if (!timerEl) return;
+  const sec = (elapsedMs / 1000).toFixed(1);
+  const fast = elapsedMs <= 3500;
+  const mid = elapsedMs <= 8000;
+  timerEl.className = "px-2 py-0.5 rounded-full border font-mono text-[11px] font-bold transition " + (
+    fast ? "bg-emerald-500/15 border-emerald-400/45 text-emerald-300"
+    : (mid ? "bg-amber-500/15 border-amber-400/45 text-amber-300"
+           : "bg-rose-500/15 border-rose-400/45 text-rose-300")
+  );
+  timerEl.textContent = isFlipped && fast ? `⚡ ${sec}s ফাস্ট` : `${fast ? '⚡' : '⏱️'} ${sec}s`;
 }
 
 function flipRevSrsCard() {
   if (!revSrsSession || revSrsSession.done || revSrsSession.flipped) return;
   revSrsSession.flipped = true;
   revSrsSession.elapsedMs = Math.max(200, Date.now() - revSrsSession.cardShownAt);
-  stopRevSrsTimer();
+  if (!revSrsSession.timedEndAt) stopRevSrsTimer();
+
+  updateRevSrsTimerPill(document.getElementById("revSrsTimerPill"), revSrsSession.elapsedMs, true);
+
+  // Reveal hidden chapter badge if Blind Mode was active
+  const chBadge = document.getElementById("revSrsChapterBadge");
+  const curCard = _revSrsById && _revSrsById.get(revSrsSession.currentId);
+  if (chBadge && curCard && revSrsBlindMode) {
+    chBadge.textContent = curCard.chapterTitle;
+    chBadge.classList.remove("text-slate-400", "italic");
+    chBadge.classList.add("text-slate-200");
+  }
 
   const backWrap = document.getElementById("revSrsBackWrap");
   const flipPrompt = document.getElementById("revSrsFlipPrompt");
   const rateDock = document.getElementById("revSrsRateDock");
+  const swipeHint = document.getElementById("revSrsSwipeHint");
   if (backWrap) {
     backWrap.classList.remove("hidden");
     backWrap.classList.add("srs-reveal");
     renderMath(backWrap, true);
   }
   if (flipPrompt) flipPrompt.classList.add("hidden");
+  if (swipeHint) swipeHint.classList.remove("hidden");
   if (rateDock) {
     const rec = getRevSrsRec(revSrsSession.currentId);
     const now = Date.now();
@@ -4042,9 +4200,10 @@ function rateRevSrsCard(rating) {
   });
   if (revSrsSession.undoStack.length > 20) revSrsSession.undoStack.shift();
 
-  // Apply FSRS update (in cramMode, still update if card is new/due, or only lightly track stats)
-  const { nextRec } = computeRevSrsNext(prevRec, rating, elapsedMs);
-  if (!revSrsSession.cramMode || isRevCardNew(prevRec) || isRevCardDue(prevRec)) {
+  // Apply FSRS update (with fuzzing; in cramMode still update if card is new/due)
+  const now = Date.now();
+  const { nextRec } = computeRevSrsNext(prevRec, rating, elapsedMs, now, { applyFuzz: true });
+  if (!revSrsSession.cramMode || isRevCardNew(prevRec, now) || isRevCardDue(prevRec, now)) {
     state.revSrs[cardId] = nextRec;
   }
 
@@ -4098,6 +4257,7 @@ function rateRevSrsCard(rating) {
     revSrsSession.flipped = false;
     revSrsSession.cardShownAt = Date.now();
   }
+  saveRevSrsSessionSnap();
   renderRevSrsArena();
 }
 
@@ -4131,7 +4291,8 @@ function undoRevSrsLast() {
   revSrsSession.cardShownAt = Date.now();
 
   saveState();
-  showToast("↩ শেষ রেটিং আনডু করা হয়েছে");
+  saveRevSrsSessionSnap();
+  showToast("↩ শেষ কাজ আনডু করা হয়েছে");
   renderRevSrsArena();
 }
 
@@ -4154,12 +4315,14 @@ function toggleRevSrsFlag(cardId) {
 function suspendRevSrsCard(cardId) {
   if (!cardId || !revSrsSession) return;
   if (!state.revSrs) state.revSrs = {};
+  const card = _revSrsById && _revSrsById.get(cardId);
   const prevRec = state.revSrs[cardId] ? { ...state.revSrs[cardId] } : null;
+  const prevStickyVal = (card && card.stickyKey && state.stickyMastered) ? state.stickyMastered[card.stickyKey] : undefined;
   const stats = getRevSrsStatsObj();
   revSrsSession.undoStack.push({
     cardId,
     prevRec,
-    prevStickyVal: undefined,
+    prevStickyVal,
     prevStatsSnap: { ...stats },
     prevXp: state.xp || 0,
     prevQueue: [...revSrsSession.queue],
@@ -4185,6 +4348,47 @@ function suspendRevSrsCard(cardId) {
     revSrsSession.flipped = false;
     revSrsSession.cardShownAt = Date.now();
   }
+  saveRevSrsSessionSnap();
+  renderRevSrsArena();
+}
+
+function buryRevSrsCard(cardId) {
+  if (!cardId || !revSrsSession) return;
+  if (!state.revSrs) state.revSrs = {};
+  const card = _revSrsById && _revSrsById.get(cardId);
+  const prevRec = state.revSrs[cardId] ? { ...state.revSrs[cardId] } : null;
+  const prevStickyVal = (card && card.stickyKey && state.stickyMastered) ? state.stickyMastered[card.stickyKey] : undefined;
+  const stats = getRevSrsStatsObj();
+  revSrsSession.undoStack.push({
+    cardId,
+    prevRec,
+    prevStickyVal,
+    prevStatsSnap: { ...stats },
+    prevXp: state.xp || 0,
+    prevQueue: [...revSrsSession.queue],
+    prevDoneCount: revSrsSession.doneCount,
+    prevRatings: { ...revSrsSession.ratings },
+    prevHardIds: Array.from(revSrsSession.hardIds),
+    prevXpEarned: revSrsSession.xpEarned,
+    prevTotalMs: revSrsSession.totalMs
+  });
+  const cur = state.revSrs[cardId] ? { ...state.revSrs[cardId] } : { s: 0, d: 5, reps: 0, lapses: 0, due: 0, last: 0, state: "new", flag: false, suspended: false };
+  cur.buriedUntil = getRevNextRolloverMs();
+  cur.updatedAt = Date.now();
+  state.revSrs[cardId] = cur;
+  revSrsSession.queue = revSrsSession.queue.filter(id => id !== cardId);
+  saveState();
+  showToast("⏭️ কার্ডটি আজকের জন্য স্কিপ করা হয়েছে (কাল ভোর ৪টায় ফিরবে)");
+  if (!revSrsSession.queue.length) {
+    revSrsSession.done = true;
+    revSrsSession.currentId = null;
+    stopRevSrsTimer();
+  } else {
+    revSrsSession.currentId = revSrsSession.queue[0];
+    revSrsSession.flipped = false;
+    revSrsSession.cardShownAt = Date.now();
+  }
+  saveRevSrsSessionSnap();
   renderRevSrsArena();
 }
 
@@ -4292,7 +4496,7 @@ function buildTimedChapterPlan(lessonIds, minutes, fitToBudget = true, rankMode 
     if (!selectedSet.has(c.lessonId)) continue;
     if (revSrsTypeFilter !== "all" && c.type !== revSrsTypeFilter) continue;
     const r = getRevSrsRec(c.id);
-    if (r && r.suspended) continue;
+    if ((r && r.suspended) || isRevCardBuried(r, now)) continue;
     if (!byChapter.has(c.lessonId)) byChapter.set(c.lessonId, []);
     // Priority inside chapter: Due/Leech > Unseen Triggers/Traps > Remaining
     let prio = 10;
@@ -4413,6 +4617,7 @@ function startTimedChapterSrsSession(withTimer = true) {
     timedWarned5m: false,
     timedEndedNotified: false
   };
+  saveRevSrsSessionSnap();
   notesSubTab = "srs";
   renderNotesTab();
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -4470,12 +4675,51 @@ function buildRevSrsDerivationHtml(card) {
 function renderRevSrsDashboardHtml() {
   const allFiltered = getFilteredRevSrsCards();
   const sum = computeRevSrsSummary(allFiltered);
+  const allScopeTotal = computeRevSrsSummary(getFilteredRevSrsCards({ lessonId: "all" })).total;
   const stats = getRevSrsStatsObj();
   const goalPct = Math.min(100, Math.round((stats.reviewedToday / Math.max(1, stats.dailyGoal)) * 100));
   const stickyList = CURRICULUM.stickyNotes || [];
+  const daysLeft = getRevDaysUntilExam();
+  const maxInt = getRevSrsMaxIntervalDays();
 
   return `
-    <div id="revSrsRoot" class="space-y-4">
+    <div id="revSrsRoot" class="space-y-3.5">
+      <!-- Top Global Filters (Immediately updates Hero counts & Timed Planner below) -->
+      <div class="glass rounded-2xl p-3 sm:p-3.5 space-y-2.5 border border-slate-700/70">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            ${[
+              ["all", "সব কার্ড"],
+              ["trigger", "🎯 রিফ্লেক্স"],
+              ["trap", "💀 ফাঁদ"],
+              ["mnemonic", "🧠 ছড়া"]
+            ].map(([val, lbl]) => `
+              <button data-srstype="${val}" class="srs-type-pill px-2.5 py-1 rounded-lg text-xs font-bold border transition ${revSrsTypeFilter === val ? 'bg-emerald-600 text-white border-emerald-400' : 'glass-2 text-slate-300'}">${lbl}</button>
+            `).join("")}
+          </div>
+          <div class="flex items-center gap-1 text-xs">
+            <span class="text-slate-400 text-[11px]">ব্যাচ:</span>
+            ${[15, 25, 50, 999].map(n => `
+              <button data-srsbatch="${n}" class="srs-batch-pill px-2 py-1 rounded-lg text-[11px] font-bold border ${revSrsBatchSize === n ? 'bg-indigo-600 text-white border-indigo-400' : 'glass-2 text-slate-300'}">${n === 999 ? 'সব' : n}</button>
+            `).join("")}
+          </div>
+        </div>
+        <div class="grid sm:grid-cols-2 gap-2">
+          <select id="srsChapterFilter" class="px-3 py-1.5 rounded-xl glass-2 text-xs font-semibold outline-none">
+            <option value="all">সব অধ্যায় (${stickyList.filter(ch => cheatModuleFilter === "all" || ch.moduleId === cheatModuleFilter).length}টি · ${allScopeTotal} কার্ড)</option>
+            ${stickyList.filter(ch => cheatModuleFilter === "all" || ch.moduleId === cheatModuleFilter).map(ch => `
+              <option value="${ch.lessonId}" ${stickyLessonFilter === ch.lessonId ? 'selected' : ''}>${escHtml(ch.title)}</option>
+            `).join("")}
+          </select>
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <button data-cmod="all" class="cmod-pill px-2.5 py-1 rounded-lg text-xs font-semibold border shrink-0 ${cheatModuleFilter === 'all' ? 'bg-emerald-600 text-white border-emerald-500' : 'glass-2 text-slate-300'}">সব</button>
+            ${CURRICULUM.cheatSheets.map((cs, i) => `
+              <button data-cmod="${cs.moduleId}" class="cmod-pill px-2.5 py-1 rounded-lg text-xs font-semibold border shrink-0 ${cheatModuleFilter === cs.moduleId ? 'bg-emerald-600 text-white border-emerald-500' : 'glass-2 text-slate-300'}">ম.${i+1}</button>
+            `).join("")}
+          </div>
+        </div>
+      </div>
+
       <!-- Daily Goal & Streak Hero -->
       <div class="glass rounded-2xl p-4 sm:p-5 border border-emerald-500/25 space-y-3.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -4483,13 +4727,20 @@ function renderRevSrsDashboardHtml() {
             <h2 class="text-base sm:text-lg font-extrabold text-emerald-300 flex items-center gap-2">⚡ রিভিশন SRS ফ্ল্যাশকার্ড</h2>
             <p class="text-xs text-slate-400 mt-0.5">FSRS স্পেসড রিপিটিশন · ৩ সেকেন্ডে সূত্র, ফাঁদ ও ছড়া আয়ত্ত করো</p>
           </div>
-          <div class="flex items-center gap-2 text-xs">
-            <span class="px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/35 font-bold">🔥 ${stats.streakDays || 0} দিন স্ট্রিক</span>
+          <div class="flex items-center gap-1.5 flex-wrap text-xs">
+            <span class="px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/35 font-bold">🔥 ${stats.streakDays || 0} দিন</span>
             <select id="srsGoalSelect" class="px-2 py-1 rounded-lg glass-2 text-xs font-bold text-slate-200 outline-none" title="দৈনিক লক্ষ্য">
               ${[15, 25, 40, 60].map(g => `<option value="${g}" ${stats.dailyGoal === g ? 'selected' : ''}>লক্ষ্য: ${g}</option>`).join("")}
             </select>
           </div>
         </div>
+
+        ${daysLeft > 0 ? `
+          <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-cyan-500/10 border border-cyan-500/30 px-3 py-2 text-[11px]">
+            <span class="text-cyan-200 font-semibold">📅 ঢাবি গ-ইউনিট বাকি <strong>${toBnNum(daysLeft)} দিন</strong> · ${stats.examCapEnabled ? `সর্বোচ্চ ব্যবধান <strong>${toBnNum(maxInt)} দিন</strong> ক্যাপ চালু` : 'পরীক্ষা ক্যাপ বন্ধ (১৮০ দিন)'}</span>
+            <button id="btnSrsToggleExamCap" class="px-2 py-0.5 rounded-md font-bold border ${stats.examCapEnabled ? 'bg-cyan-600/35 text-cyan-100 border-cyan-400/50' : 'glass-2 text-slate-400 border-slate-700'}">${stats.examCapEnabled ? '✅ ক্যাপ চালু' : 'ক্যাপ চালু করো'}</button>
+          </div>
+        ` : ''}
 
         <div class="space-y-1">
           <div class="flex items-center justify-between text-xs">
@@ -4524,7 +4775,7 @@ function renderRevSrsDashboardHtml() {
         <div class="grid sm:grid-cols-2 gap-2 pt-1">
           <button id="btnSrsStartSmart" class="py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm flex items-center justify-center gap-2 transition">
             <span>🚀 স্মার্ট ডেইলি রিভিউ শুরু করো</span>
-            <span class="px-2 py-0.5 rounded-full bg-black/25 text-xs font-mono">${Math.min(revSrsBatchSize, sum.due + sum.fresh || sum.total)}</span>
+            <span class="px-2 py-0.5 rounded-full bg-black/25 text-xs font-mono">${Math.min(revSrsBatchSize, (sum.due + sum.fresh) || sum.total)}</span>
           </button>
           <div class="grid grid-cols-2 gap-2">
             <button id="btnSrsStartPyq" class="py-2.5 px-3 rounded-xl glass-2 hover:border-amber-400/50 text-amber-300 font-bold text-xs flex items-center justify-center gap-1 transition">🔥 হাই-PYQ</button>
@@ -4535,18 +4786,24 @@ function renderRevSrsDashboardHtml() {
         <div class="flex flex-wrap items-center gap-2 pt-0.5">
           <button id="btnSrsStartLeech" class="px-3 py-1.5 rounded-lg text-xs font-bold border ${sum.leeches ? 'bg-rose-500/15 text-rose-300 border-rose-500/40 hover:bg-rose-500/25' : 'glass-2 text-slate-500 border-slate-800'}" ${sum.leeches ? '' : 'disabled'}>🩸 দুর্বল ও লিচ (${sum.leeches})</button>
           <button id="btnSrsStartFlagged" class="px-3 py-1.5 rounded-lg text-xs font-bold border ${sum.flagged ? 'bg-amber-500/15 text-amber-300 border-amber-500/40 hover:bg-amber-500/25' : 'glass-2 text-slate-500 border-slate-800'}" ${sum.flagged ? '' : 'disabled'}>⭐ ফ্ল্যাগড (${sum.flagged})</button>
+          <button id="btnSrsToggleBlind" class="px-3 py-1.5 rounded-lg text-xs font-bold border ${revSrsBlindMode ? 'bg-cyan-600 text-white border-cyan-400' : 'glass-2 text-slate-300'}">${revSrsBlindMode ? '🙈 ব্লাইন্ড চালু' : '🙈 অধ্যায় লুকাও'}</button>
           <button id="btnSrsToggleReverse" class="px-3 py-1.5 rounded-lg text-xs font-bold border ${revSrsReverseMode ? 'bg-violet-600 text-white border-violet-400' : 'glass-2 text-slate-300'}">${revSrsReverseMode ? '🔄 রিভার্স চালু' : '🔄 রিভার্স মোড'}</button>
           ${sum.suspended > 0 ? `<button id="btnSrsManageSuspended" class="px-3 py-1.5 rounded-lg text-xs font-bold glass-2 text-slate-300 border border-slate-700 hover:border-emerald-400">🔇 সাসপেন্ডেড (${sum.suspended})</button>` : ''}
         </div>
       </div>
 
-      <!-- Specific Chapters + Rank Order + Time-Boxed Planner -->
-      <div class="glass rounded-2xl p-4 border border-cyan-500/30 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+      <!-- Specific Chapters + Rank Order + Time-Boxed Planner (Collapsible when empty for clean mobile UX) -->
+      <details id="srsTimedPlannerDetails" class="glass rounded-2xl p-4 border border-cyan-500/30" ${revSrsSelectedOrder.length ? 'open' : ''}>
+        <summary class="cursor-pointer flex items-center justify-between gap-2 select-none">
           <div>
-            <div class="text-sm font-extrabold text-cyan-300 flex items-center gap-1.5">🎯 নির্দিষ্ট অধ্যায় ও র‍্যাঙ্ক প্ল্যানার</div>
-            <div class="text-[11px] text-slate-400">অধ্যায় বেছে র‍্যাঙ্ক (#১, #২, #৩...) ঠিক করো এবং সময় ও আসার ক্রম বেছে নাও</div>
+            <div class="text-sm font-extrabold text-cyan-300 flex items-center gap-1.5">🎯 নির্দিষ্ট অধ্যায় ও র‍্যাঙ্ক প্ল্যানার${revSrsSelectedOrder.length ? ` (${toBnNum(revSrsSelectedOrder.length)}টি নির্বাচিত)` : ''}</div>
+            <div class="text-[11px] text-slate-400">অধ্যায় বেছে র‍্যাঙ্ক (#১, #২, #৩...) ও সময়-নির্ধারিত সেশন সাজাও</div>
           </div>
+          <span class="text-[11px] text-cyan-300 font-bold shrink-0">খোলো ▾</span>
+        </summary>
+        <div class="mt-3 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-[11px] text-slate-400 font-semibold">সময় নির্ধারণ:</div>
           <div class="flex items-center gap-1.5 flex-wrap">
             ${[15, 30, 45, 60, 90].map(m => `
               <button data-srstimed="${m}" class="srs-timed-min px-2.5 py-1 rounded-lg text-xs font-bold border transition ${revSrsTimedMinutes === m ? 'bg-cyan-600 text-white border-cyan-400' : 'glass-2 text-slate-300'}">${m === 60 ? '১ ঘণ্টা' : toBnNum(m) + ' মি.'}</button>
@@ -4655,44 +4912,8 @@ function renderRevSrsDashboardHtml() {
             </div>
           `;
         })()}
-      </div>
-
-      <!-- Filter Controls -->
-      <div class="glass rounded-2xl p-3.5 sm:p-4 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-1.5 flex-wrap">
-            ${[
-              ["all", "সব কার্ড"],
-              ["trigger", "🎯 রিফ্লেক্স"],
-              ["trap", "💀 ফাঁদ"],
-              ["mnemonic", "🧠 ছড়া"]
-            ].map(([val, lbl]) => `
-              <button data-srstype="${val}" class="srs-type-pill px-3 py-1.5 rounded-lg text-xs font-bold border transition ${revSrsTypeFilter === val ? 'bg-emerald-600 text-white border-emerald-400' : 'glass-2 text-slate-300'}">${lbl}</button>
-            `).join("")}
-          </div>
-          <div class="flex items-center gap-1.5 text-xs">
-            <span class="text-slate-400">সেশন:</span>
-            ${[15, 25, 50, 999].map(n => `
-              <button data-srsbatch="${n}" class="srs-batch-pill px-2.5 py-1 rounded-lg text-xs font-bold border ${revSrsBatchSize === n ? 'bg-indigo-600 text-white border-indigo-400' : 'glass-2 text-slate-300'}">${n === 999 ? 'সব' : n}</button>
-            `).join("")}
-          </div>
         </div>
-
-        <div class="grid sm:grid-cols-2 gap-2">
-          <select id="srsChapterFilter" class="px-3 py-2 rounded-xl glass-2 text-xs sm:text-sm font-semibold outline-none">
-            <option value="all">সব অধ্যায় (${stickyList.length}টি · ${sum.total} কার্ড)</option>
-            ${stickyList.filter(ch => cheatModuleFilter === "all" || ch.moduleId === cheatModuleFilter).map(ch => `
-              <option value="${ch.lessonId}" ${stickyLessonFilter === ch.lessonId ? 'selected' : ''}>${escHtml(ch.title)}</option>
-            `).join("")}
-          </select>
-          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-            <button data-cmod="all" class="cmod-pill px-2.5 py-1.5 rounded-lg text-xs font-semibold border shrink-0 ${cheatModuleFilter === 'all' ? 'bg-emerald-600 text-white border-emerald-500' : 'glass-2 text-slate-300'}">সব</button>
-            ${CURRICULUM.cheatSheets.map((cs, i) => `
-              <button data-cmod="${cs.moduleId}" class="cmod-pill px-2.5 py-1.5 rounded-lg text-xs font-semibold border shrink-0 ${cheatModuleFilter === cs.moduleId ? 'bg-emerald-600 text-white border-emerald-500' : 'glass-2 text-slate-300'}">ম.${i+1}</button>
-            `).join("")}
-          </div>
-        </div>
-      </div>
+      </details>
 
       <!-- Collapsible Chapter-Wise SRS Deck List (Lazy-injected on open for 0 DOM cost) -->
       <details id="srsChapterDeckDetails" class="glass rounded-2xl p-3.5 sm:p-4">
@@ -4749,6 +4970,17 @@ function bindRevSrsDashboardEvents() {
   document.getElementById("btnSrsStartCram")?.addEventListener("click", () => startRevSrsSession("cram"));
   document.getElementById("btnSrsStartLeech")?.addEventListener("click", () => startRevSrsSession("leech"));
   document.getElementById("btnSrsStartFlagged")?.addEventListener("click", () => startRevSrsSession("flagged"));
+  document.getElementById("btnSrsToggleExamCap")?.addEventListener("click", () => {
+    const stats = getRevSrsStatsObj();
+    stats.examCapEnabled = !stats.examCapEnabled;
+    saveState();
+    showToast(stats.examCapEnabled ? "📅 পরীক্ষার তারিখ অনুযায়ী ব্যবধান ক্যাপ চালু হয়েছে" : "📅 পরীক্ষা ক্যাপ বন্ধ করা হয়েছে");
+    renderNotesTab();
+  });
+  document.getElementById("btnSrsToggleBlind")?.addEventListener("click", () => {
+    toggleRevSrsBlindMode();
+    renderNotesTab();
+  });
   document.getElementById("btnSrsToggleReverse")?.addEventListener("click", () => {
     revSrsReverseMode = !revSrsReverseMode;
     renderNotesTab();
@@ -4998,10 +5230,12 @@ function renderRevSrsArena() {
   const remaining = revSrsSession.queue.length;
   const done = revSrsSession.doneCount;
   const pct = Math.round((done / Math.max(1, done + remaining)) * 100);
-  const isLeech = rec && (rec.lapses || 0) >= 4;
+  const lapsesCnt = (rec && rec.lapses) || 0;
+  const isLeech = lapsesCnt >= 2;
   const isFlagged = Boolean(rec && rec.flag);
   const statusChip = isRevCardNew(rec) ? "✨ নতুন" : (rec && rec.state === "relearning" ? "🔁 রি-লার্নিং" : (isRevCardMastered(rec) ? "🏆 আয়ত্ত" : "⏰ বাকি"));
   const hasDeriv = Boolean(getRevSrsDerivTargetCardId(card));
+  const hideChapterNow = revSrsBlindMode && !revSrsSession.flipped;
 
   const frontTitle = revSrsReverseMode ? card.backLabel : card.frontLabel;
   const frontContent = revSrsReverseMode ? card.backMain : card.front;
@@ -5010,7 +5244,7 @@ function renderRevSrsArena() {
   const backExtra = card.backNote || "";
 
   root.innerHTML = `
-    <div class="max-w-2xl mx-auto space-y-3">
+    <div class="max-w-2xl mx-auto space-y-3 pb-6">
       <!-- Top Session Bar -->
       <div class="glass rounded-2xl px-3.5 py-2.5 space-y-2">
         <div class="flex items-center justify-between gap-2 text-xs">
@@ -5018,12 +5252,12 @@ function renderRevSrsArena() {
           <span class="font-bold text-slate-200 truncate">${escHtml(revSrsSession.title)}</span>
           <div class="flex items-center gap-1.5 shrink-0">
             ${revSrsSession.timedEndAt ? `<span id="revSrsCountdownPill" class="px-2 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-400/40 font-mono text-[11px] font-bold text-cyan-200">⏳ ${formatCountdownSec((revSrsSession.timedEndAt - Date.now()) / 1000)}</span>` : ''}
-            <span id="revSrsTimerPill" class="px-2 py-0.5 rounded-full bg-slate-900 border border-slate-700 font-mono text-[11px] text-sky-300">⏱️ 0.0s</span>
+            <span id="revSrsTimerPill" class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/45 font-mono text-[11px] font-bold text-emerald-300">⚡ 0.0s</span>
           </div>
         </div>
         <div class="flex items-center justify-between text-[11px] text-slate-400">
           <span>বাকি: <strong class="text-rose-400">${remaining}</strong> · সম্পন্ন: <strong class="text-emerald-300">${done}</strong></span>
-          <span id="revSrsPaceLabel" class="font-mono">${pct}%${revSrsSession.cramMode ? ' · ক্র্যাম' : ''}${revSrsReverseMode ? ' · রিভার্স' : ''}</span>
+          <span id="revSrsPaceLabel" class="font-mono">${pct}%${revSrsSession.cramMode ? ' · ক্র্যাম' : ''}${revSrsReverseMode ? ' · রিভার্স' : ''}${revSrsBlindMode ? ' · ব্লাইন্ড' : ''}</span>
         </div>
         <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden">
           <div class="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 transition-all duration-200" style="width:${pct}%"></div>
@@ -5031,16 +5265,16 @@ function renderRevSrsArena() {
       </div>
 
       <!-- Flashcard Surface -->
-      <div id="revSrsCardSurface" class="glass rounded-2xl p-4 sm:p-6 border border-cyan-500/25 space-y-4 min-h-[250px] flex flex-col justify-between cursor-pointer select-none">
+      <div id="revSrsCardSurface" class="glass rounded-2xl p-4 sm:p-6 border border-cyan-500/25 space-y-4 min-h-[240px] flex flex-col justify-between cursor-pointer select-none transition-transform duration-100">
         <div class="space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-1.5">
             <div class="flex flex-wrap items-center gap-1.5">
               <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-sky-500/15 text-sky-300 border border-sky-500/30">${escHtml(frontTitle)}</span>
-              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold glass-2 text-slate-300">${escHtml(card.chapterTitle)}</span>
+              <span id="revSrsChapterBadge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold glass-2 ${hideChapterNow ? 'text-slate-400 italic' : 'text-slate-200'}">${hideChapterNow ? '🙈 অধ্যায় লুকানো' : escHtml(card.chapterTitle)}</span>
               ${card.pyqTotal >= 5 ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">🔥 PYQ ${card.pyqTotal}×</span>` : ''}
             </div>
             <div class="flex items-center gap-1.5">
-              ${isLeech ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40">🩸 লিচ</span>` : ''}
+              ${isLeech ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40">🩸 লিচ (${lapsesCnt}×)</span>` : ''}
               <span class="px-2 py-0.5 rounded-full text-[11px] font-bold glass-2 text-slate-300">${statusChip}</span>
             </div>
           </div>
@@ -5060,6 +5294,11 @@ function renderRevSrsArena() {
           ${backExtra ? `
             <div class="rounded-xl glass-2 p-3 text-xs sm:text-sm text-slate-300 leading-relaxed">
               💡 ${escHtml(backExtra)}
+            </div>
+          ` : ''}
+          ${isLeech ? `
+            <div class="rounded-xl bg-rose-500/10 border border-rose-500/35 px-3 py-2 text-[11px] text-rose-200 font-semibold">
+              🩸 এই কার্ডটি ${toBnNum(lapsesCnt)} বার ভুল হয়েছে — মুখস্থ করার আগে নিচের মাইক্রো-কার্ড বা প্রমাণ একবার দেখে নাও।
             </div>
           ` : ''}
           ${(() => {
@@ -5088,54 +5327,68 @@ function renderRevSrsArena() {
               <div id="revSrsDerivSlot"></div>
             `;
           })()}
-        </div>
-
-        <!-- Tap to Reveal Prompt -->
-        <div id="revSrsFlipPrompt" class="${revSrsSession.flipped ? 'hidden' : ''} pt-4 text-center">
-          <div class="text-xs text-slate-400 mb-2.5">মনে মনে ৩ সেকেন্ডে উত্তর ভাবো, তারপর ট্যাপ করো</div>
-          <button type="button" id="btnSrsReveal" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm transition">👁️ উত্তর দেখো <span class="text-xs opacity-75 hidden sm:inline">(Space)</span></button>
+          ${rec && rec.reps > 0 ? `
+            <div class="pt-1 text-[10px] font-mono text-slate-500 flex flex-wrap items-center gap-2">
+              <span>S: ${Number(rec.s || 0).toFixed(1)}d</span>
+              <span>· D: ${Number(rec.d || 5).toFixed(1)}</span>
+              <span>· Reps: ${rec.reps || 0}</span>
+              <span>· Lapses: ${rec.lapses || 0}</span>
+            </div>
+          ` : ''}
         </div>
       </div>
 
-      <!-- 4-Button FSRS Rating Dock -->
-      ${(() => {
-        const now = Date.now();
-        const elMs = revSrsSession.elapsedMs || 4000;
-        const i1 = formatRevInterval(computeRevSrsNext(rec, 1, elMs, now).intervalDays);
-        const i2 = formatRevInterval(computeRevSrsNext(rec, 2, elMs, now).intervalDays);
-        const i3 = formatRevInterval(computeRevSrsNext(rec, 3, elMs, now).intervalDays);
-        const i4 = formatRevInterval(computeRevSrsNext(rec, 4, elMs, now).intervalDays);
-        return `
-      <div id="revSrsRateDock" class="${revSrsSession.flipped ? '' : 'hidden'} grid grid-cols-4 gap-2">
-        <button data-rate="1" class="srs-rate-btn py-2.5 px-1.5 rounded-xl bg-rose-600/20 hover:bg-rose-600/35 border border-rose-500/45 text-rose-300 flex flex-col items-center gap-0.5">
-          <span class="text-xs sm:text-sm font-extrabold">আবার</span>
-          <span id="srsInt1" class="text-[11px] font-mono opacity-85">${i1}</span>
-        </button>
-        <button data-rate="2" class="srs-rate-btn py-2.5 px-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-500/45 text-amber-300 flex flex-col items-center gap-0.5">
-          <span class="text-xs sm:text-sm font-extrabold">কঠিন</span>
-          <span id="srsInt2" class="text-[11px] font-mono opacity-85">${i2}</span>
-        </button>
-        <button data-rate="3" class="srs-rate-btn py-2.5 px-1.5 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-500/50 text-emerald-300 flex flex-col items-center gap-0.5">
-          <span class="text-xs sm:text-sm font-extrabold">ঠিক আছে</span>
-          <span id="srsInt3" class="text-[11px] font-mono opacity-85">${i3}</span>
-        </button>
-        <button data-rate="4" class="srs-rate-btn py-2.5 px-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/50 text-sky-300 flex flex-col items-center gap-0.5">
-          <span class="text-xs sm:text-sm font-extrabold">সহজ</span>
-          <span id="srsInt4" class="text-[11px] font-mono opacity-85">${i4}</span>
-        </button>
-      </div>`;
-      })()}
+      <!-- Sticky Thumb-First Reveal & 4-Button FSRS Rating Dock -->
+      <div class="sticky bottom-2 z-20 rounded-2xl bg-slate-950/90 backdrop-blur-md border border-slate-700/75 p-2 shadow-2xl">
+        <div id="revSrsFlipPrompt" class="${revSrsSession.flipped ? 'hidden' : ''} text-center space-y-1.5">
+          <div class="text-[11px] text-slate-400">মনে মনে ৩ সেকেন্ডে উত্তর ভাবো, তারপর ট্যাপ করো</div>
+          <button type="button" id="btnSrsReveal" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm transition">👁️ উত্তর দেখো <span class="text-xs opacity-75 hidden sm:inline">(Space)</span></button>
+        </div>
+
+        ${(() => {
+          const now = Date.now();
+          const elMs = revSrsSession.elapsedMs || 4000;
+          const i1 = formatRevInterval(computeRevSrsNext(rec, 1, elMs, now).intervalDays);
+          const i2 = formatRevInterval(computeRevSrsNext(rec, 2, elMs, now).intervalDays);
+          const i3 = formatRevInterval(computeRevSrsNext(rec, 3, elMs, now).intervalDays);
+          const i4 = formatRevInterval(computeRevSrsNext(rec, 4, elMs, now).intervalDays);
+          return `
+        <div id="revSrsRateDock" class="${revSrsSession.flipped ? '' : 'hidden'} grid grid-cols-4 gap-2">
+          <button data-rate="1" class="srs-rate-btn py-2.5 px-1.5 rounded-xl bg-rose-600/20 hover:bg-rose-600/35 border border-rose-500/45 text-rose-300 flex flex-col items-center gap-0.5">
+            <span class="text-xs sm:text-sm font-extrabold">আবার</span>
+            <span id="srsInt1" class="text-[11px] font-mono opacity-85">${i1}</span>
+          </button>
+          <button data-rate="2" class="srs-rate-btn py-2.5 px-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-500/45 text-amber-300 flex flex-col items-center gap-0.5">
+            <span class="text-xs sm:text-sm font-extrabold">কঠিন</span>
+            <span id="srsInt2" class="text-[11px] font-mono opacity-85">${i2}</span>
+          </button>
+          <button data-rate="3" class="srs-rate-btn py-2.5 px-1.5 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-500/50 text-emerald-300 flex flex-col items-center gap-0.5">
+            <span class="text-xs sm:text-sm font-extrabold">ঠিক আছে</span>
+            <span id="srsInt3" class="text-[11px] font-mono opacity-85">${i3}</span>
+          </button>
+          <button data-rate="4" class="srs-rate-btn py-2.5 px-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/50 text-sky-300 flex flex-col items-center gap-0.5">
+            <span class="text-xs sm:text-sm font-extrabold">সহজ</span>
+            <span id="srsInt4" class="text-[11px] font-mono opacity-85">${i4}</span>
+          </button>
+        </div>
+        <div id="revSrsSwipeHint" class="${revSrsSession.flipped ? '' : 'hidden'} sm:hidden text-center text-[10px] text-slate-500 pt-1">← বামে সোয়াইপ: আবার · ডানে সোয়াইপ: ঠিক আছে →</div>`;
+        })()}
+      </div>
 
       <!-- Compact Card Actions -->
       <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1.5 flex-wrap">
           <button id="btnSrsFlag" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border transition ${isFlagged ? 'bg-amber-500/25 text-amber-300 border-amber-400/50' : 'glass-2 text-slate-300 hover:text-amber-300'}">${isFlagged ? '⭐ ফ্ল্যাগড' : '☆ ফ্ল্যাগ'}</button>
           <button id="btnSrsUndo" class="px-2.5 py-1.5 rounded-lg text-xs font-bold glass-2 text-slate-300 hover:text-white border border-slate-700/70 ${revSrsSession.undoStack.length ? '' : 'opacity-45'}" ${revSrsSession.undoStack.length ? '' : 'disabled'}>↩ আনডু</button>
+          <button id="btnSrsBury" class="px-2.5 py-1.5 rounded-lg text-xs font-bold glass-2 text-slate-300 hover:text-sky-300 border border-slate-700/70" title="আজকের জন্য বাদ দাও (কাল ফিরবে)">⏭️ আজ বাদ</button>
           <button id="btnSrsSuspend" class="px-2.5 py-1.5 rounded-lg text-xs font-bold glass-2 text-slate-400 hover:text-rose-300 border border-slate-700/70" title="এই কার্ড সাসপেন্ড করো">🔇 সাসপেন্ড</button>
         </div>
-        <button id="btnSrsFlipDir" class="px-2.5 py-1.5 rounded-lg text-xs font-bold glass-2 text-violet-300 border border-violet-500/30">${revSrsReverseMode ? '🔄 সাধারণ' : '🔄 রিভার্স'}</button>
+        <div class="flex items-center gap-1.5">
+          <button id="btnSrsBlindArena" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border ${revSrsBlindMode ? 'bg-cyan-600/30 text-cyan-200 border-cyan-400/50' : 'glass-2 text-slate-300 border-slate-700/70'}" title="অধ্যায়ের নাম লুকাও/দেখাও">${revSrsBlindMode ? '🙈 ব্লাইন্ড' : '👁️ অধ্যায়'}</button>
+          <button id="btnSrsFlipDir" class="px-2.5 py-1.5 rounded-lg text-xs font-bold glass-2 text-violet-300 border border-violet-500/30">${revSrsReverseMode ? '🔄 সাধারণ' : '🔄 রিভার্স'}</button>
+        </div>
       </div>
-      <div class="hidden sm:block text-center text-[11px] text-slate-500">কিবোর্ড: Space = দেখো · 1–4 = রেট · Z = আনডু · F = ফ্ল্যাগ · S = সাসপেন্ড · Esc = বের হও</div>
+      <div class="hidden sm:block text-center text-[11px] text-slate-500">কিবোর্ড: Space = দেখো · 1–4 = রেট · Z = আনডু · F = ফ্ল্যাগ · B = আজ বাদ · S = সাসপেন্ড · H = ব্লাইন্ড · R = রিভার্স · Esc = বের হও</div>
     </div>
   `;
 
@@ -5143,8 +5396,9 @@ function renderRevSrsArena() {
   renderMath(document.getElementById("revSrsFrontBody"), true);
   if (revSrsSession.flipped) {
     renderMath(document.getElementById("revSrsBackWrap"), true);
+    updateRevSrsTimerPill(document.getElementById("revSrsTimerPill"), revSrsSession.elapsedMs || 0, true);
   }
-  // Lightweight 500ms timer (updates per-card think timer + timed-session countdown & pace)
+  // Lightweight 200ms timer (color-coded 3.5s reflex pill + timed-session countdown & pace)
   const timerEl = document.getElementById("revSrsTimerPill");
   const cdEl = document.getElementById("revSrsCountdownPill");
   const paceEl = document.getElementById("revSrsPaceLabel");
@@ -5155,8 +5409,7 @@ function renderRevSrsArena() {
         return;
       }
       if (!revSrsSession.flipped && timerEl) {
-        const sec = ((Date.now() - revSrsSession.cardShownAt) / 1000).toFixed(1);
-        timerEl.textContent = `⏱️ ${sec}s`;
+        updateRevSrsTimerPill(timerEl, Date.now() - revSrsSession.cardShownAt, false);
       }
       if (revSrsSession.timedEndAt && cdEl) {
         const remSec = Math.max(0, Math.floor((revSrsSession.timedEndAt - Date.now()) / 1000));
@@ -5178,7 +5431,7 @@ function renderRevSrsArena() {
           paceEl.textContent = `${Math.round(doneFrac * 100)}% · ${paceTxt}`;
         }
       }
-    }, 500);
+    }, 200);
   }
 
   // Bind Arena Controls
@@ -5192,15 +5445,29 @@ function renderRevSrsArena() {
     });
     surface.addEventListener("touchstart", e => {
       if (!e.touches || !e.touches[0]) return;
+      _revSrsTouchValid = !e.target.closest(".katex, .katex-display, .overflow-x-auto, button, a");
       _revSrsTouchStartX = e.touches[0].clientX;
       _revSrsTouchStartY = e.touches[0].clientY;
     }, { passive: true });
+    surface.addEventListener("touchmove", e => {
+      if (!_revSrsTouchValid || !revSrsSession || !revSrsSession.flipped || !e.touches || !e.touches[0]) return;
+      if (window.getSelection && window.getSelection().toString()) return;
+      const dx = e.touches[0].clientX - _revSrsTouchStartX;
+      const dy = e.touches[0].clientY - _revSrsTouchStartY;
+      if (Math.abs(dx) > 20 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+        const clamped = Math.max(-70, Math.min(70, dx * 0.45));
+        surface.style.transform = `translateX(${clamped}px)`;
+        surface.style.borderColor = dx > 0 ? "rgba(52, 211, 153, 0.75)" : "rgba(251, 113, 133, 0.75)";
+      }
+    }, { passive: true });
     surface.addEventListener("touchend", e => {
-      if (!revSrsSession || !revSrsSession.flipped || !e.changedTouches || !e.changedTouches[0]) return;
-      if (e.target.closest(".katex-display")) return;
+      surface.style.transform = "";
+      surface.style.borderColor = "";
+      if (!_revSrsTouchValid || !revSrsSession || !revSrsSession.flipped || !e.changedTouches || !e.changedTouches[0]) return;
+      if (window.getSelection && window.getSelection().toString()) return;
       const dx = e.changedTouches[0].clientX - _revSrsTouchStartX;
       const dy = e.changedTouches[0].clientY - _revSrsTouchStartY;
-      if (Math.abs(dx) > 90 && Math.abs(dx) > Math.abs(dy) * 1.8) {
+      if (Math.abs(dx) > 95 && Math.abs(dx) > Math.abs(dy) * 1.8) {
         rateRevSrsCard(dx > 0 ? 3 : 1);
       }
     }, { passive: true });
@@ -5208,9 +5475,17 @@ function renderRevSrsArena() {
   document.querySelectorAll(".srs-rate-btn").forEach(b => b.addEventListener("click", () => rateRevSrsCard(Number(b.dataset.rate))));
   document.getElementById("btnSrsFlag")?.addEventListener("click", () => toggleRevSrsFlag(card.id));
   document.getElementById("btnSrsUndo")?.addEventListener("click", undoRevSrsLast);
+  document.getElementById("btnSrsBury")?.addEventListener("click", () => buryRevSrsCard(card.id));
   document.getElementById("btnSrsSuspend")?.addEventListener("click", () => suspendRevSrsCard(card.id));
+  document.getElementById("btnSrsBlindArena")?.addEventListener("click", () => {
+    toggleRevSrsBlindMode();
+    renderRevSrsArena();
+  });
   document.getElementById("btnSrsFlipDir")?.addEventListener("click", () => {
     revSrsReverseMode = !revSrsReverseMode;
+    revSrsSession.flipped = false;
+    revSrsSession.cardShownAt = Date.now();
+    saveRevSrsSessionSnap();
     renderRevSrsArena();
   });
   document.querySelectorAll(".srs-open-micro").forEach(btn => {
@@ -5295,6 +5570,7 @@ function buildLazyChapterDerivsHtml(lessonId) {
 }
 
 function renderNotesTab() {
+  if (notesSubTab === "srs" && !revSrsSession) restoreRevSrsSessionSnap();
   const main = document.getElementById("mainView");
   const stickyList = CURRICULUM.stickyNotes || [];
   const pyqStats = _revSrsPyqCache || (_revSrsPyqCache = computePyqStats());
@@ -5512,6 +5788,7 @@ function renderNotesTab() {
   document.getElementById("btnNotesSrs")?.addEventListener("click", () => { notesSubTab = "srs"; renderNotesTab(); });
   document.getElementById("btnNotesFormulas")?.addEventListener("click", () => { stopRevSrsTimer(); notesSubTab = "formulas"; renderNotesTab(); });
   if (notesSubTab === "srs") {
+    if (!revSrsSession) restoreRevSrsSessionSnap();
     if (revSrsSession) renderRevSrsArena();
     else bindRevSrsDashboardEvents();
     return;
@@ -5984,6 +6261,41 @@ document.addEventListener("keydown", e => {
       mockState.curIdx++; window.scrollTo(0, 0); renderMockTab();
     } else if (e.key === "ArrowLeft" && mockState.curIdx > 0) {
       mockState.curIdx--; window.scrollTo(0, 0); renderMockTab();
+    }
+    return;
+  }
+  if (!session && activeTab === "notes" && notesSubTab === "srs" && revSrsSession) {
+    if (revSrsSession.done) {
+      if (e.key.toLowerCase() === "z") { e.preventDefault(); undoRevSrsLast(); }
+      else if (e.key === "Escape") { e.preventDefault(); exitRevSrsSession(); }
+      return;
+    }
+    if (e.key === " " || e.key === "Enter") {
+      if (!revSrsSession.flipped) { e.preventDefault(); flipRevSrsCard(); }
+    } else if (revSrsSession.flipped && ["1", "2", "3", "4"].includes(e.key)) {
+      e.preventDefault();
+      rateRevSrsCard(Number(e.key));
+    } else if (e.key.toLowerCase() === "z") {
+      e.preventDefault(); undoRevSrsLast();
+    } else if (e.key.toLowerCase() === "f") {
+      e.preventDefault(); toggleRevSrsFlag(revSrsSession.currentId);
+    } else if (e.key.toLowerCase() === "b") {
+      e.preventDefault(); buryRevSrsCard(revSrsSession.currentId);
+    } else if (e.key.toLowerCase() === "s") {
+      e.preventDefault(); suspendRevSrsCard(revSrsSession.currentId);
+    } else if (e.key.toLowerCase() === "r") {
+      e.preventDefault();
+      revSrsReverseMode = !revSrsReverseMode;
+      revSrsSession.flipped = false;
+      revSrsSession.cardShownAt = Date.now();
+      saveRevSrsSessionSnap();
+      renderRevSrsArena();
+    } else if (e.key.toLowerCase() === "h") {
+      e.preventDefault();
+      toggleRevSrsBlindMode();
+      renderRevSrsArena();
+    } else if (e.key === "Escape") {
+      e.preventDefault(); exitRevSrsSession();
     }
     return;
   }
