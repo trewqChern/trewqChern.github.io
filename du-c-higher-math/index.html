@@ -255,7 +255,7 @@ tailwind.config = {
 
 <!-- MOBILE BOTTOM NAV -->
 <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 glass border-t">
-  <div class="grid grid-cols-5 h-16" id="mobileNav"></div>
+  <div class="grid grid-cols-6 h-16" id="mobileNav"></div>
 </nav>
 
 <!-- FULL-SCREEN LESSON / QUIZ / BOSS PLAYER OVERLAY -->
@@ -1154,11 +1154,12 @@ function updateHeader() {
 }
 
 const TABS = [
-  { id: "learn", label: "শেখার পথ", icon: "compass" },
-  { id: "mock", label: "মক টেস্ট", icon: "timer" },
-  { id: "review", label: "ভুল ব্যাংক", icon: "rotate-ccw" },
-  { id: "notes", label: "সূত্র ভাণ্ডার", icon: "book-open" },
-  { id: "chat", label: "AI টিউটর", icon: "sparkles" }
+  { id: "learn", label: "শেখার পথ", short: "পথ", icon: "compass" },
+  { id: "drill", label: "Math Drill", short: "ড্রিল", icon: "zap" },
+  { id: "mock", label: "মক টেস্ট", short: "মক", icon: "timer" },
+  { id: "review", label: "ভুল ব্যাংক", short: "ভুল", icon: "rotate-ccw" },
+  { id: "notes", label: "সূত্র ভাণ্ডার", short: "সূত্র", icon: "book-open" },
+  { id: "chat", label: "AI টিউটর", short: "AI", icon: "sparkles" }
 ];
 
 function renderNav() {
@@ -1174,8 +1175,8 @@ function renderNav() {
 
   mNav.innerHTML = TABS.map(t => `
     <button data-tab="${t.id}" class="nav-tab-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold relative ${activeTab === t.id ? 'text-emerald-400' : 'text-slate-400'}">
-      <i data-lucide="${t.icon}" class="w-5 h-5"></i>
-      <span>${t.label}</span>
+      <i data-lucide="${t.icon}" class="w-4.5 h-4.5"></i>
+      <span class="text-[10px] leading-tight truncate max-w-full px-0.5">${t.short || t.label}</span>
       ${t.id === 'review' && state.mistakes.length ? `<span class="absolute top-1.5 right-3 w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] flex items-center justify-center">${state.mistakes.length > 9 ? '9+' : state.mistakes.length}</span>` : ''}
     </button>
   `).join("");
@@ -6324,9 +6325,11 @@ async function sendChatMessage(text) {
 /* ==================== GLOBAL EVENTS & INIT ==================== */
 function renderAll() {
   if (activeTab !== "notes") stopRevSrsTimer();
+  if (activeTab !== "drill") stopDrillTimer();
   updateHeader();
   renderNav();
   if (activeTab === "learn") renderLearnTab();
+  else if (activeTab === "drill") renderDrillTab();
   else if (activeTab === "mock") renderMockTab();
   else if (activeTab === "review") renderReviewTab();
   else if (activeTab === "notes") renderNotesTab();
@@ -6605,6 +6608,7 @@ async function bootApp() {
   renderAll();
   loadDerivations();
   loadConfusionPack();
+  loadMathDrills();
   if (syncProfile) {
     pullFromCloud();
   } else {
@@ -6613,6 +6617,625 @@ async function bootApp() {
     if (!skipped) setTimeout(openSyncModal, 600);
   }
 }
+
+/* =========================================================
+   v35 — MATH DRILL TAB (Blind Trap Mix + Anti-Repeat + PYQ)
+   ========================================================= */
+let MATH_DRILLS = null;
+let mathDrillsLoaded = false;
+let mathDrillsLoading = false;
+
+const DRILL_SEEN_KEY = "duc_math_drill_seen_v35";
+const DRILL_PREFS_KEY = "duc_math_drill_prefs_v35";
+
+let drillPrefs = (() => {
+  try {
+    const raw = localStorage.getItem(DRILL_PREFS_KEY);
+    if (raw) return { mod: "all", chapter: "all", kind: "all", leechOnly: false, timerOn: true, size: 15, ...JSON.parse(raw) };
+  } catch (e) {}
+  return { mod: "all", chapter: "all", kind: "all", leechOnly: false, timerOn: true, size: 15 };
+})();
+
+let drillSession = null;
+let drillTimerHandle = null;
+
+function saveDrillPrefs() {
+  try { localStorage.setItem(DRILL_PREFS_KEY, JSON.stringify(drillPrefs)); } catch (e) {}
+}
+
+function getDrillSeenMap() {
+  try {
+    const raw = localStorage.getItem(DRILL_SEEN_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function markDrillVariantSeen(itemId, varIdx, totalVars) {
+  const seen = getDrillSeenMap();
+  let arr = Array.isArray(seen[itemId]) ? seen[itemId].filter(i => i !== varIdx) : [];
+  arr.push(varIdx);
+  if (arr.length >= totalVars) arr = [varIdx];
+  seen[itemId] = arr;
+  try { localStorage.setItem(DRILL_SEEN_KEY, JSON.stringify(seen)); } catch (e) {}
+}
+
+function pickDrillVariantIdx(item) {
+  const n = (item.variants || []).length;
+  if (n <= 1) return 0;
+  const seen = getDrillSeenMap();
+  const used = Array.isArray(seen[item.id]) ? seen[item.id] : [];
+  const unused = [];
+  for (let i = 0; i < n; i++) if (!used.includes(i)) unused.push(i);
+  const pool = unused.length ? unused : [...Array(n).keys()];
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function stopDrillTimer() {
+  if (drillTimerHandle) {
+    clearInterval(drillTimerHandle);
+    drillTimerHandle = null;
+  }
+}
+
+async function loadMathDrills() {
+  if (mathDrillsLoaded || mathDrillsLoading) return;
+  mathDrillsLoading = true;
+  try {
+    const r = await fetch("./math_drills.json");
+    if (!r.ok) return;
+    const d = await r.json();
+    if (d && Array.isArray(d.items)) {
+      MATH_DRILLS = d;
+      mathDrillsLoaded = true;
+      if (activeTab === "drill") renderDrillTab();
+    }
+  } catch (e) {
+    console.warn("Math drills load error:", e);
+  } finally {
+    mathDrillsLoading = false;
+  }
+}
+
+const DRILL_MODULE_PILLS = [
+  { id: "all", label: "সব" },
+  { id: "mod_geo", label: "Geo" },
+  { id: "mod_trig", label: "Trig" },
+  { id: "mod_calc", label: "Calc" },
+  { id: "mod_alg", label: "Algebra" },
+  { id: "mod_applied", label: "Applied" }
+];
+
+function getDrillLessonModMap() {
+  const map = {};
+  if (CURRICULUM && Array.isArray(CURRICULUM.modules)) {
+    for (const m of CURRICULUM.modules) {
+      const targetMod = m.id === "mod_extra" ? "mod_applied" : m.id;
+      for (const l of (m.lessons || [])) map[l.id] = targetMod;
+    }
+  }
+  return map;
+}
+
+function getDrillLessonTitleMap() {
+  const map = {};
+  if (CURRICULUM && Array.isArray(CURRICULUM.modules)) {
+    for (const m of CURRICULUM.modules) {
+      for (const l of (m.lessons || [])) map[l.id] = l.title || l.id;
+    }
+  }
+  return map;
+}
+
+function getDrillLeechCardIds() {
+  const set = new Set();
+  const srs = (state && state.revSrs) || {};
+  for (const [cid, rec] of Object.entries(srs)) {
+    if (rec && (rec.lapses || 0) >= 2 && !rec.suspended) set.add(cid);
+  }
+  return set;
+}
+
+function getFilteredDrillItems(opts = {}) {
+  const items = (MATH_DRILLS && MATH_DRILLS.items) || [];
+  const modMap = getDrillLessonModMap();
+  const leechSet = getDrillLeechCardIds();
+  const mod = opts.mod !== undefined ? opts.mod : drillPrefs.mod;
+  const chapter = opts.chapter !== undefined ? opts.chapter : drillPrefs.chapter;
+  const kind = opts.kind !== undefined ? opts.kind : drillPrefs.kind;
+  const leechOnly = opts.leechOnly !== undefined ? opts.leechOnly : drillPrefs.leechOnly;
+
+  return items.filter(it => {
+    if (leechOnly) {
+      if (!leechSet.has(it.cardId)) return false;
+    } else {
+      if (mod !== "all" && modMap[it.lessonId] !== mod) return false;
+      if (chapter !== "all" && it.lessonId !== chapter) return false;
+    }
+    if (kind === "core" && it.kind !== "core") return false;
+    if (kind === "trap" && it.kind !== "trap") return false;
+    return true;
+  });
+}
+
+function shuffleArr(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function startDrillSession() {
+  stopDrillTimer();
+  const pool = getFilteredDrillItems();
+  if (!pool.length) {
+    showToast("এই ফিল্টারে কোনো ড্রিল প্রশ্ন নেই");
+    return;
+  }
+  const shuffled = shuffleArr(pool);
+  const limit = drillPrefs.size > 0 ? Math.min(drillPrefs.size, shuffled.length) : shuffled.length;
+  const queue = shuffled.slice(0, limit).map(it => {
+    const varIdx = pickDrillVariantIdx(it);
+    const v = it.variants[varIdx];
+    const order = shuffleArr([0, 1, 2, 3]);
+    return { item: it, varIdx, v, order };
+  });
+
+  drillSession = {
+    queue,
+    idx: 0,
+    answered: false,
+    chosenPos: -1,
+    timedOut: false,
+    timeLeft: 45,
+    qStartAt: Date.now(),
+    correct: 0,
+    wrong: 0,
+    trapHits: 0,
+    streak: 0,
+    bestStreak: 0,
+    totalMs: 0,
+    done: false
+  };
+  renderDrillTab();
+  startDrillTimer();
+}
+
+function startDrillTimer() {
+  stopDrillTimer();
+  if (!drillSession || drillSession.done || drillSession.answered || !drillPrefs.timerOn) return;
+  drillSession.qStartAt = Date.now();
+  drillSession.timeLeft = 45;
+  drillTimerHandle = setInterval(() => {
+    if (!drillSession || drillSession.done || drillSession.answered || activeTab !== "drill") {
+      stopDrillTimer();
+      return;
+    }
+    const elapsed = (Date.now() - drillSession.qStartAt) / 1000;
+    const rem = Math.max(0, 45 - elapsed);
+    drillSession.timeLeft = rem;
+    const numEl = document.getElementById("drillTimerNum");
+    const barEl = document.getElementById("drillTimerBar");
+    if (numEl) {
+      numEl.textContent = `${Math.ceil(rem)}s`;
+      numEl.className = `text-xs font-bold tabular-nums ${rem <= 10 ? "text-rose-400" : rem <= 20 ? "text-amber-400" : "text-emerald-400"}`;
+    }
+    if (barEl) {
+      barEl.style.width = `${(rem / 45) * 100}%`;
+      barEl.className = `h-full transition-all duration-100 ${rem <= 10 ? "bg-rose-500" : rem <= 20 ? "bg-amber-500" : "bg-emerald-500"}`;
+    }
+    if (rem <= 0) {
+      stopDrillTimer();
+      selectDrillOpt(-1, true);
+    }
+  }, 150);
+}
+
+function selectDrillOpt(pos, timedOut = false) {
+  if (!drillSession || drillSession.answered || drillSession.done) return;
+  stopDrillTimer();
+  const cur = drillSession.queue[drillSession.idx];
+  const elapsedMs = Math.min(45000, Date.now() - drillSession.qStartAt);
+  drillSession.answered = true;
+  drillSession.chosenPos = pos;
+  drillSession.timedOut = timedOut;
+  drillSession.totalMs += elapsedMs;
+
+  const chosenOrig = pos >= 0 ? cur.order[pos] : -1;
+  const isCorrect = !timedOut && chosenOrig === cur.v.ans;
+  const isTrapHit = !timedOut && chosenOrig === cur.v.trapIdx;
+
+  markDrillVariantSeen(cur.item.id, cur.varIdx, cur.item.variants.length);
+
+  if (isCorrect) {
+    drillSession.correct++;
+    drillSession.streak++;
+    if (drillSession.streak > drillSession.bestStreak) drillSession.bestStreak = drillSession.streak;
+    if (typeof state !== "undefined") {
+      state.xp = (state.xp || 0) + 2;
+      saveState();
+      updateHeader();
+    }
+  } else {
+    drillSession.wrong++;
+    drillSession.streak = 0;
+    if (isTrapHit) drillSession.trapHits++;
+  }
+  renderDrillTab();
+}
+
+function nextDrillQuestion() {
+  if (!drillSession) return;
+  stopDrillTimer();
+  if (drillSession.idx + 1 >= drillSession.queue.length) {
+    drillSession.done = true;
+    renderDrillTab();
+    return;
+  }
+  drillSession.idx++;
+  drillSession.answered = false;
+  drillSession.chosenPos = -1;
+  drillSession.timedOut = false;
+  drillSession.timeLeft = 45;
+  renderDrillTab();
+  startDrillTimer();
+}
+
+function renderDrillTab() {
+  const root = document.getElementById("mainView");
+  if (!root) return;
+
+  if (!mathDrillsLoaded) {
+    loadMathDrills();
+    root.innerHTML = `
+      <div class="max-w-3xl mx-auto p-6 text-center">
+        <div class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-sm font-semibold">
+          <i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i>
+          Math Drill লোড হচ্ছে...
+        </div>
+      </div>`;
+    refreshIcons();
+    return;
+  }
+
+  // Active session view
+  if (drillSession && !drillSession.done) {
+    renderDrillSessionView(root);
+    return;
+  }
+
+  // Summary view
+  if (drillSession && drillSession.done) {
+    const total = drillSession.queue.length;
+    const acc = total ? Math.round((drillSession.correct / total) * 100) : 0;
+    const avgSec = total ? (drillSession.totalMs / total / 1000).toFixed(1) : "0.0";
+    root.innerHTML = `
+      <div class="max-w-xl mx-auto px-4 py-6 pb-24">
+        <div class="glass rounded-3xl border p-6 text-center space-y-5">
+          <div class="w-16 h-16 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+            <i data-lucide="trophy" class="w-8 h-8"></i>
+          </div>
+          <div>
+            <h2 class="text-2xl font-extrabold">ড্রিল সেশন সম্পন্ন!</h2>
+            <p class="text-sm text-slate-400 mt-1">ক্যালকুলেটর ছাড়া ${total}টি ভ্যারিয়েন্ট প্র্যাকটিস করেছো</p>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="rounded-2xl bg-emerald-500/10 border border-emerald-500/20 p-3">
+              <div class="text-xl font-extrabold text-emerald-400">${acc}%</div>
+              <div class="text-[11px] text-slate-400">সঠিকতা</div>
+            </div>
+            <div class="rounded-2xl bg-sky-500/10 border border-sky-500/20 p-3">
+              <div class="text-xl font-extrabold text-sky-400">${drillSession.correct}/${total}</div>
+              <div class="text-[11px] text-slate-400">সঠিক</div>
+            </div>
+            <div class="rounded-2xl bg-rose-500/10 border border-rose-500/20 p-3">
+              <div class="text-xl font-extrabold text-rose-400">${drillSession.trapHits}</div>
+              <div class="text-[11px] text-slate-400">ফাঁদে পা</div>
+            </div>
+            <div class="rounded-2xl bg-amber-500/10 border border-amber-500/20 p-3">
+              <div class="text-xl font-extrabold text-amber-400">${avgSec}s</div>
+              <div class="text-[11px] text-slate-400">গড় সময়</div>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2.5 justify-center pt-1">
+            <button id="drillBtnRestart" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm flex items-center gap-2 transition">
+              <i data-lucide="rotate-ccw" class="w-4 h-4"></i> নতুন ভ্যারিয়েন্টে আবার
+            </button>
+            <button id="drillBtnSetup" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm border border-slate-700 transition">
+              ফিল্টার বদলাও
+            </button>
+          </div>
+        </div>
+      </div>`;
+    document.getElementById("drillBtnRestart")?.addEventListener("click", startDrillSession);
+    document.getElementById("drillBtnSetup")?.addEventListener("click", () => { drillSession = null; renderDrillTab(); });
+    refreshIcons();
+    return;
+  }
+
+  // Setup / Hub view
+  const allItems = MATH_DRILLS.items || [];
+  const modMap = getDrillLessonModMap();
+  const titleMap = getDrillLessonTitleMap();
+  const leechSet = getDrillLeechCardIds();
+  const leechCount = allItems.filter(it => leechSet.has(it.cardId)).length;
+  const filteredPool = getFilteredDrillItems();
+  const coreInPool = filteredPool.filter(x => x.kind === "core").length;
+  const trapInPool = filteredPool.filter(x => x.kind === "trap").length;
+  const pyqInPool = filteredPool.reduce((acc, it) => acc + (it.variants || []).filter(v => v.pyq).length, 0);
+
+  // Build chapter options for selected module
+  const chCounts = {};
+  for (const it of allItems) {
+    if (drillPrefs.mod === "all" || modMap[it.lessonId] === drillPrefs.mod) {
+      chCounts[it.lessonId] = (chCounts[it.lessonId] || 0) + 1;
+    }
+  }
+  const chOptions = Object.keys(chCounts).map(lid => `
+    <option value="${lid}" ${drillPrefs.chapter === lid ? "selected" : ""}>${escHtml(titleMap[lid] || lid)} (${chCounts[lid]})</option>
+  `).join("");
+
+  root.innerHTML = `
+    <div class="max-w-3xl mx-auto px-4 py-5 pb-28 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold flex items-center gap-2">
+            <span class="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center">
+              <i data-lucide="zap" class="w-4.5 h-4.5"></i>
+            </span>
+            Math Drill
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">
+            ক্যালকুলেটর ছাড়া দ্রুত নম্বর ভ্যারিয়েন্ট + ব্লাইন্ড ফাঁদ মিক্সিং · ${allItems.length} কনসেপ্ট (${allItems.length * 3} ভ্যারিয়েন্ট)
+          </p>
+        </div>
+        <button id="drillTimerToggle" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition ${drillPrefs.timerOn ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-400" : "bg-slate-800/70 border-slate-700 text-slate-400"}">
+          <i data-lucide="timer" class="w-3.5 h-3.5"></i>
+          ${drillPrefs.timerOn ? "45s ON" : "Timer OFF"}
+        </button>
+      </div>
+
+      <!-- Module Quick-Focus Pills + Leech Drill -->
+      <div class="glass rounded-2xl border p-4 space-y-3.5">
+        <div class="flex flex-wrap gap-1.5">
+          ${DRILL_MODULE_PILLS.map(p => `
+            <button data-dmod="${p.id}" class="drill-mod-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition ${!drillPrefs.leechOnly && drillPrefs.mod === p.id ? "bg-emerald-500 text-white border-emerald-500" : "bg-slate-900/40 border-slate-700/80 text-slate-300 hover:border-slate-500"}">
+              ${p.label}
+            </button>
+          `).join("")}
+          <button id="drillLeechBtn" class="px-3 py-1.5 rounded-xl text-xs font-bold border flex items-center gap-1 transition ${drillPrefs.leechOnly ? "bg-rose-500 text-white border-rose-500" : "bg-rose-500/10 border-rose-500/30 text-rose-400 hover:bg-rose-500/20"}">
+            🩸 Leech Drill (${leechCount})
+          </button>
+        </div>
+
+        ${drillPrefs.leechOnly ? `
+          <div class="rounded-xl bg-rose-500/10 border border-rose-500/25 px-3 py-2 text-xs text-rose-300">
+            Reflex কার্ডে যেগুলোতে <strong>lapses ≥ 2</strong> হয়েছে, সেগুলোর ড্রিল ও ফাঁদ এখানে দেখাবে।
+          </div>
+        ` : `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-400 mb-1">অধ্যায়</label>
+              <select id="drillChapterSelect" class="w-full px-3 py-2 rounded-xl text-sm font-medium border bg-slate-900/60 border-slate-700 text-slate-100 focus:outline-none focus:border-emerald-500">
+                <option value="all" ${drillPrefs.chapter === "all" ? "selected" : ""}>সব অধ্যায় (${Object.values(chCounts).reduce((a,b)=>a+b,0)})</option>
+                ${chOptions}
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-400 mb-1">প্রশ্নের ধরন (উত্তর দেওয়ার আগে লুকানো)</label>
+              <div class="grid grid-cols-3 gap-1.5">
+                ${[
+                  { id: "all", label: "সব" },
+                  { id: "core", label: "Core" },
+                  { id: "trap", label: "Traps" }
+                ].map(k => `
+                  <button data-dkind="${k.id}" class="drill-kind-btn py-2 rounded-xl text-xs font-bold border transition ${drillPrefs.kind === k.id ? "bg-amber-500/20 border-amber-500/50 text-amber-300" : "bg-slate-900/40 border-slate-700/80 text-slate-400 hover:text-slate-200"}">
+                    ${k.label}
+                  </button>
+                `).join("")}
+              </div>
+            </div>
+          </div>
+        `}
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-700/50">
+          <div class="flex items-center gap-1.5">
+            <span class="text-[11px] font-semibold text-slate-400 mr-1">সেট:</span>
+            ${[10, 15, 25, 0].map(sz => `
+              <button data-dsize="${sz}" class="drill-size-btn px-2.5 py-1 rounded-lg text-xs font-bold border transition ${drillPrefs.size === sz ? "bg-sky-500/20 border-sky-500/50 text-sky-300" : "bg-slate-900/40 border-slate-700/70 text-slate-400"}">
+                ${sz === 0 ? "সব" : sz}
+              </button>
+            `).join("")}
+          </div>
+          <div class="text-xs text-slate-400">
+            পাওয়া গেছে: <strong class="text-slate-100">${filteredPool.length}</strong> (${coreInPool} core · ${trapInPool} trap · 🎯 ${pyqInPool} PYQ)
+          </div>
+        </div>
+
+        <button id="drillStartBtn" class="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 disabled:opacity-40 text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 transition shadow-lg shadow-emerald-500/20" ${filteredPool.length === 0 ? "disabled" : ""}>
+          <i data-lucide="play" class="w-4.5 h-4.5"></i>
+          ${filteredPool.length === 0 ? "কোনো প্রশ্ন নেই" : `ড্রিল শুরু করো (${drillPrefs.size === 0 ? filteredPool.length : Math.min(drillPrefs.size, filteredPool.length)}টি)`}
+        </button>
+      </div>
+    </div>`;
+
+  root.querySelectorAll(".drill-mod-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      drillPrefs.leechOnly = false;
+      drillPrefs.mod = btn.dataset.dmod;
+      drillPrefs.chapter = "all";
+      saveDrillPrefs();
+      renderDrillTab();
+    });
+  });
+  document.getElementById("drillLeechBtn")?.addEventListener("click", () => {
+    drillPrefs.leechOnly = !drillPrefs.leechOnly;
+    saveDrillPrefs();
+    renderDrillTab();
+  });
+  document.getElementById("drillChapterSelect")?.addEventListener("change", (e) => {
+    drillPrefs.chapter = e.target.value;
+    saveDrillPrefs();
+    renderDrillTab();
+  });
+  root.querySelectorAll(".drill-kind-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      drillPrefs.kind = btn.dataset.dkind;
+      saveDrillPrefs();
+      renderDrillTab();
+    });
+  });
+  root.querySelectorAll(".drill-size-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      drillPrefs.size = parseInt(btn.dataset.dsize, 10);
+      saveDrillPrefs();
+      renderDrillTab();
+    });
+  });
+  document.getElementById("drillTimerToggle")?.addEventListener("click", () => {
+    drillPrefs.timerOn = !drillPrefs.timerOn;
+    saveDrillPrefs();
+    renderDrillTab();
+  });
+  document.getElementById("drillStartBtn")?.addEventListener("click", startDrillSession);
+  refreshIcons();
+}
+
+function renderDrillSessionView(root) {
+  const cur = drillSession.queue[drillSession.idx];
+  const total = drillSession.queue.length;
+  const titleMap = getDrillLessonTitleMap();
+  const chTitle = titleMap[cur.item.lessonId] || cur.item.lessonId;
+  const isAns = drillSession.answered;
+  const chosenOrig = drillSession.chosenPos >= 0 ? cur.order[drillSession.chosenPos] : -1;
+  const isCorrect = isAns && !drillSession.timedOut && chosenOrig === cur.v.ans;
+  const isTrapHit = isAns && !drillSession.timedOut && chosenOrig === cur.v.trapIdx;
+
+  const optsHtml = cur.order.map((origIdx, pos) => {
+    const letter = ["A", "B", "C", "D"][pos];
+    let cls = "border-slate-700/80 bg-slate-900/50 hover:border-emerald-500/60 hover:bg-emerald-500/5 text-slate-100";
+    let badge = "";
+    if (isAns) {
+      if (origIdx === cur.v.ans) {
+        cls = "border-emerald-500 bg-emerald-500/15 text-emerald-100";
+        badge = `<span class="ml-auto text-[11px] font-bold text-emerald-400">✓ সঠিক</span>`;
+      } else if (pos === drillSession.chosenPos && origIdx === cur.v.trapIdx) {
+        cls = "border-rose-500 bg-rose-500/15 text-rose-100";
+        badge = `<span class="ml-auto text-[11px] font-bold text-rose-400">✗ ফাঁদ</span>`;
+      } else if (pos === drillSession.chosenPos) {
+        cls = "border-rose-500 bg-rose-500/15 text-rose-100";
+        badge = `<span class="ml-auto text-[11px] font-bold text-rose-400">✗ ভুল</span>`;
+      } else {
+        cls = "border-slate-800 bg-slate-900/25 text-slate-500";
+      }
+    }
+    return `
+      <button data-dopt="${pos}" class="drill-opt-btn w-full text-left px-4 py-3.5 rounded-2xl border-2 flex items-center gap-3 transition ${cls}" ${isAns ? "disabled" : ""}>
+        <span class="w-7 h-7 shrink-0 rounded-lg bg-slate-800/90 border border-slate-700 flex items-center justify-center text-xs font-extrabold">${letter}</span>
+        <span class="text-sm sm:text-base font-medium leading-snug">${cur.v.opts[origIdx]}</span>
+        ${badge}
+      </button>`;
+  }).join("");
+
+  const stepsHtml = (cur.v.steps || "").split("\n").filter(Boolean).map((line, i) => `
+    <div class="flex gap-2 text-xs sm:text-sm leading-relaxed text-slate-200">
+      <span class="shrink-0 text-emerald-400 font-bold">${i + 1}.</span>
+      <span>${line}</span>
+    </div>
+  `).join("");
+
+  root.innerHTML = `
+    <div class="max-w-2xl mx-auto px-4 py-4 pb-28 space-y-3.5">
+      <!-- Top Bar -->
+      <div class="flex items-center justify-between gap-2">
+        <button id="drillExitBtn" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800/70 hover:bg-slate-700 border border-slate-700 text-slate-300 flex items-center gap-1 transition">
+          <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> বের হও
+        </button>
+        <div class="flex items-center gap-2 text-xs font-bold">
+          <span class="text-slate-400">${drillSession.idx + 1}/${total}</span>
+          <span class="px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-400">✓ ${drillSession.correct}</span>
+          ${drillSession.streak >= 2 ? `<span class="px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-400">🔥 ${drillSession.streak}</span>` : ""}
+        </div>
+        ${drillPrefs.timerOn ? `
+          <span id="drillTimerNum" class="text-xs font-bold tabular-nums ${drillSession.timeLeft <= 10 ? "text-rose-400" : drillSession.timeLeft <= 20 ? "text-amber-400" : "text-emerald-400"}">
+            ${Math.ceil(drillSession.timeLeft)}s
+          </span>
+        ` : `<span class="text-xs text-slate-500">∞</span>`}
+      </div>
+
+      ${drillPrefs.timerOn ? `
+        <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+          <div id="drillTimerBar" class="h-full transition-all duration-100 ${drillSession.timeLeft <= 10 ? "bg-rose-500" : drillSession.timeLeft <= 20 ? "bg-amber-500" : "bg-emerald-500"}" style="width:${(drillSession.timeLeft / 45) * 100}%"></div>
+        </div>
+      ` : ""}
+
+      <!-- Question Card -->
+      <div class="glass rounded-3xl border p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 border border-slate-700">${escHtml(chTitle)}</span>
+          ${isAns && cur.item.kind === "trap" ? `<span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">⚠️ ফাঁদ</span>` : ""}
+          ${isAns && cur.v.pyq ? `<span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/40">🎯 ${escHtml(cur.v.pyq)}</span>` : ""}
+        </div>
+
+        <div id="drillQBody" class="text-base sm:text-lg font-bold leading-relaxed">${cur.v.q}</div>
+
+        <div class="space-y-2.5">
+          ${optsHtml}
+        </div>
+
+        ${isAns ? `
+          <div class="space-y-2.5 pt-2 border-t border-slate-700/60">
+            ${drillSession.timedOut ? `
+              <div class="rounded-2xl bg-amber-500/10 border border-amber-500/30 px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-amber-300">
+                ⏰ সময় শেষ! সঠিক উত্তরটি উপরে সবুজ রঙে চিহ্নিত আছে।
+              </div>
+            ` : isCorrect ? `
+              <div class="rounded-2xl bg-emerald-500/10 border border-emerald-500/30 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-emerald-300">
+                ✅ একদম সঠিক! +2 XP
+              </div>
+            ` : isTrapHit ? `
+              <div class="rounded-2xl bg-rose-500/15 border border-rose-500/40 px-3.5 py-2.5 text-xs sm:text-sm text-rose-200 space-y-1">
+                <div class="font-extrabold text-rose-400">❌ ফাঁদে পা দিয়েছো!</div>
+                <div>${cur.v.trapNote}</div>
+              </div>
+            ` : `
+              <div class="rounded-2xl bg-rose-500/10 border border-rose-500/30 px-3.5 py-2.5 text-xs sm:text-sm text-rose-200">
+                ভুল উত্তর। সতর্কতা: ${cur.v.trapNote}
+              </div>
+            `}
+
+            <div class="rounded-2xl bg-slate-900/60 border border-slate-700/70 p-3.5 space-y-1.5">
+              <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wide">⚡ দ্রুত সমাধান (${escHtml(cur.item.title)})</div>
+              ${stepsHtml}
+            </div>
+
+            <button id="drillNextBtn" class="w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 transition">
+              ${drillSession.idx + 1 >= total ? "ফলাফল দেখো" : "পরের প্রশ্ন"}
+              <i data-lucide="arrow-right" class="w-4.5 h-4.5"></i>
+            </button>
+          </div>
+        ` : ""}
+      </div>
+    </div>`;
+
+  document.getElementById("drillExitBtn")?.addEventListener("click", () => {
+    stopDrillTimer();
+    drillSession = null;
+    renderDrillTab();
+  });
+  root.querySelectorAll(".drill-opt-btn").forEach(btn => {
+    btn.addEventListener("click", () => selectDrillOpt(parseInt(btn.dataset.dopt, 10), false));
+  });
+  document.getElementById("drillNextBtn")?.addEventListener("click", nextDrillQuestion);
+
+  renderMath(root, true);
+  refreshIcons();
+}
+
 </script>
 </body>
 </html>
