@@ -590,53 +590,55 @@ function buildCardExamplesHtml(cardId) {
   `;
 }
 
-function bindConfusionTableEvents(root) {
-  if (!root) return;
-  root.querySelectorAll("[data-toggle-conf-blur]").forEach(btn => {
-    if (btn.dataset.boundConf) return;
-    btn.dataset.boundConf = "1";
-    btn.addEventListener("click", e => {
+let _confDelegatedBound = false;
+function initConfusionDelegation() {
+  if (_confDelegatedBound) return;
+  _confDelegatedBound = true;
+  document.addEventListener("click", e => {
+    const tab = e.target && e.target.closest ? e.target.closest(".ex-tab-btn") : null;
+    if (tab) {
       e.stopPropagation();
-      const card = btn.closest(".confusion-cluster-card");
+      const box = tab.closest(".card-examples-box");
+      if (!box) return;
+      const target = String(tab.dataset.exTab ?? "0");
+      box.querySelectorAll(".ex-tab-btn").forEach(t => {
+        const act = String(t.dataset.exTab ?? "") === target;
+        t.className = `ex-tab-btn px-2 py-0.5 rounded-full text-[10px] font-bold border transition ${act ? 'bg-cyan-500 text-slate-950 border-cyan-400' : 'bg-slate-900/70 text-slate-300 border-slate-700 hover:border-cyan-500/50'}`;
+      });
+      box.querySelectorAll(".ex-pane").forEach(p => {
+        const show = target === "all" || String(p.dataset.exPane ?? "") === target;
+        p.classList.toggle("hidden", !show);
+        p.style.display = show ? "" : "none";
+        if (show && !p.querySelector(".katex") && p.textContent && p.textContent.includes("$")) {
+          renderMath(p, true);
+        }
+      });
+      return;
+    }
+    const blurBtn = e.target && e.target.closest ? e.target.closest("[data-toggle-conf-blur]") : null;
+    if (blurBtn) {
+      e.stopPropagation();
+      const card = blurBtn.closest(".confusion-cluster-card");
       if (!card) return;
       const on = card.classList.toggle("conf-blur-on");
       if (!on) card.querySelectorAll("tr.conf-unblurred").forEach(tr => tr.classList.remove("conf-unblurred"));
-      btn.textContent = on ? "👁️ ব্লার বন্ধ" : "🫣 সূত্র ব্লার টেস্ট";
-    });
-  });
-  root.querySelectorAll(".confusion-cluster-card tr.conf-row").forEach(tr => {
-    if (tr.dataset.boundConfRow) return;
-    tr.dataset.boundConfRow = "1";
-    tr.addEventListener("click", e => {
-      const card = tr.closest(".confusion-cluster-card");
+      blurBtn.textContent = on ? "👁️ ব্লার বন্ধ" : "🫣 সূত্র ব্লার টেস্ট";
+      return;
+    }
+    const row = e.target && e.target.closest ? e.target.closest(".confusion-cluster-card tr.conf-row") : null;
+    if (row) {
+      const card = row.closest(".confusion-cluster-card");
       if (card && card.classList.contains("conf-blur-on")) {
         e.stopPropagation();
-        tr.classList.toggle("conf-unblurred");
+        row.classList.toggle("conf-unblurred");
       }
-    });
-  });
-  root.querySelectorAll(".card-examples-box").forEach(box => {
-    if (box.dataset.boundExBox) return;
-    box.dataset.boundExBox = "1";
-    const tabs = box.querySelectorAll(".ex-tab-btn");
-    const panes = box.querySelectorAll(".ex-pane");
-    tabs.forEach(tab => {
-      tab.addEventListener("click", e => {
-        e.stopPropagation();
-        const target = tab.dataset.exTab;
-        tabs.forEach(t => {
-          const act = t.dataset.exTab === target;
-          t.className = `ex-tab-btn px-2 py-0.5 rounded-full text-[10px] font-bold border transition ${act ? 'bg-cyan-500 text-slate-950 border-cyan-400' : 'bg-slate-900/70 text-slate-300 border-slate-700 hover:border-cyan-500/50'}`;
-        });
-        panes.forEach(p => {
-          const show = target === "all" || p.dataset.exPane === target;
-          p.classList.toggle("hidden", !show);
-          if (show && !p.querySelector(".katex") && p.textContent.includes("$")) renderMath(p, true);
-        });
-      });
-    });
+    }
   });
 }
+function bindConfusionTableEvents() {
+  initConfusionDelegation();
+}
+initConfusionDelegation();
 
 function rebuildIndex() {
   LESSON_MAP = {};

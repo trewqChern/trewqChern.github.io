@@ -1,4 +1,4 @@
-const CACHE_NAME = "du-c-math-pwa-v32.1";
+const CACHE_NAME = "du-c-math-pwa-v32.2";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -50,10 +50,10 @@ self.addEventListener("fetch", (event) => {
   // Never intercept Cloudflare Worker sync/AI API calls
   if (url.hostname.includes("workers.dev")) return;
 
-  // Navigation requests (index.html): Network-first with instant offline cache fallback
+  // Navigation requests (index.html): Network-first (bypass HTTP cache) with instant offline fallback
   if (req.mode === "navigate" || url.pathname.endsWith("/index.html") || url.pathname.endsWith("/du-c-higher-math/")) {
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: "no-cache" })
         .then((resp) => {
           if (resp && resp.ok) {
             const copy = resp.clone();
