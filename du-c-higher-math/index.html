@@ -196,6 +196,23 @@ tailwind.config = {
   .srs-rate-btn { transition: transform 0.1s ease, background-color 0.15s ease; }
   .srs-rate-btn:active { transform: scale(0.96); }
 
+
+    /* v32: Visual-Diff Confusion Tables & Multi-Example Tabs */
+    .conf-blur-on .conf-formula-cell {
+      filter: blur(6px);
+      cursor: pointer;
+      transition: filter 0.16s ease;
+      user-select: none;
+    }
+    .conf-blur-on tr.conf-unblurred .conf-formula-cell,
+    .conf-blur-on tr.conf-active-row .conf-formula-cell {
+      filter: none;
+      user-select: text;
+    }
+    .conf-table-shell {
+      background: rgba(15, 23, 42, 0.92);
+      color: #e2e8f0;
+    }
 </style>
 </head>
 <body class="min-h-screen pb-24 md:pb-10">
@@ -393,6 +410,10 @@ let CARD_MAP = {};
 let MODULE_MAP = {};
 let DERIVATIONS = { cardFormulas: {}, familyTrees: {} };
 let derivationsLoaded = false;
+let CONFUSION_PACK = { version: 32, clusters: [], cardExamples: {} };
+let confusionPackLoaded = false;
+let CONFUSION_BY_CARD = {};
+let CONFUSION_BY_LESSON = {};
 
 async function loadCurriculum() {
   const main = document.getElementById("mainView");
@@ -440,6 +461,180 @@ async function loadDerivations() {
       }
     }
   } catch (e) {}
+}
+
+function indexConfusionPack(d) {
+  CONFUSION_BY_CARD = {};
+  CONFUSION_BY_LESSON = {};
+  const clusters = (d && Array.isArray(d.clusters)) ? d.clusters : [];
+  for (const cl of clusters) {
+    if (cl.lessonId) {
+      if (!CONFUSION_BY_LESSON[cl.lessonId]) CONFUSION_BY_LESSON[cl.lessonId] = [];
+      CONFUSION_BY_LESSON[cl.lessonId].push(cl);
+    }
+    for (const row of (cl.rows || [])) {
+      if (row && row.cardId) {
+        if (!CONFUSION_BY_CARD[row.cardId]) CONFUSION_BY_CARD[row.cardId] = [];
+        if (!CONFUSION_BY_CARD[row.cardId].includes(cl)) CONFUSION_BY_CARD[row.cardId].push(cl);
+      }
+    }
+  }
+}
+
+async function loadConfusionPack() {
+  try {
+    const r = await fetch("./confusion_pack.json");
+    if (!r.ok) return;
+    const d = await r.json();
+    if (d && Array.isArray(d.clusters)) {
+      CONFUSION_PACK = d;
+      indexConfusionPack(d);
+      confusionPackLoaded = true;
+      if (activeTab === "notes" && !session) {
+        if (notesSubTab === "confusion") {
+          renderNotesTab();
+        } else if (notesSubTab === "srs" && revSrsSession && revSrsSession.flipped && !revSrsSession.done) {
+          renderRevSrsArena();
+        }
+      }
+    }
+  } catch (e) {}
+}
+
+function getExampleTagTone(tag) {
+  const t = String(tag || "");
+  if (t.includes("সরাসরি") || t.includes("বেসিক")) return "bg-emerald-500/20 text-emerald-300 border-emerald-500/35";
+  if (t.includes("ঘোরানো") || t.includes("উল্টো") || t.includes("ট্রিক")) return "bg-amber-500/20 text-amber-300 border-amber-500/35";
+  if (t.includes("শর্টকাট") || t.includes("দ্রুত") || t.includes("DU")) return "bg-cyan-500/20 text-cyan-300 border-cyan-500/35";
+  if (t.includes("ফাঁদ") || t.includes("ব্যতিক্রম") || t.includes("সতর্ক")) return "bg-rose-500/20 text-rose-300 border-rose-500/35";
+  return "bg-indigo-500/20 text-indigo-300 border-indigo-500/35";
+}
+
+function buildConfusionClusterTableHtml(cluster, activeCardId = "", compact = false) {
+  if (!cluster || !Array.isArray(cluster.rows) || !cluster.rows.length) return "";
+  const lessonObj = LESSON_MAP[cluster.lessonId];
+  const lessonTitle = lessonObj ? lessonObj.title : "";
+  return `
+    <div class="confusion-cluster-card conf-table-shell rounded-xl border border-amber-500/35 overflow-hidden shadow-md">
+      <div class="px-3 py-2 bg-amber-500/10 border-b border-amber-500/25 flex items-center justify-between gap-2 flex-wrap">
+        <div class="min-w-0">
+          <div class="text-xs sm:text-sm font-extrabold text-amber-300 flex items-center gap-1.5 flex-wrap">
+            <span>⚖️</span>
+            <span>${escHtml(cluster.title || "কনফিউশন টেবিল")}</span>
+          </div>
+          ${!compact && lessonTitle ? `<div class="text-[10px] text-slate-400 mt-0.5">${escHtml(lessonTitle)}</div>` : ""}
+        </div>
+        <button type="button" data-toggle-conf-blur="1" class="no-print px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-amber-300 border border-amber-500/30 text-[10px] font-bold shrink-0">🫣 সূত্র ব্লার টেস্ট</button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-slate-700/80 text-[10px] uppercase tracking-wide text-slate-400 bg-slate-900/70">
+              <th class="py-1.5 px-2.5 font-bold">কেস</th>
+              <th class="py-1.5 px-2.5 font-bold">সূত্র <span class="text-amber-300">(পার্থক্য হাইলাইট)</span></th>
+              <th class="py-1.5 px-2.5 font-bold">কখন কোনটা</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800/80">
+            ${cluster.rows.map(row => {
+              const isAct = Boolean(activeCardId && row.cardId === activeCardId);
+              return `
+                <tr class="conf-row ${isAct ? 'conf-active-row bg-amber-500/15' : 'hover:bg-slate-800/45'} transition">
+                  <td class="py-2 px-2.5 font-bold ${isAct ? 'text-amber-200 border-l-2 border-amber-400' : 'text-slate-200'} align-top whitespace-nowrap">${isAct ? '👉 ' : ''}${escHtml(row.label || "")}</td>
+                  <td class="py-2 px-2.5 text-slate-100 align-top conf-formula-cell" title="ট্যাপ করে ব্লার খুলুন">${escHtml(row.formula || "")}</td>
+                  <td class="py-2 px-2.5 text-[11px] ${isAct ? 'text-amber-100 font-semibold' : 'text-slate-300'} align-top">${escHtml(row.diff || "")}</td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>
+      ${cluster.antiFlip ? `
+        <div class="px-3 py-2 bg-rose-500/10 border-t border-rose-500/25 text-[11px] sm:text-xs text-rose-200 leading-snug">
+          <span class="font-extrabold text-rose-300">🧠 মনে রাখার ট্রিক:</span> ${escHtml(cluster.antiFlip)}
+        </div>
+      ` : ""}
+    </div>
+  `;
+}
+
+function buildCardExamplesHtml(cardId) {
+  const exList = (CONFUSION_PACK.cardExamples && CONFUSION_PACK.cardExamples[cardId]) || [];
+  if (!exList.length) return "";
+  return `
+    <div class="card-examples-box rounded-xl bg-cyan-500/8 border border-cyan-500/30 p-3 space-y-2.5">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div class="text-[11px] font-extrabold text-cyan-300">📝 হাতে-কলমে উদাহরণ (${toBnNum(exList.length)}টি ধরন)</div>
+        ${exList.length > 1 ? `
+          <div class="flex items-center gap-1 flex-wrap">
+            ${exList.map((ex, i) => `
+              <button type="button" data-ex-tab="${i}" class="ex-tab-btn px-2 py-0.5 rounded-full text-[10px] font-bold border transition ${i === 0 ? 'bg-cyan-500 text-slate-950 border-cyan-400' : 'bg-slate-900/70 text-slate-300 border-slate-700 hover:border-cyan-500/50'}">${escHtml(ex.tag || `ধরন ${toBnNum(i + 1)}`)}</button>
+            `).join("")}
+            <button type="button" data-ex-tab="all" class="ex-tab-btn px-2 py-0.5 rounded-full text-[10px] font-bold border bg-slate-900/70 text-cyan-300 border-cyan-500/35 hover:bg-cyan-500/15">সব</button>
+          </div>
+        ` : ""}
+      </div>
+      <div class="space-y-2">
+        ${exList.map((ex, i) => `
+          <div data-ex-pane="${i}" class="ex-pane ${i > 0 ? 'hidden' : ''} rounded-lg bg-slate-950/75 border border-slate-800 p-2.5 space-y-1.5 text-xs">
+            <div class="flex items-start gap-2">
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold border shrink-0 ${getExampleTagTone(ex.tag)}">${escHtml(ex.tag || "উদাহরণ")}</span>
+              <div class="font-bold text-slate-100 leading-snug">${escHtml(ex.q || "")}</div>
+            </div>
+            ${ex.steps ? `<div class="text-[11px] text-slate-300 leading-relaxed pl-1 border-l-2 border-cyan-500/40">${escHtml(ex.steps)}</div>` : ""}
+            ${ex.ans ? `<div class="text-[11px] font-extrabold text-emerald-300">✓ উত্তর: ${escHtml(ex.ans)}</div>` : ""}
+          </div>
+        `).join("")}
+      </div>
+    </div>
+  `;
+}
+
+function bindConfusionTableEvents(root) {
+  if (!root) return;
+  root.querySelectorAll("[data-toggle-conf-blur]").forEach(btn => {
+    if (btn.dataset.boundConf) return;
+    btn.dataset.boundConf = "1";
+    btn.addEventListener("click", e => {
+      e.stopPropagation();
+      const card = btn.closest(".confusion-cluster-card");
+      if (!card) return;
+      const on = card.classList.toggle("conf-blur-on");
+      if (!on) card.querySelectorAll("tr.conf-unblurred").forEach(tr => tr.classList.remove("conf-unblurred"));
+      btn.textContent = on ? "👁️ ব্লার বন্ধ" : "🫣 সূত্র ব্লার টেস্ট";
+    });
+  });
+  root.querySelectorAll(".confusion-cluster-card tr.conf-row").forEach(tr => {
+    if (tr.dataset.boundConfRow) return;
+    tr.dataset.boundConfRow = "1";
+    tr.addEventListener("click", e => {
+      const card = tr.closest(".confusion-cluster-card");
+      if (card && card.classList.contains("conf-blur-on")) {
+        e.stopPropagation();
+        tr.classList.toggle("conf-unblurred");
+      }
+    });
+  });
+  root.querySelectorAll(".card-examples-box").forEach(box => {
+    if (box.dataset.boundExBox) return;
+    box.dataset.boundExBox = "1";
+    const tabs = box.querySelectorAll(".ex-tab-btn");
+    const panes = box.querySelectorAll(".ex-pane");
+    tabs.forEach(tab => {
+      tab.addEventListener("click", e => {
+        e.stopPropagation();
+        const target = tab.dataset.exTab;
+        tabs.forEach(t => {
+          const act = t.dataset.exTab === target;
+          t.className = `ex-tab-btn px-2 py-0.5 rounded-full text-[10px] font-bold border transition ${act ? 'bg-cyan-500 text-slate-950 border-cyan-400' : 'bg-slate-900/70 text-slate-300 border-slate-700 hover:border-cyan-500/50'}`;
+        });
+        panes.forEach(p => {
+          const show = target === "all" || p.dataset.exPane === target;
+          p.classList.toggle("hidden", !show);
+        });
+      });
+    });
+  });
 }
 
 function rebuildIndex() {
@@ -5265,6 +5460,12 @@ function renderRevSrsArena() {
             </div>
           ` : ''}
           ${(() => {
+            const cardClusters = CONFUSION_BY_CARD[card.id] || [];
+            const exHtml = buildCardExamplesHtml(card.id);
+            const confHtml = cardClusters.length ? cardClusters.map(cl => buildConfusionClusterTableHtml(cl, card.id, true)).join("") : "";
+            return `${confHtml}${exHtml}`;
+          })()}
+          ${(() => {
             const relMcs = findRelevantMicroCards(card);
             return `
               <div class="pt-1 space-y-2">
@@ -5468,6 +5669,7 @@ function renderRevSrsArena() {
       renderMath(slot, true);
     }
   });
+  bindConfusionTableEvents(mount);
 }
 
 /* ==================== STICKY REVISION NOTES & CHEAT SHEET TAB ==================== */
@@ -5564,6 +5766,7 @@ function renderNotesTab() {
         <div class="flex items-center gap-1.5 flex-wrap">
           <button id="btnNotesSticky" class="px-3 py-2 rounded-xl text-xs font-extrabold border ${notesSubTab === 'sticky' ? 'bg-emerald-600 text-white border-emerald-500' : 'glass text-slate-300'}">🧠 স্টিকি রিভিশন (${stickyList.length})</button>
           <button id="btnNotesSrs" class="px-3 py-2 rounded-xl text-xs font-extrabold border ${notesSubTab === 'srs' ? 'bg-cyan-600 text-white border-cyan-400' : 'glass text-cyan-300 border-cyan-500/35'}">⚡ SRS ফ্ল্যাশকার্ড${srsDueTotal > 0 ? ` (${srsDueTotal})` : ''}</button>
+          <button id="btnNotesConfusion" class="px-3 py-2 rounded-xl text-xs font-extrabold border ${notesSubTab === 'confusion' ? 'bg-amber-500 text-slate-950 border-amber-400' : 'glass text-amber-300 border-amber-500/35'}">⚖️ কনফিউশন টেবিল${CONFUSION_PACK.clusters.length ? ` (${toBnNum(CONFUSION_PACK.clusters.length)})` : ''}</button>
           <button id="btnNotesFormulas" class="px-3 py-2 rounded-xl text-xs font-extrabold border ${notesSubTab === 'formulas' ? 'bg-indigo-600 text-white border-indigo-500' : 'glass text-slate-300'}">📋 সূত্র তালিকা</button>
         </div>
         <div class="flex items-center gap-2">
@@ -5582,7 +5785,7 @@ function renderNotesTab() {
       ${notesSubTab !== 'srs' ? `
       <div class="grid sm:grid-cols-2 gap-2 no-print">
         <input id="cheatSearchInput" type="search" value="${escHtml(cheatSearch)}" placeholder="সূত্র, ফাঁদ, শর্টকাট বা অধ্যায় খুঁজো..." class="px-4 py-2.5 rounded-xl glass text-sm outline-none focus:ring-2 focus:ring-emerald-500">
-        ${notesSubTab === 'sticky' ? `
+        ${(notesSubTab === 'sticky' || notesSubTab === 'confusion') ? `
           <select id="stickyChapterSelect" class="px-3 py-2.5 rounded-xl glass text-xs sm:text-sm font-semibold outline-none">
             <option value="all">সব অধ্যায় (${stickyList.length}টি)</option>
             ${stickyList.map(ch => `<option value="${ch.lessonId}" ${stickyLessonFilter === ch.lessonId ? 'selected' : ''}>${escHtml(ch.title)}</option>`).join("")}
@@ -5600,6 +5803,39 @@ function renderNotesTab() {
 
       ${notesSubTab === 'srs' ? `
         <div id="revSrsArenaMount">${revSrsSession ? '' : renderRevSrsDashboardHtml()}</div>
+      ` : notesSubTab === 'confusion' ? `
+        <div id="confusionTabContainer" class="space-y-4">
+          ${(() => {
+            if (!confusionPackLoaded && !CONFUSION_PACK.clusters.length) {
+              return `<div class="glass rounded-2xl p-6 text-center text-sm text-slate-300">⚖️ কনফিউশন টেবিল লোড হচ্ছে...</div>`;
+            }
+            const q = (notesQuery || "").trim().toLowerCase();
+            const matched = CONFUSION_PACK.clusters.filter(cl => {
+              const lessonObj = LESSON_MAP[cl.lessonId];
+              if (cheatModuleFilter !== "all" && lessonObj && lessonObj.moduleId !== cheatModuleFilter) return false;
+              if (stickyLessonFilter !== "all" && cl.lessonId !== stickyLessonFilter) return false;
+              if (!q) return true;
+              const hay = [
+                cl.title || "",
+                cl.antiFlip || "",
+                lessonObj ? lessonObj.title : "",
+                ...(cl.rows || []).map(r => `${r.label || ""} ${r.formula || ""} ${r.diff || ""}`)
+              ].join(" ").toLowerCase();
+              return hay.includes(q);
+            });
+            if (!matched.length) {
+              return `<div class="glass rounded-2xl p-6 text-center text-sm text-slate-400">কোনো কনফিউশন টেবিল মেলেনি। ফিল্টার বা সার্চ বদলে দেখো।</div>`;
+            }
+            return `
+              <div class="rounded-xl bg-amber-500/10 border border-amber-500/30 px-3.5 py-2 text-xs text-amber-200 flex items-center justify-between gap-2 flex-wrap">
+                <span>⚡ <b>${toBnNum(matched.length)}টি</b> ভিজ্যুয়াল-ডিফ কনফিউশন টেবিল — হলুদ/গোলাপি রঙে শুধু যে চিহ্ন বা ঘাত বদলায় সেটা হাইলাইট করা। যেকোনো টেবিলে <b>সূত্র ব্লার টেস্ট</b> চালু করে নিজেকে যাচাই করো।</span>
+              </div>
+              <div class="grid gap-4">
+                ${matched.map(cl => buildConfusionClusterTableHtml(cl, "", false)).join("")}
+              </div>
+            `;
+          })()}
+        </div>
       ` : notesSubTab === 'sticky' ? `
         <div class="space-y-6 ${stickyBlurMode ? 'blur-active' : ''}" id="stickyNotesContainer">
           ${filteredSticky.length ? filteredSticky.slice(0, stickyLimit).map(ch => {
@@ -5749,6 +5985,7 @@ function renderNotesTab() {
   // Event delegation on main for instant binding (zero per-row listener overhead!)
   document.getElementById("btnNotesSticky")?.addEventListener("click", () => { stopRevSrsTimer(); notesSubTab = "sticky"; renderNotesTab(); });
   document.getElementById("btnNotesSrs")?.addEventListener("click", () => { notesSubTab = "srs"; renderNotesTab(); });
+  document.getElementById("btnNotesConfusion")?.addEventListener("click", () => { stopRevSrsTimer(); notesSubTab = "confusion"; renderNotesTab(); });
   document.getElementById("btnNotesFormulas")?.addEventListener("click", () => { stopRevSrsTimer(); notesSubTab = "formulas"; renderNotesTab(); });
   if (notesSubTab === "srs") {
     if (!revSrsSession) restoreRevSrsSessionSnap();
@@ -5864,8 +6101,14 @@ function renderNotesTab() {
     });
   });
 
-  if (notesSubTab === "sticky") renderMathChunked(main, ".sticky-card");
-  else renderMathChunked(main, "#cheatTables section");
+  if (notesSubTab === "confusion") {
+    bindConfusionTableEvents(main);
+    renderMathChunked(main, ".confusion-cluster-card");
+  } else if (notesSubTab === "sticky") {
+    renderMathChunked(main, ".sticky-card");
+  } else {
+    renderMathChunked(main, "#cheatTables section");
+  }
 }
 
 /* ==================== AI TUTOR & CONFUSION LESSON GENERATOR ==================== */
@@ -6328,6 +6571,7 @@ async function bootApp() {
   rebuildIndex();
   renderAll();
   loadDerivations();
+  loadConfusionPack();
   if (syncProfile) {
     pullFromCloud();
   } else {
