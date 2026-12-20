@@ -558,33 +558,53 @@ function buildConfusionClusterTableHtml(cluster, activeCardId = "", compact = fa
   `;
 }
 
-function buildCardExamplesHtml(cardId) {
+function buildCardExamplesHtml(cardId, isLeech = false) {
   const exList = (CONFUSION_PACK.cardExamples && CONFUSION_PACK.cardExamples[cardId]) || [];
   if (!exList.length) return "";
+  const isTrapEx = ex => Boolean(ex && (ex.wrong || String(ex.tag || "").includes("⚠️")));
+  const firstTrapIdx = exList.findIndex(isTrapEx);
+  const defaultIdx = (isLeech && firstTrapIdx >= 0) ? firstTrapIdx : 0;
   return `
     <div class="card-examples-box rounded-xl bg-cyan-500/8 border border-cyan-500/30 p-3 space-y-2.5">
       <div class="flex items-center justify-between gap-2 flex-wrap">
         <div class="text-[11px] font-extrabold text-cyan-300">📝 হাতে-কলমে উদাহরণ (${toBnNum(exList.length)}টি ধরন)</div>
         ${exList.length > 1 ? `
           <div class="flex items-center gap-1 flex-wrap">
-            ${exList.map((ex, i) => `
-              <button type="button" data-ex-tab="${i}" class="ex-tab-btn px-2 py-0.5 rounded-full text-[10px] font-bold border transition ${i === 0 ? 'bg-cyan-500 text-slate-950 border-cyan-400' : 'bg-slate-900/70 text-slate-300 border-slate-700 hover:border-cyan-500/50'}">${escHtml(ex.tag || `ধরন ${toBnNum(i + 1)}`)}</button>
-            `).join("")}
-            <button type="button" data-ex-tab="all" class="ex-tab-btn px-2 py-0.5 rounded-full text-[10px] font-bold border bg-slate-900/70 text-cyan-300 border-cyan-500/35 hover:bg-cyan-500/15">সব</button>
+            ${exList.map((ex, i) => {
+              const trap = isTrapEx(ex);
+              const act = i === defaultIdx;
+              const cls = trap
+                ? (act ? 'bg-rose-500 text-white border-rose-400' : 'bg-rose-500/20 text-rose-300 border-rose-500/40 hover:bg-rose-500/30')
+                : (act ? 'bg-cyan-500 text-slate-950 border-cyan-400' : 'bg-slate-900/70 text-slate-300 border-slate-700 hover:border-cyan-500/50');
+              return `<button type="button" data-ex-tab="${i}" data-is-trap="${trap ? '1' : '0'}" class="ex-tab-btn px-2 py-0.5 rounded-full text-[10px] font-bold border transition ${cls}">${escHtml(ex.tag || `ধরন ${toBnNum(i + 1)}`)}</button>`;
+            }).join("")}
+            <button type="button" data-ex-tab="all" data-is-trap="0" class="ex-tab-btn px-2 py-0.5 rounded-full text-[10px] font-bold border transition bg-slate-900/70 text-cyan-300 border-cyan-500/35 hover:bg-cyan-500/15">সব</button>
           </div>
         ` : ""}
       </div>
       <div class="space-y-2">
-        ${exList.map((ex, i) => `
-          <div data-ex-pane="${i}" class="ex-pane ${i > 0 ? 'hidden' : ''} rounded-lg bg-slate-950/75 border border-slate-800 p-2.5 space-y-1.5 text-xs">
+        ${exList.map((ex, i) => {
+          const trap = isTrapEx(ex);
+          return `
+          <div data-ex-pane="${i}" class="ex-pane ${i !== defaultIdx ? 'hidden' : ''} rounded-lg bg-slate-950/75 border ${trap ? 'border-rose-500/35' : 'border-slate-800'} p-2.5 space-y-2 text-xs">
             <div class="flex items-start gap-2">
-              <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold border shrink-0 ${getExampleTagTone(ex.tag)}">${escHtml(ex.tag || "উদাহরণ")}</span>
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold border shrink-0 ${trap ? 'bg-rose-500/20 text-rose-300 border-rose-500/40' : getExampleTagTone(ex.tag)}">${escHtml(ex.tag || "উদাহরণ")}</span>
               <div class="font-bold text-slate-100 leading-snug">${escHtml(ex.q || "")}</div>
             </div>
-            ${ex.steps ? `<div class="text-[11px] text-slate-300 leading-relaxed pl-1 border-l-2 border-cyan-500/40">${escHtml(ex.steps)}</div>` : ""}
+            ${ex.wrong ? `
+              <div class="rounded-md bg-rose-500/12 border border-rose-500/35 px-2.5 py-1.5 text-[11px] text-rose-200 leading-relaxed whitespace-pre-line">
+                <span class="font-extrabold text-rose-300">❌ সাধারণ ভুল (ফাঁদ):</span> ${escHtml(ex.wrong)}
+              </div>
+            ` : ""}
+            ${ex.steps ? (ex.wrong
+              ? `<div class="text-[11px] text-slate-200 leading-relaxed pl-2 border-l-2 border-emerald-500/50 whitespace-pre-line"><span class="font-extrabold text-emerald-300">✅ সঠিক ধাপ:</span>
+${escHtml(ex.steps)}</div>`
+              : `<div class="text-[11px] text-slate-300 leading-relaxed pl-2 border-l-2 border-cyan-500/40 whitespace-pre-line">${escHtml(ex.steps)}</div>`
+            ) : ""}
             ${ex.ans ? `<div class="text-[11px] font-extrabold text-emerald-300">✓ উত্তর: ${escHtml(ex.ans)}</div>` : ""}
           </div>
-        `).join("")}
+        `;
+        }).join("")}
       </div>
     </div>
   `;
@@ -602,8 +622,18 @@ function initConfusionDelegation() {
       if (!box) return;
       const target = String(tab.dataset.exTab ?? "0");
       box.querySelectorAll(".ex-tab-btn").forEach(t => {
-        const act = String(t.dataset.exTab ?? "") === target;
-        t.className = `ex-tab-btn px-2 py-0.5 rounded-full text-[10px] font-bold border transition ${act ? 'bg-cyan-500 text-slate-950 border-cyan-400' : 'bg-slate-900/70 text-slate-300 border-slate-700 hover:border-cyan-500/50'}`;
+        const tVal = String(t.dataset.exTab ?? "");
+        const act = tVal === target;
+        const isTrap = t.dataset.isTrap === "1";
+        let cls;
+        if (isTrap) {
+          cls = act ? 'bg-rose-500 text-white border-rose-400' : 'bg-rose-500/20 text-rose-300 border-rose-500/40 hover:bg-rose-500/30';
+        } else if (tVal === "all") {
+          cls = act ? 'bg-cyan-500 text-slate-950 border-cyan-400' : 'bg-slate-900/70 text-cyan-300 border-cyan-500/35 hover:bg-cyan-500/15';
+        } else {
+          cls = act ? 'bg-cyan-500 text-slate-950 border-cyan-400' : 'bg-slate-900/70 text-slate-300 border-slate-700 hover:border-cyan-500/50';
+        }
+        t.className = `ex-tab-btn px-2 py-0.5 rounded-full text-[10px] font-bold border transition ${cls}`;
       });
       box.querySelectorAll(".ex-pane").forEach(p => {
         const show = target === "all" || String(p.dataset.exPane ?? "") === target;
@@ -5464,7 +5494,7 @@ function renderRevSrsArena() {
           ` : ''}
           ${(() => {
             const cardClusters = CONFUSION_BY_CARD[card.id] || [];
-            const exHtml = buildCardExamplesHtml(card.id);
+            const exHtml = buildCardExamplesHtml(card.id, isLeech);
             const confHtml = cardClusters.length ? cardClusters.map(cl => buildConfusionClusterTableHtml(cl, card.id, true)).join("") : "";
             return `${confHtml}${exHtml}`;
           })()}
