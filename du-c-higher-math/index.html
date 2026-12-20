@@ -493,7 +493,7 @@ async function loadConfusionPack() {
       if (activeTab === "notes" && !session) {
         if (notesSubTab === "confusion") {
           renderNotesTab();
-        } else if (notesSubTab === "srs" && revSrsSession && revSrsSession.flipped && !revSrsSession.done) {
+        } else if (notesSubTab === "srs" && revSrsSession && !revSrsSession.done) {
           renderRevSrsArena();
         }
       }
@@ -631,6 +631,7 @@ function bindConfusionTableEvents(root) {
         panes.forEach(p => {
           const show = target === "all" || p.dataset.exPane === target;
           p.classList.toggle("hidden", !show);
+          if (show && !p.querySelector(".katex") && p.textContent.includes("$")) renderMath(p, true);
         });
       });
     });
@@ -5669,7 +5670,7 @@ function renderRevSrsArena() {
       renderMath(slot, true);
     }
   });
-  bindConfusionTableEvents(mount);
+  bindConfusionTableEvents(root);
 }
 
 /* ==================== STICKY REVISION NOTES & CHEAT SHEET TAB ==================== */
