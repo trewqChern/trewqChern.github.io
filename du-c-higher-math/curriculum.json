@@ -53823,65 +53823,65 @@
       "tagline": "রেডিয়ানে $s=r\\theta$, $A=\\frac{1}{2}r^2\\theta$, অনুবন্ধী শর্টকাট আর পর্যায়কাল $T=\\frac{2\\pi}{|B|}$ (ট্যান/কট/বর্গে $\\frac{\\pi}{|B|}$)—সব একনজরে।",
       "triggers": [
         {
-          "cue": "দেখলে: $1\\text{ rad}$-এর ডিগ্রি মান, $\\sin 1^\\circ$ বনাম $\\sin 1$ তুলনা, বা সুষম $n$-ভুজের অন্তঃকোণ?",
-          "reflex": "রিফ্লেক্স: $1\\text{ rad} \\approx 57.3^\\circ$ (ধ্রুবক) $\\implies \\sin 1 > \\sin 1^\\circ,\\; \\cos 1 < \\cos 1^\\circ,\\; \\tan 1 > 1$; সুষম $n$-ভুজের অন্তঃকোণ $= \\frac{(n-2)\\pi}{n}$ ও বহিঃকোণ $= \\frac{2\\pi}{n}$",
-          "note": "$1\\text{ rad}$ ব্যাসার্ধ-নিরপেক্ষ; কোণের একক না লেখা থাকলে তা রেডিয়ান ($1 \\approx 57.3^\\circ$) ধরতে হয়।",
+          "cue": "দেখলে: ডিগ্রি $\\leftrightarrow$ রেডিয়ান রূপান্তর বা $1\\text{ rad}$-এর ডিগ্রি মান কত?",
+          "reflex": "রিফ্লেক্স: $\\theta_{\\text{rad}} = \\theta^\\circ \\times \\frac{\\pi}{180^\\circ}$, $\\theta^\\circ = \\theta_{\\text{rad}} \\times \\frac{180^\\circ}{\\pi}$ এবং $1\\text{ rad} \\approx 57.3^\\circ$ ($57^\\circ 17' 45''$)",
+          "note": "$1\\text{ rad}$ একটি ধ্রুব কোণ—বৃত্ত বড় বা ছোট হলেও এর মান বদলায় না।",
           "cardId": "trig_ratios_c1",
           "formulaIdx": 1
         },
         {
-          "cue": "দেখলে: বৃত্তচাপ $s$, ব্যাসার্ধ $r$, কেন্দ্রস্থ কোণ $\\theta$ — অথবা চাকার $n$ ঘূর্ণনে অতিক্রান্ত দূরত্ব?",
-          "reflex": "রিফ্লেক্স: $s = r\\theta$ ($\\theta$ অবশ্যই রেডিয়ানে); $n$ পূর্ণ ঘূর্ণনে দূরত্ব $s = 2\\pi r n$ এবং রৈখিক বেগ $v = r\\omega$",
-          "note": "কোণ ডিগ্রিতে থাকলে আগে $\\times \\frac{\\pi}{180}$ করে রেডিয়ানে নাও—নইলে উত্তর $\\frac{180}{\\pi}$ গুণ ভুল হবে।",
+          "cue": "দেখলে: বৃত্তচাপের দৈর্ঘ্য $s$, ব্যাসার্ধ $r$ ও কেন্দ্রস্থ কোণ $\\theta$ — সম্পর্ক ও কোণের একক কী?",
+          "reflex": "রিফ্লেক্স: $s = r\\theta$ (যেখানে $\\theta$ অবশ্যই রেডিয়ানে)",
+          "note": "কোণ ডিগ্রিতে থাকলে আগে $\\times \\frac{\\pi}{180}$ করে রেডিয়ানে নাও।",
           "cardId": "trig_ratios_c2",
           "formulaIdx": 0
         },
         {
           "cue": "দেখলে: ঘড়িতে $H$টা $M$ মিনিট — ঘণ্টা ও মিনিটের কাঁটার মধ্যবর্তী ক্ষুদ্রতর কোণ কত?",
-          "reflex": "রিফ্লেক্স: $\\theta = \\left|30H - 5.5M\\right|^\\circ = \\left|30H - \\frac{11}{2}M\\right|^\\circ$; মান $> 180^\\circ$ হলে ক্ষুদ্রতর কোণ $= 360^\\circ - \\theta$",
-          "note": "মিনিটের কাঁটা প্রতি মিনিটে $6^\\circ$ আর ঘণ্টার কাঁটা $0.5^\\circ$ ঘোরে—তাই আপেক্ষিক বেগ $5.5^\\circ/\\text{min}$।",
+          "reflex": "রিফ্লেক্স: $\\theta = |30H - 5.5M|^\\circ = \\left|30H - \\frac{11}{2}M\\right|^\\circ$",
+          "note": "মান $> 180^\\circ$ হলে ক্ষুদ্রতর কোণ $360^\\circ - \\theta$ নাও।",
           "cardId": "trig_ratios_c2",
           "formulaIdx": 1
         },
         {
-          "cue": "দেখলে: বৃত্তকলার ক্ষেত্রফল $A$ — এবং নির্দিষ্ট পরিসীমা $P = 2r + s$ হলে সর্বোচ্চ ক্ষেত্রফলের শর্ত?",
-          "reflex": "রিফ্লেক্স: $A = \\frac{1}{2}r^2\\theta = \\frac{1}{2}rs$ ($\\theta$ রেডিয়ানে); নির্দিষ্ট পরিসীমা $P$-এ $A_{\\max} = \\frac{P^2}{16}$ হয় যখন $\\theta = 2\\text{ rad}$ ($s = 2r$)",
-          "note": "$r$ ও $s$ দুটোই দেওয়া থাকলে $\\theta$ না বের করে সরাসরি $A = \\frac{1}{2}rs$ বসাও; আর $P$ স্থির থাকলে $\\theta = 2\\text{ rad}$ মুখস্থ!",
+          "cue": "দেখলে: ব্যাসার্ধ $r$ ও কেন্দ্রস্থ কোণ $\\theta$ (বা চাপ $s$) দেওয়া — বৃত্তকলার ক্ষেত্রফল $A$ কত?",
+          "reflex": "রিফ্লেক্স: $A = \\frac{1}{2}r^2\\theta = \\frac{1}{2}rs$ (যেখানে $\\theta$ রেডিয়ানে)",
+          "note": "$r$ ও $s$ দুটোই দেওয়া থাকলে $\\theta$ না বের করে সরাসরি $A = \\frac{1}{2}rs$ বসাও।",
           "cardId": "trig_ratios_c3",
           "formulaIdx": 0
         },
         {
           "cue": "দেখলে: দুটি অনুপাতের চিহ্ন দেওয়া (যেমন $\\sin\\theta < 0$ ও $\\tan\\theta > 0$) — $\\theta$ কোন চতুর্ভাগে?",
-          "reflex": "রিফ্লেক্স: ASTC নিয়মে: $\\text{Q1: All}(+),\\; \\text{Q2: }\\sin,\\csc(+),\\; \\text{Q3: }\\tan,\\cot(+),\\; \\text{Q4: }\\cos,\\sec(+)$",
-          "note": "প্রথম শর্তে ২টি চতুর্ভাগ বাদ দাও, দ্বিতীয় শর্তে বাকি ২টি থেকে ঠিক ১টি চতুর্ভাগ চিহ্নিত করো।",
+          "reflex": "রিফ্লেক্স: $\\text{Q1: All}(+),\\; \\text{Q2: }\\sin,\\csc(+),\\; \\text{Q3: }\\tan,\\cot(+),\\; \\text{Q4: }\\cos,\\sec(+)$",
+          "note": "'All Students Take Calculus' (ASTC) দিয়ে ১ম থেকে ৪র্থ চতুর্ভাগ যাচাই করো।",
           "cardId": "trig_ratios_c4",
           "formulaIdx": 0
         },
         {
-          "cue": "দেখলে: ঋণাত্মক কোণ $f(-\\theta)$ বা বড় ঋণাত্মক কোণ (যেমন $\\cos(-330^\\circ)$) সরল করা?",
-          "reflex": "রিফ্লেক্স: $\\cos(-\\theta)=\\cos\\theta,\\; \\sec(-\\theta)=\\sec\\theta$; বাকি ৪টিতে মাইনাস সামনে আসে; বড় ঋণাত্মক কোণে $+360^\\circ k$ যোগ করে ধনাত্মক বানাও",
-          "note": "যেমন $\\cos(-330^\\circ) = \\cos(330^\\circ) = \\cos(360^\\circ - 30^\\circ) = \\frac{\\sqrt{3}}{2}$।",
+          "cue": "দেখলে: ঋণাত্মক কোণ $f(-\\theta)$ — কোন অনুপাতগুলো মাইনাস গিলে ফেলে ও কোনগুলো সামনে আনে?",
+          "reflex": "রিফ্লেক্স: $\\cos(-\\theta)=\\cos\\theta,\\; \\sec(-\\theta)=\\sec\\theta$; এবং $\\sin(-\\theta)=-\\sin\\theta,\\; \\tan(-\\theta)=-\\tan\\theta$",
+          "note": "$-\\theta$ ৪র্থ চতুর্ভাগে থাকায় কেবল $\\cos, \\sec$ জোড় ফাংশন হয়ে মাইনাস হজম করে।",
           "cardId": "trig_ratios_c4",
           "formulaIdx": 1
         },
         {
           "cue": "দেখলে: $n \\cdot 90^\\circ \\pm \\theta$ রূপান্তর — কখন অনুপাত বদলায় আর চিহ্ন কীভাবে ঠিক করবো?",
-          "reflex": "রিফ্লেক্স: $n$ জোড় হলে অনুপাত অপরিবর্তিত; $n$ বিজোড় হলে $\\sin\\leftrightarrow\\cos,\\; \\tan\\leftrightarrow\\cot,\\; \\sec\\leftrightarrow\\csc$; চিহ্ন মূল (বামদিকের) অনুপাতের চতুর্ভাগ দেখে",
-          "note": "সবচেয়ে বড় ফাঁদ: রূপান্তরিত অনুপাত নয়, প্রশ্নের মূল অনুপাত ওই চতুর্ভাগে $(+)$ না $(-)$ তা দেখবে!",
+          "reflex": "রিফ্লেক্স: $n$ জোড় হলে অনুপাত অপরিবর্তিত; $n$ বিজোড় হলে $\\sin\\leftrightarrow\\cos,\\; \\tan\\leftrightarrow\\cot,\\; \\sec\\leftrightarrow\\csc$",
+          "note": "চিহ্ন সবসময় মূল (বামদিকের) ফাংশনের চতুর্ভাগ দেখে ঠিক করতে হবে।",
           "cardId": "trig_ratios_c5",
           "formulaIdx": 0
         },
         {
-          "cue": "দেখলে: $\\tan^2\\theta - \\sec^2\\theta$, $\\cot^2\\theta - \\csc^2\\theta$, অথবা $\\sin^4\\theta + \\cos^4\\theta$ ও $\\sin^6\\theta + \\cos^6\\theta$?",
-          "reflex": "রিফ্লেক্স: $\\tan^2\\theta - \\sec^2\\theta = -1$, $\\cot^2\\theta - \\csc^2\\theta = -1$; এবং $\\sin^4\\theta+\\cos^4\\theta = 1 - 2\\sin^2\\theta\\cos^2\\theta$, $\\sin^6\\theta+\\cos^6\\theta = 1 - 3\\sin^2\\theta\\cos^2\\theta$",
-          "note": "মৌলিক রূপ $\\sec^2\\theta - \\tan^2\\theta = 1$ উল্টো করে দিলে উত্তর $-1$ হয়; আর ৪র্থ/৬ষ্ঠ ঘাতের ২ ও ৩ সহগ মুখস্থ রাখো।",
+          "cue": "দেখলে: $\\sec^2\\theta - \\tan^2\\theta$, $\\tan^2\\theta - \\sec^2\\theta$, বা $\\csc^2\\theta - \\cot^2\\theta$?",
+          "reflex": "রিফ্লেক্স: $\\sin^2\\theta + \\cos^2\\theta = 1$, $1 + \\tan^2\\theta = \\sec^2\\theta$, $1 + \\cot^2\\theta = \\csc^2\\theta$",
+          "note": "ফাঁদ: $\\sec^2\\theta - \\tan^2\\theta = 1$, কিন্তু উল্টো করে $\\tan^2\\theta - \\sec^2\\theta$ দিলে উত্তর $-1$ হয়।",
           "cardId": "trig_ratios_c6",
           "formulaIdx": 0
         },
         {
-          "cue": "দেখলে: $\\sin\\theta + \\cos\\theta = p$, $\\tan\\theta + \\cot\\theta = k$, বা ১ অনুপাত থেকে অন্য অনুপাত?",
-          "reflex": "রিফ্লেক্স: $\\sin\\theta\\cos\\theta = \\frac{p^2-1}{2}$, $|\\sin\\theta-\\cos\\theta| = \\sqrt{2-p^2}$; $\\tan\\theta+\\cot\\theta = k \\implies \\sin\\theta\\cos\\theta = \\frac{1}{k}$; ত্রিভুজে $(3,4,5),(5,12,13),(8,15,17),(7,24,25)$ + ASTC",
-          "note": "$\\sin\\theta + \\cos\\theta = p$ থেকে $\\sin\\theta - \\cos\\theta$ চাইলে বর্গ করে $2 - p^2$-এর বর্গমূল এক ধাপে নাও।",
+          "cue": "দেখলে: একটি অনুপাত ও চতুর্ভাগ দেওয়া (যেমন $\\sin\\theta = \\frac{3}{5}$, Q2) — ২ সেকেন্ডে অন্য অনুপাত?",
+          "reflex": "রিফ্লেক্স: পিথাগোরীয় ত্রয়ী $(3,4,5),\\; (5,12,13),\\; (8,15,17),\\; (7,24,25)$ বসিয়ে মান নাও, শেষে ASTC চিহ্ন বসাও",
+          "note": "ক্যালকুলেটর ছাড়া বর্গমূল না করেই ২ সেকেন্ডে তৃতীয় বাহু বের হবে।",
           "cardId": "trig_ratios_c6",
           "formulaIdx": 1,
           "relatedCardIds": [
@@ -53890,43 +53890,43 @@
         },
         {
           "cue": "দেখলে: $\\sec\\theta + \\tan\\theta = k$ বা $\\csc\\theta + \\cot\\theta = q$ — অনুবন্ধী ($\\sec\\theta - \\tan\\theta$) কত?",
-          "reflex": "রিফ্লেক্স: সরাসরি উল্টো (গুণাত্মক বিপরীত): $\\sec\\theta - \\tan\\theta = \\frac{1}{k}$ এবং $\\csc\\theta - \\cot\\theta = \\frac{1}{q}$",
-          "note": "ফাঁদ: অনুবন্ধীর মান কখনো $-k$ নয়, $\\frac{1}{k}$—কারণ $(\\sec\\theta+\\tan\\theta)(\\sec\\theta-\\tan\\theta)=1$।",
+          "reflex": "রিফ্লেক্স: অনুবন্ধী গুণাত্মক বিপরীত: $\\sec\\theta - \\tan\\theta = \\frac{1}{k}$ এবং $\\csc\\theta - \\cot\\theta = \\frac{1}{q}$",
+          "note": "কারণ $(\\sec\\theta+\\tan\\theta)(\\sec\\theta-\\tan\\theta) = \\sec^2\\theta-\\tan^2\\theta = 1$।",
           "cardId": "trig_ratios_c7",
           "formulaIdx": 0
         },
         {
-          "cue": "দেখলে: $\\sec\\theta + \\tan\\theta = k$ দেওয়া — সরাসরি $\\sec\\theta, \\tan\\theta, \\sin\\theta, \\cos\\theta$ কত?",
-          "reflex": "রিফ্লেক্স: $\\sec\\theta = \\frac{k^2+1}{2k}$, $\\tan\\theta = \\frac{k^2-1}{2k}$, $\\sin\\theta = \\frac{k^2-1}{k^2+1}$ এবং $\\cos\\theta = \\frac{2k}{k^2+1}$",
-          "note": "সমকোণী ত্রিভুজে লম্ব $= k^2-1$, ভূমি $= 2k$, অতিভুজ $= k^2+1$ মনে রাখলে ৬টি অনুপাতই ২ সেকেন্ডে বের হয়।",
+          "cue": "দেখলে: $\\sec\\theta + \\tan\\theta = k$ দেওয়া — সরাসরি $\\sec\\theta$ বা $\\tan\\theta$ কীভাবে বের করবো?",
+          "reflex": "রিফ্লেক্স: $\\sec\\theta = \\frac{1}{2}\\left(k + \\frac{1}{k}\\right) = \\frac{k^2+1}{2k}$ এবং $\\tan\\theta = \\frac{1}{2}\\left(k - \\frac{1}{k}\\right) = \\frac{k^2-1}{2k}$",
+          "note": "যোগ করলে বড় অনুপাত ($\\sec/\\csc$), বিয়োগ করলে ছোট অনুপাত ($\\tan/\\cot$)—শেষে $2$ দিয়ে ভাগ।",
           "cardId": "trig_ratios_c7",
           "formulaIdx": 1
         },
         {
           "cue": "দেখলে: $y = A\\sin(Bx) + C$ বা $y = A\\cos(Bx) + C$ — বিস্তার (Amplitude) ও রেঞ্জ কত?",
-          "reflex": "রিফ্লেক্স: বিস্তার $\\text{Amp} = |A|$ (কখনো ঋণাত্মক নয়) এবং $\\text{Range} = [C - |A|,\\; C + |A|]$",
-          "note": "$A$ ঋণাত্মক হলেও বিস্তার $+|A|$; আর ভেতরের $B$ কেবল পর্যায়কাল বদলায়, সর্বোচ্চ/সর্বনিম্ন মান নয়।",
+          "reflex": "রিফ্লেক্স: বিস্তার $\\text{Amp} = |A|$ এবং $\\text{Range} = [C - |A|,\\; C + |A|]$",
+          "note": "বিস্তার কখনো ঋণাত্মক হয় না, আর $B$ কখনো সর্বোচ্চ বা সর্বনিম্ন মান বদলায় না।",
           "cardId": "trig_ratios_c8",
           "formulaIdx": 0
         },
         {
-          "cue": "দেখলে: কোন বিন্দুতে $\\tan x, \\sec x, \\cot x, \\csc x$ অসংজ্ঞায়িত, এবং $\\sec x, \\csc x$-এর অসম্ভব মান কোনটি?",
-          "reflex": "রিফ্লেক্স: $\\tan x, \\sec x$ অসংজ্ঞায়িত $(2n+1)\\frac{\\pi}{2}$-এ; $\\cot x, \\csc x$ অসংজ্ঞায়িত $n\\pi$-এ; আর $|\\sec x| \\ge 1,\\; |\\csc x| \\ge 1$",
-          "note": "$\\sec x$ বা $\\csc x$-এর মান কখনোই $(-1, 1)$ খোলা ব্যবধির ভেতরে (যেমন $\\frac{3}{4}$ বা $-0.5$) হতে পারে না।",
+          "cue": "দেখলে: $\\tan x$ কোন বিন্দুতে অসংজ্ঞায়িত, এবং $\\sec x, \\csc x$-এর কোন মান অসম্ভব?",
+          "reflex": "রিফ্লেক্স: $\\tan x$ অসংজ্ঞায়িত হয় $x = (2n+1)\\frac{\\pi}{2}$-এ; আর সবসময় $|\\sec x| \\ge 1,\\; |\\csc x| \\ge 1$",
+          "note": "$\\sec x$ বা $\\csc x$-এর মান কখনো $(-1, 1)$ খোলা ব্যবধির ভেতরে হতে পারে না।",
           "cardId": "trig_ratios_c8",
           "formulaIdx": 1
         },
         {
-          "cue": "দেখলে: $\\sin(Bx+C), \\cos(Bx+C), \\tan(Bx+C)$ বা যোগফল $f(ax) + g(bx)$-এর মৌলিক পর্যায়কাল $T$?",
-          "reflex": "রিফ্লেক্স: $\\sin,\\cos,\\sec,\\csc$-এ $T = \\frac{2\\pi}{|B|}$; $\\tan,\\cot$-এ $T = \\frac{\\pi}{|B|}$; যোগফলে $T = \\operatorname{LCM}(T_1, T_2)$",
-          "note": "$x$-এর সহগ $|B|$ দিয়ে সবসময় ভাগ করতে হয়; ভগ্নাংশের $\\operatorname{LCM} = \\frac{\\operatorname{LCM}(\\text{লব})}{\\operatorname{GCD}(\\text{হর})}$।",
+          "cue": "দেখলে: $\\sin(Bx+C), \\cos(Bx+C), \\tan(Bx+C), \\cot(Bx+C)$-এর মৌলিক পর্যায়কাল $T$ কত?",
+          "reflex": "রিফ্লেক্স: $\\sin, \\cos, \\sec, \\csc$-এ $T = \\frac{2\\pi}{|B|}$; আর $\\tan, \\cot$-এ $T = \\frac{\\pi}{|B|}$",
+          "note": "$x$-এর সহগ $|B|$ দিয়ে সবসময় ভাগ করতে হয়, গুণ নয়।",
           "cardId": "trig_ratios_c9",
           "formulaIdx": 0
         },
         {
-          "cue": "দেখলে: $\\sin^{2k}(Bx), |\\sin(Bx)|, |\\cos(Bx)|$ অথবা যুগল $|\\sin x| + |\\cos x|$ ও $\\sin^4 x + \\cos^4 x$-এর পর্যায়কাল?",
-          "reflex": "রিফ্লেক্স: একক জোড় ঘাত বা মডুলাসে $T = \\frac{\\pi}{|B|}$; কিন্তু প্রতিসম যুগল $|\\sin x|+|\\cos x|$ ও $\\sin^4 x+\\cos^4 x$-এ $T = \\frac{\\pi}{2}$!",
-          "note": "$|\\sin(x+\\frac{\\pi}{2})|+|\\cos(x+\\frac{\\pi}{2})| = |\\cos x|+|\\sin x|$—তাই $\\pi$ নয়, অর্ধেক হয়ে $\\frac{\\pi}{2}$ হয়!",
+          "cue": "দেখলে: জোড় ঘাত বা পরমমান ($\\sin^{2k}(Bx), \\cos^{2k}(Bx), |\\sin(Bx)|, |\\cos(Bx)|$) — পর্যায়কাল $T$ কত?",
+          "reflex": "রিফ্লেক্স: পর্যায়কাল অর্ধেক হয়ে $T = \\frac{\\pi}{|B|}$ হয়",
+          "note": "বর্গ বা পরমমান ঋণাত্মক ঢেউকে ওপরে তুলে আনে, তাই $2\\pi$ অর্ধেক হয়ে $\\pi$ হয়।",
           "cardId": "trig_ratios_c9",
           "formulaIdx": 1
         },
@@ -53940,7 +53940,7 @@
         {
           "cue": "দেখলে: $a\\sin^2\\theta + b\\cos^2\\theta$, $a\\tan^2\\theta + b\\cot^2\\theta$, বা $a\\sec^2\\theta + b\\csc^2\\theta$-এর চরম মান?",
           "reflex": "রিফ্লেক্স: $a\\sin^2\\theta+b\\cos^2\\theta \\to \\max(a,b), \\min(a,b)$; $a\\tan^2\\theta+b\\cot^2\\theta \\to \\min = 2\\sqrt{ab}$; $a\\sec^2\\theta+b\\csc^2\\theta \\to \\min = (\\sqrt{a}+\\sqrt{b})^2$",
-          "note": "শেষ দুটি সূত্রে $a, b > 0$ শর্তে AM-GM খাটে এবং এগুলোর কোনো সসীম সর্বোচ্চ মান নেই ($\\infty$)।",
+          "note": "শেষ দুটি সূত্রে $a, b > 0$ শর্তে AM-GM খাটে।",
           "cardId": "trig_ratios_c8",
           "formulaIdx": 0,
           "relatedCardIds": [
