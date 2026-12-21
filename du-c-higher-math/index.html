@@ -213,6 +213,121 @@ tailwind.config = {
       background: rgba(15, 23, 42, 0.92);
       color: #e2e8f0;
     }
+
+    /* === v35.1 Geo SVG Diagrams (Theme-Safe Dark + Light) === */
+    .geo-svg-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 0.875rem;
+      padding: 0.75rem;
+    }
+    .geo-svg {
+      width: 100%;
+      max-width: 340px;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+      overflow: visible;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .geo-svg .svg-axis { stroke: #64748b; stroke-width: 1.3; fill: none; }
+    .geo-svg .svg-curve { stroke: #00e5ff; stroke-width: 2.2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .geo-svg .svg-amber { stroke: #ffbe0b; stroke-width: 1.9; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .geo-svg .svg-green { stroke: #00ff9d; stroke-width: 1.9; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .geo-svg .svg-pink { stroke: #ff2e63; stroke-width: 1.9; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .geo-svg .svg-dash { stroke: #94a3b8; stroke-width: 1.3; stroke-dasharray: 4 3; fill: none; }
+    .geo-svg .svg-fill-cyan { fill: rgba(0, 229, 255, 0.14); stroke: none; }
+    .geo-svg .svg-fill-amber { fill: rgba(255, 190, 11, 0.16); stroke: none; }
+    .geo-svg .svg-dot-cyan { fill: #00e5ff; }
+    .geo-svg .svg-dot-amber { fill: #ffbe0b; }
+    .geo-svg .svg-dot-green { fill: #00ff9d; }
+    .geo-svg .svg-dot-pink { fill: #ff2e63; }
+    .geo-svg .svg-lbl { fill: #cbd5e1; font-size: 11px; font-weight: 700; }
+    .geo-svg .svg-lbl-cyan { fill: #38bdf8; font-size: 11px; font-weight: 700; }
+    .geo-svg .svg-lbl-amber { fill: #fbbf24; font-size: 11px; font-weight: 700; }
+    .geo-svg .svg-lbl-green { fill: #34d399; font-size: 11px; font-weight: 700; }
+    .geo-svg .svg-lbl-pink { fill: #fb7185; font-size: 11px; font-weight: 700; }
+    .geo-svg-cap {
+      color: var(--muted);
+      font-size: 0.75rem;
+      line-height: 1.45;
+      margin-top: 0.45rem;
+      text-align: center;
+    }
+
+    html:not(.dark) .geo-svg .svg-axis { stroke: #64748b; }
+    html:not(.dark) .geo-svg .svg-curve { stroke: #0284c7; }
+    html:not(.dark) .geo-svg .svg-amber { stroke: #d97706; }
+    html:not(.dark) .geo-svg .svg-green { stroke: #059669; }
+    html:not(.dark) .geo-svg .svg-pink { stroke: #e11d48; }
+    html:not(.dark) .geo-svg .svg-dash { stroke: #64748b; }
+    html:not(.dark) .geo-svg .svg-fill-cyan { fill: rgba(2, 132, 199, 0.12); }
+    html:not(.dark) .geo-svg .svg-fill-amber { fill: rgba(217, 119, 6, 0.14); }
+    html:not(.dark) .geo-svg .svg-dot-cyan { fill: #0284c7; }
+    html:not(.dark) .geo-svg .svg-dot-amber { fill: #d97706; }
+    html:not(.dark) .geo-svg .svg-dot-green { fill: #059669; }
+    html:not(.dark) .geo-svg .svg-dot-pink { fill: #e11d48; }
+    html:not(.dark) .geo-svg .svg-lbl { fill: #1e293b; }
+    html:not(.dark) .geo-svg .svg-lbl-cyan { fill: #0369a1; }
+    html:not(.dark) .geo-svg .svg-lbl-amber { fill: #b45309; }
+    html:not(.dark) .geo-svg .svg-lbl-green { fill: #047857; }
+    html:not(.dark) .geo-svg .svg-lbl-pink { fill: #be123c; }
+
+    /* === v35.1 Math Drill Theme-Safe Surfaces === */
+    .drill-pill-idle {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: var(--text);
+    }
+    .drill-pill-idle:hover { border-color: rgba(16, 185, 129, 0.55); }
+    .drill-select {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: var(--text);
+    }
+    .drill-opt-idle {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: var(--text);
+    }
+    .drill-opt-idle:hover {
+      border-color: rgba(16, 185, 129, 0.6);
+      background: rgba(16, 185, 129, 0.08);
+    }
+    .drill-opt-muted {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: var(--muted);
+      opacity: 0.65;
+    }
+    .drill-opt-ok {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: #10b981;
+      color: #d1fae5;
+    }
+    .drill-opt-bad {
+      background: rgba(244, 63, 94, 0.14);
+      border-color: #f43f5e;
+      color: #ffe4e6;
+    }
+    html:not(.dark) .drill-opt-ok { color: #065f46; }
+    html:not(.dark) .drill-opt-bad { color: #9f1239; }
+    .drill-letter-chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .drill-steps-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .drill-banner-ok { background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.35); color: #6ee7b7; }
+    .drill-banner-warn { background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.35); color: #fcd34d; }
+    .drill-banner-bad { background: rgba(244, 63, 94, 0.12); border-color: rgba(244, 63, 94, 0.35); color: #fecdd3; }
+    html:not(.dark) .drill-banner-ok { color: #065f46; }
+    html:not(.dark) .drill-banner-warn { color: #92400e; }
+    html:not(.dark) .drill-banner-bad { color: #9f1239; }
 </style>
 </head>
 <body class="min-h-screen pb-24 md:pb-10">
@@ -5494,10 +5609,11 @@ function renderRevSrsArena() {
             </div>
           ` : ''}
           ${(() => {
+            const svgHtml = buildCardSvgHtml(card.id);
             const cardClusters = CONFUSION_BY_CARD[card.id] || [];
             const exHtml = buildCardExamplesHtml(card.id, isLeech);
             const confHtml = cardClusters.length ? cardClusters.map(cl => buildConfusionClusterTableHtml(cl, card.id, true)).join("") : "";
-            return `${confHtml}${exHtml}`;
+            return `${svgHtml}${confHtml}${exHtml}`;
           })()}
           ${(() => {
             const relMcs = findRelevantMicroCards(card);
@@ -6495,6 +6611,16 @@ document.addEventListener("keydown", e => {
     }
     return;
   }
+  if (!session && activeTab === "drill" && drillSession && !drillSession.done) {
+    if (!drillSession.answered && ["1","2","3","4"].includes(e.key)) {
+      e.preventDefault();
+      selectDrillOpt(Number(e.key) - 1, false);
+    } else if (drillSession.answered && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault();
+      nextDrillQuestion();
+    }
+    return;
+  }
   if (!session && activeTab === "mock" && mockState && !mockState.submitted) {
     if (["1","2","3","4"].includes(e.key)) {
       mockState.answers[mockState.curIdx] = Number(e.key) - 1;
@@ -6609,6 +6735,7 @@ async function bootApp() {
   loadDerivations();
   loadConfusionPack();
   loadMathDrills();
+  loadGeoSvgs();
   if (syncProfile) {
     pullFromCloud();
   } else {
@@ -6678,6 +6805,48 @@ function stopDrillTimer() {
     clearInterval(drillTimerHandle);
     drillTimerHandle = null;
   }
+}
+
+let GEO_SVGS = null;
+let geoSvgsLoaded = false;
+let geoSvgsLoading = false;
+
+async function loadGeoSvgs() {
+  if (geoSvgsLoaded || geoSvgsLoading) return;
+  geoSvgsLoading = true;
+  try {
+    const r = await fetch("./geo_svgs.json");
+    if (!r.ok) return;
+    const d = await r.json();
+    if (d && d.svgs && typeof d.svgs === "object") {
+      GEO_SVGS = d.svgs;
+      geoSvgsLoaded = true;
+      if (activeTab === "notes" && !session && notesSubTab === "srs" && revSrsSession && !revSrsSession.done) {
+        renderRevSrsArena();
+      } else if (activeTab === "drill" && drillSession && !drillSession.done && drillSession.answered && drillSession.showReflexCard) {
+        renderDrillTab();
+      }
+    }
+  } catch (e) {
+    console.warn("Geo SVGs load error:", e);
+  } finally {
+    geoSvgsLoading = false;
+  }
+}
+
+function buildCardSvgHtml(cardId) {
+  if (!GEO_SVGS || !cardId) return "";
+  const entry = GEO_SVGS[cardId];
+  if (!entry || !entry.svg) return "";
+  return `
+    <div class="geo-svg-box">
+      <div class="flex items-center justify-between mb-1.5">
+        <span class="text-[11px] font-extrabold text-cyan-600 dark:text-cyan-400">📐 জ্যামিতিক চিত্র</span>
+      </div>
+      ${entry.svg}
+      ${entry.caption ? `<div class="geo-svg-cap">${escHtml(entry.caption)}</div>` : ""}
+    </div>
+  `;
 }
 
 async function loadMathDrills() {
@@ -6791,6 +6960,7 @@ function startDrillSession() {
     answered: false,
     chosenPos: -1,
     timedOut: false,
+    showReflexCard: false,
     timeLeft: 45,
     qStartAt: Date.now(),
     correct: 0,
@@ -6822,7 +6992,7 @@ function startDrillTimer() {
     const barEl = document.getElementById("drillTimerBar");
     if (numEl) {
       numEl.textContent = `${Math.ceil(rem)}s`;
-      numEl.className = `text-xs font-bold tabular-nums ${rem <= 10 ? "text-rose-400" : rem <= 20 ? "text-amber-400" : "text-emerald-400"}`;
+      numEl.className = `text-xs font-bold tabular-nums ${rem <= 10 ? "text-rose-500 dark:text-rose-400" : rem <= 20 ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"}`;
     }
     if (barEl) {
       barEl.style.width = `${(rem / 45) * 100}%`;
@@ -6843,6 +7013,7 @@ function selectDrillOpt(pos, timedOut = false) {
   drillSession.answered = true;
   drillSession.chosenPos = pos;
   drillSession.timedOut = timedOut;
+  drillSession.showReflexCard = false;
   drillSession.totalMs += elapsedMs;
 
   const chosenOrig = pos >= 0 ? cur.order[pos] : -1;
@@ -6880,6 +7051,7 @@ function nextDrillQuestion() {
   drillSession.answered = false;
   drillSession.chosenPos = -1;
   drillSession.timedOut = false;
+  drillSession.showReflexCard = false;
   drillSession.timeLeft = 45;
   renderDrillTab();
   startDrillTimer();
@@ -6893,7 +7065,7 @@ function renderDrillTab() {
     loadMathDrills();
     root.innerHTML = `
       <div class="max-w-3xl mx-auto p-6 text-center">
-        <div class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-sm font-semibold">
+        <div class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-sm font-semibold">
           <i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i>
           Math Drill লোড হচ্ছে...
         </div>
@@ -6916,36 +7088,36 @@ function renderDrillTab() {
     root.innerHTML = `
       <div class="max-w-xl mx-auto px-4 py-6 pb-24">
         <div class="glass rounded-3xl border p-6 text-center space-y-5">
-          <div class="w-16 h-16 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+          <div class="w-16 h-16 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
             <i data-lucide="trophy" class="w-8 h-8"></i>
           </div>
           <div>
             <h2 class="text-2xl font-extrabold">ড্রিল সেশন সম্পন্ন!</h2>
-            <p class="text-sm text-slate-400 mt-1">ক্যালকুলেটর ছাড়া ${total}টি ভ্যারিয়েন্ট প্র্যাকটিস করেছো</p>
+            <p class="text-sm text-[var(--muted)] mt-1">ক্যালকুলেটর ছাড়া ${total}টি ভ্যারিয়েন্ট প্র্যাকটিস করেছো</p>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div class="rounded-2xl bg-emerald-500/10 border border-emerald-500/20 p-3">
-              <div class="text-xl font-extrabold text-emerald-400">${acc}%</div>
-              <div class="text-[11px] text-slate-400">সঠিকতা</div>
+              <div class="text-xl font-extrabold text-emerald-600 dark:text-emerald-400">${acc}%</div>
+              <div class="text-[11px] text-[var(--muted)]">সঠিকতা</div>
             </div>
             <div class="rounded-2xl bg-sky-500/10 border border-sky-500/20 p-3">
-              <div class="text-xl font-extrabold text-sky-400">${drillSession.correct}/${total}</div>
-              <div class="text-[11px] text-slate-400">সঠিক</div>
+              <div class="text-xl font-extrabold text-sky-600 dark:text-sky-400">${drillSession.correct}/${total}</div>
+              <div class="text-[11px] text-[var(--muted)]">সঠিক</div>
             </div>
             <div class="rounded-2xl bg-rose-500/10 border border-rose-500/20 p-3">
-              <div class="text-xl font-extrabold text-rose-400">${drillSession.trapHits}</div>
-              <div class="text-[11px] text-slate-400">ফাঁদে পা</div>
+              <div class="text-xl font-extrabold text-rose-600 dark:text-rose-400">${drillSession.trapHits}</div>
+              <div class="text-[11px] text-[var(--muted)]">ফাঁদে পা</div>
             </div>
             <div class="rounded-2xl bg-amber-500/10 border border-amber-500/20 p-3">
-              <div class="text-xl font-extrabold text-amber-400">${avgSec}s</div>
-              <div class="text-[11px] text-slate-400">গড় সময়</div>
+              <div class="text-xl font-extrabold text-amber-600 dark:text-amber-400">${avgSec}s</div>
+              <div class="text-[11px] text-[var(--muted)]">গড় সময়</div>
             </div>
           </div>
           <div class="flex flex-wrap gap-2.5 justify-center pt-1">
             <button id="drillBtnRestart" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm flex items-center gap-2 transition">
               <i data-lucide="rotate-ccw" class="w-4 h-4"></i> নতুন ভ্যারিয়েন্টে আবার
             </button>
-            <button id="drillBtnSetup" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm border border-slate-700 transition">
+            <button id="drillBtnSetup" class="px-5 py-2.5 rounded-xl drill-pill-idle font-semibold text-sm border transition">
               ফিল্টার বদলাও
             </button>
           </div>
@@ -6968,7 +7140,6 @@ function renderDrillTab() {
   const trapInPool = filteredPool.filter(x => x.kind === "trap").length;
   const pyqInPool = filteredPool.reduce((acc, it) => acc + (it.variants || []).filter(v => v.pyq).length, 0);
 
-  // Build chapter options for selected module
   const chCounts = {};
   for (const it of allItems) {
     if (drillPrefs.mod === "all" || modMap[it.lessonId] === drillPrefs.mod) {
@@ -6984,16 +7155,16 @@ function renderDrillTab() {
       <div class="flex items-start justify-between gap-3">
         <div>
           <h2 class="text-xl sm:text-2xl font-extrabold flex items-center gap-2">
-            <span class="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center">
+            <span class="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center">
               <i data-lucide="zap" class="w-4.5 h-4.5"></i>
             </span>
             Math Drill
           </h2>
-          <p class="text-xs sm:text-sm text-slate-400 mt-1">
+          <p class="text-xs sm:text-sm text-[var(--muted)] mt-1">
             ক্যালকুলেটর ছাড়া দ্রুত নম্বর ভ্যারিয়েন্ট + ব্লাইন্ড ফাঁদ মিক্সিং · ${allItems.length} কনসেপ্ট (${allItems.length * 3} ভ্যারিয়েন্ট)
           </p>
         </div>
-        <button id="drillTimerToggle" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition ${drillPrefs.timerOn ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-400" : "bg-slate-800/70 border-slate-700 text-slate-400"}">
+        <button id="drillTimerToggle" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition ${drillPrefs.timerOn ? "bg-emerald-500/15 border-emerald-500/35 text-emerald-600 dark:text-emerald-400" : "drill-pill-idle text-[var(--muted)]"}">
           <i data-lucide="timer" class="w-3.5 h-3.5"></i>
           ${drillPrefs.timerOn ? "45s ON" : "Timer OFF"}
         </button>
@@ -7003,37 +7174,37 @@ function renderDrillTab() {
       <div class="glass rounded-2xl border p-4 space-y-3.5">
         <div class="flex flex-wrap gap-1.5">
           ${DRILL_MODULE_PILLS.map(p => `
-            <button data-dmod="${p.id}" class="drill-mod-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition ${!drillPrefs.leechOnly && drillPrefs.mod === p.id ? "bg-emerald-500 text-white border-emerald-500" : "bg-slate-900/40 border-slate-700/80 text-slate-300 hover:border-slate-500"}">
+            <button data-dmod="${p.id}" class="drill-mod-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition ${!drillPrefs.leechOnly && drillPrefs.mod === p.id ? "bg-emerald-500 text-white border-emerald-500" : "drill-pill-idle"}">
               ${p.label}
             </button>
           `).join("")}
-          <button id="drillLeechBtn" class="px-3 py-1.5 rounded-xl text-xs font-bold border flex items-center gap-1 transition ${drillPrefs.leechOnly ? "bg-rose-500 text-white border-rose-500" : "bg-rose-500/10 border-rose-500/30 text-rose-400 hover:bg-rose-500/20"}">
+          <button id="drillLeechBtn" class="px-3 py-1.5 rounded-xl text-xs font-bold border flex items-center gap-1 transition ${drillPrefs.leechOnly ? "bg-rose-500 text-white border-rose-500" : "bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20"}">
             🩸 Leech Drill (${leechCount})
           </button>
         </div>
 
         ${drillPrefs.leechOnly ? `
-          <div class="rounded-xl bg-rose-500/10 border border-rose-500/25 px-3 py-2 text-xs text-rose-300">
+          <div class="rounded-xl drill-banner-bad border px-3 py-2 text-xs">
             Reflex কার্ডে যেগুলোতে <strong>lapses ≥ 2</strong> হয়েছে, সেগুলোর ড্রিল ও ফাঁদ এখানে দেখাবে।
           </div>
         ` : `
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
-              <label class="block text-[11px] font-semibold text-slate-400 mb-1">অধ্যায়</label>
-              <select id="drillChapterSelect" class="w-full px-3 py-2 rounded-xl text-sm font-medium border bg-slate-900/60 border-slate-700 text-slate-100 focus:outline-none focus:border-emerald-500">
+              <label class="block text-[11px] font-semibold text-[var(--muted)] mb-1">অধ্যায়</label>
+              <select id="drillChapterSelect" class="w-full px-3 py-2 rounded-xl text-sm font-medium border drill-select focus:outline-none focus:border-emerald-500">
                 <option value="all" ${drillPrefs.chapter === "all" ? "selected" : ""}>সব অধ্যায় (${Object.values(chCounts).reduce((a,b)=>a+b,0)})</option>
                 ${chOptions}
               </select>
             </div>
             <div>
-              <label class="block text-[11px] font-semibold text-slate-400 mb-1">প্রশ্নের ধরন (উত্তর দেওয়ার আগে লুকানো)</label>
+              <label class="block text-[11px] font-semibold text-[var(--muted)] mb-1">প্রশ্নের ধরন (উত্তর দেওয়ার আগে লুকানো)</label>
               <div class="grid grid-cols-3 gap-1.5">
                 ${[
                   { id: "all", label: "সব" },
                   { id: "core", label: "Core" },
                   { id: "trap", label: "Traps" }
                 ].map(k => `
-                  <button data-dkind="${k.id}" class="drill-kind-btn py-2 rounded-xl text-xs font-bold border transition ${drillPrefs.kind === k.id ? "bg-amber-500/20 border-amber-500/50 text-amber-300" : "bg-slate-900/40 border-slate-700/80 text-slate-400 hover:text-slate-200"}">
+                  <button data-dkind="${k.id}" class="drill-kind-btn py-2 rounded-xl text-xs font-bold border transition ${drillPrefs.kind === k.id ? "bg-amber-500/20 border-amber-500/50 text-amber-700 dark:text-amber-300" : "drill-pill-idle"}">
                     ${k.label}
                   </button>
                 `).join("")}
@@ -7042,17 +7213,17 @@ function renderDrillTab() {
           </div>
         `}
 
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-700/50">
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
           <div class="flex items-center gap-1.5">
-            <span class="text-[11px] font-semibold text-slate-400 mr-1">সেট:</span>
+            <span class="text-[11px] font-semibold text-[var(--muted)] mr-1">সেট:</span>
             ${[10, 15, 25, 0].map(sz => `
-              <button data-dsize="${sz}" class="drill-size-btn px-2.5 py-1 rounded-lg text-xs font-bold border transition ${drillPrefs.size === sz ? "bg-sky-500/20 border-sky-500/50 text-sky-300" : "bg-slate-900/40 border-slate-700/70 text-slate-400"}">
+              <button data-dsize="${sz}" class="drill-size-btn px-2.5 py-1 rounded-lg text-xs font-bold border transition ${drillPrefs.size === sz ? "bg-sky-500/20 border-sky-500/50 text-sky-700 dark:text-sky-300" : "drill-pill-idle"}">
                 ${sz === 0 ? "সব" : sz}
               </button>
             `).join("")}
           </div>
-          <div class="text-xs text-slate-400">
-            পাওয়া গেছে: <strong class="text-slate-100">${filteredPool.length}</strong> (${coreInPool} core · ${trapInPool} trap · 🎯 ${pyqInPool} PYQ)
+          <div class="text-xs text-[var(--muted)]">
+            পাওয়া গেছে: <strong class="text-[var(--text)]">${filteredPool.length}</strong> (${coreInPool} core · ${trapInPool} trap · 🎯 ${pyqInPool} PYQ)
           </div>
         </div>
 
@@ -7115,60 +7286,80 @@ function renderDrillSessionView(root) {
   const isCorrect = isAns && !drillSession.timedOut && chosenOrig === cur.v.ans;
   const isTrapHit = isAns && !drillSession.timedOut && chosenOrig === cur.v.trapIdx;
 
+  // Lookup linked Reflex flashcard for 1-tap post-answer preview
+  let linkedCard = null;
+  if (isAns && cur.item.cardId) {
+    getRevisionSrsDeck();
+    linkedCard = (_revSrsById && _revSrsById.get(cur.item.cardId)) || null;
+  }
+
   const optsHtml = cur.order.map((origIdx, pos) => {
     const letter = ["A", "B", "C", "D"][pos];
-    let cls = "border-slate-700/80 bg-slate-900/50 hover:border-emerald-500/60 hover:bg-emerald-500/5 text-slate-100";
+    let cls = "drill-opt-idle";
     let badge = "";
     if (isAns) {
       if (origIdx === cur.v.ans) {
-        cls = "border-emerald-500 bg-emerald-500/15 text-emerald-100";
-        badge = `<span class="ml-auto text-[11px] font-bold text-emerald-400">✓ সঠিক</span>`;
+        cls = "drill-opt-ok";
+        badge = `<span class="ml-auto text-[11px] font-bold text-emerald-600 dark:text-emerald-400">✓ সঠিক</span>`;
       } else if (pos === drillSession.chosenPos && origIdx === cur.v.trapIdx) {
-        cls = "border-rose-500 bg-rose-500/15 text-rose-100";
-        badge = `<span class="ml-auto text-[11px] font-bold text-rose-400">✗ ফাঁদ</span>`;
+        cls = "drill-opt-bad";
+        badge = `<span class="ml-auto text-[11px] font-bold text-rose-600 dark:text-rose-400">✗ ফাঁদ</span>`;
       } else if (pos === drillSession.chosenPos) {
-        cls = "border-rose-500 bg-rose-500/15 text-rose-100";
-        badge = `<span class="ml-auto text-[11px] font-bold text-rose-400">✗ ভুল</span>`;
+        cls = "drill-opt-bad";
+        badge = `<span class="ml-auto text-[11px] font-bold text-rose-600 dark:text-rose-400">✗ ভুল</span>`;
       } else {
-        cls = "border-slate-800 bg-slate-900/25 text-slate-500";
+        cls = "drill-opt-muted";
       }
     }
     return `
       <button data-dopt="${pos}" class="drill-opt-btn w-full text-left px-4 py-3.5 rounded-2xl border-2 flex items-center gap-3 transition ${cls}" ${isAns ? "disabled" : ""}>
-        <span class="w-7 h-7 shrink-0 rounded-lg bg-slate-800/90 border border-slate-700 flex items-center justify-center text-xs font-extrabold">${letter}</span>
-        <span class="text-sm sm:text-base font-medium leading-snug">${cur.v.opts[origIdx]}</span>
+        <span class="w-7 h-7 shrink-0 rounded-lg drill-letter-chip flex items-center justify-center text-xs font-extrabold">${letter}</span>
+        <span class="text-sm sm:text-base font-medium leading-snug">${escHtml(cur.v.opts[origIdx])}</span>
         ${badge}
       </button>`;
   }).join("");
 
   const stepsHtml = (cur.v.steps || "").split("\n").filter(Boolean).map((line, i) => `
-    <div class="flex gap-2 text-xs sm:text-sm leading-relaxed text-slate-200">
-      <span class="shrink-0 text-emerald-400 font-bold">${i + 1}.</span>
-      <span>${line}</span>
+    <div class="flex gap-2 text-xs sm:text-sm leading-relaxed">
+      <span class="shrink-0 text-emerald-600 dark:text-emerald-400 font-bold">${i + 1}.</span>
+      <span>${escHtml(line)}</span>
     </div>
   `).join("");
+
+  const reflexPreviewHtml = (isAns && linkedCard && drillSession.showReflexCard) ? `
+    <div class="rounded-2xl border border-cyan-500/35 bg-cyan-500/8 p-3.5 space-y-2.5 text-xs sm:text-sm">
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-extrabold text-cyan-600 dark:text-cyan-300">🎯 ${escHtml(linkedCard.front)}</span>
+      </div>
+      <div class="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-2.5 font-bold text-emerald-800 dark:text-emerald-200 leading-relaxed overflow-x-auto">
+        ${escHtml(linkedCard.backMain)}
+      </div>
+      ${linkedCard.backNote ? `<div class="text-xs text-[var(--muted)] leading-relaxed">💡 ${escHtml(linkedCard.backNote)}</div>` : ""}
+      ${buildCardSvgHtml(linkedCard.id)}
+    </div>
+  ` : "";
 
   root.innerHTML = `
     <div class="max-w-2xl mx-auto px-4 py-4 pb-28 space-y-3.5">
       <!-- Top Bar -->
       <div class="flex items-center justify-between gap-2">
-        <button id="drillExitBtn" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800/70 hover:bg-slate-700 border border-slate-700 text-slate-300 flex items-center gap-1 transition">
+        <button id="drillExitBtn" class="px-3 py-1.5 rounded-xl text-xs font-bold drill-pill-idle border flex items-center gap-1 transition">
           <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> বের হও
         </button>
         <div class="flex items-center gap-2 text-xs font-bold">
-          <span class="text-slate-400">${drillSession.idx + 1}/${total}</span>
-          <span class="px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-400">✓ ${drillSession.correct}</span>
-          ${drillSession.streak >= 2 ? `<span class="px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-400">🔥 ${drillSession.streak}</span>` : ""}
+          <span class="text-[var(--muted)]">${drillSession.idx + 1}/${total}</span>
+          <span class="px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">✓ ${drillSession.correct}</span>
+          ${drillSession.streak >= 2 ? `<span class="px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400">🔥 ${drillSession.streak}</span>` : ""}
         </div>
         ${drillPrefs.timerOn ? `
-          <span id="drillTimerNum" class="text-xs font-bold tabular-nums ${drillSession.timeLeft <= 10 ? "text-rose-400" : drillSession.timeLeft <= 20 ? "text-amber-400" : "text-emerald-400"}">
+          <span id="drillTimerNum" class="text-xs font-bold tabular-nums ${drillSession.timeLeft <= 10 ? "text-rose-500 dark:text-rose-400" : drillSession.timeLeft <= 20 ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"}">
             ${Math.ceil(drillSession.timeLeft)}s
           </span>
-        ` : `<span class="text-xs text-slate-500">∞</span>`}
+        ` : `<span class="text-xs text-[var(--muted)]">∞</span>`}
       </div>
 
       ${drillPrefs.timerOn ? `
-        <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+        <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
           <div id="drillTimerBar" class="h-full transition-all duration-100 ${drillSession.timeLeft <= 10 ? "bg-rose-500" : drillSession.timeLeft <= 20 ? "bg-amber-500" : "bg-emerald-500"}" style="width:${(drillSession.timeLeft / 45) * 100}%"></div>
         </div>
       ` : ""}
@@ -7176,42 +7367,51 @@ function renderDrillSessionView(root) {
       <!-- Question Card -->
       <div class="glass rounded-3xl border p-4 sm:p-5 space-y-4">
         <div class="flex flex-wrap items-center gap-1.5">
-          <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 border border-slate-700">${escHtml(chTitle)}</span>
-          ${isAns && cur.item.kind === "trap" ? `<span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">⚠️ ফাঁদ</span>` : ""}
-          ${isAns && cur.v.pyq ? `<span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/40">🎯 ${escHtml(cur.v.pyq)}</span>` : ""}
+          <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold drill-pill-idle border">${escHtml(chTitle)}</span>
+          ${isAns && cur.item.kind === "trap" ? `<span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40">⚠️ ফাঁদ</span>` : ""}
+          ${isAns && cur.v.pyq ? `<span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-500/40">🎯 ${escHtml(cur.v.pyq)}</span>` : ""}
         </div>
 
-        <div id="drillQBody" class="text-base sm:text-lg font-bold leading-relaxed">${cur.v.q}</div>
+        <div id="drillQBody" class="text-base sm:text-lg font-bold leading-relaxed">${escHtml(cur.v.q)}</div>
 
         <div class="space-y-2.5">
           ${optsHtml}
         </div>
 
         ${isAns ? `
-          <div class="space-y-2.5 pt-2 border-t border-slate-700/60">
+          <div class="space-y-2.5 pt-2 border-t border-[var(--border)]">
             ${drillSession.timedOut ? `
-              <div class="rounded-2xl bg-amber-500/10 border border-amber-500/30 px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-amber-300">
+              <div class="rounded-2xl drill-banner-warn border px-3.5 py-2.5 text-xs sm:text-sm font-semibold">
                 ⏰ সময় শেষ! সঠিক উত্তরটি উপরে সবুজ রঙে চিহ্নিত আছে।
               </div>
             ` : isCorrect ? `
-              <div class="rounded-2xl bg-emerald-500/10 border border-emerald-500/30 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-emerald-300">
+              <div class="rounded-2xl drill-banner-ok border px-3.5 py-2.5 text-xs sm:text-sm font-bold">
                 ✅ একদম সঠিক! +2 XP
               </div>
             ` : isTrapHit ? `
-              <div class="rounded-2xl bg-rose-500/15 border border-rose-500/40 px-3.5 py-2.5 text-xs sm:text-sm text-rose-200 space-y-1">
-                <div class="font-extrabold text-rose-400">❌ ফাঁদে পা দিয়েছো!</div>
-                <div>${cur.v.trapNote}</div>
+              <div class="rounded-2xl drill-banner-bad border px-3.5 py-2.5 text-xs sm:text-sm space-y-1">
+                <div class="font-extrabold text-rose-600 dark:text-rose-400">❌ ফাঁদে পা দিয়েছো!</div>
+                <div>${escHtml(cur.v.trapNote)}</div>
               </div>
             ` : `
-              <div class="rounded-2xl bg-rose-500/10 border border-rose-500/30 px-3.5 py-2.5 text-xs sm:text-sm text-rose-200">
-                ভুল উত্তর। সতর্কতা: ${cur.v.trapNote}
+              <div class="rounded-2xl drill-banner-bad border px-3.5 py-2.5 text-xs sm:text-sm">
+                ভুল উত্তর। সতর্কতা: ${escHtml(cur.v.trapNote)}
               </div>
             `}
 
-            <div class="rounded-2xl bg-slate-900/60 border border-slate-700/70 p-3.5 space-y-1.5">
-              <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wide">⚡ দ্রুত সমাধান (${escHtml(cur.item.title)})</div>
+            <div class="rounded-2xl drill-steps-box p-3.5 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="text-[11px] font-bold text-[var(--muted)] uppercase tracking-wide">⚡ দ্রুত সমাধান (${escHtml(cur.item.title)})</div>
+                ${linkedCard ? `
+                  <button id="drillReflexToggleBtn" class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold border border-cyan-500/40 bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/20 transition">
+                    ${drillSession.showReflexCard ? "▲ কার্ড লুকাও" : (GEO_SVGS && GEO_SVGS[linkedCard.id] ? "📐 Reflex কার্ড + চিত্র" : "📖 Reflex কার্ড দেখো")}
+                  </button>
+                ` : ""}
+              </div>
               ${stepsHtml}
             </div>
+
+            ${reflexPreviewHtml}
 
             <button id="drillNextBtn" class="w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 transition">
               ${drillSession.idx + 1 >= total ? "ফলাফল দেখো" : "পরের প্রশ্ন"}
@@ -7229,6 +7429,10 @@ function renderDrillSessionView(root) {
   });
   root.querySelectorAll(".drill-opt-btn").forEach(btn => {
     btn.addEventListener("click", () => selectDrillOpt(parseInt(btn.dataset.dopt, 10), false));
+  });
+  document.getElementById("drillReflexToggleBtn")?.addEventListener("click", () => {
+    drillSession.showReflexCard = !drillSession.showReflexCard;
+    renderDrillTab();
   });
   document.getElementById("drillNextBtn")?.addEventListener("click", nextDrillQuestion);
 
