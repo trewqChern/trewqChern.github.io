@@ -3936,6 +3936,12 @@ let _revSrsDeck = null;
 let _revSrsById = null;
 let _revSrsPyqCache = null;
 let revSrsTypeFilter = "trigger";   // pure Reflex triggers only
+let revSrsTierFilter = (() => {
+  try {
+    const v = localStorage.getItem("du_c_rev_srs_tier_v1");
+    return ["all", "1", "2", "3"].includes(v) ? v : "all";
+  } catch { return "all"; }
+})();
 let revSrsBatchSize = 25;           // 15 | 25 | 50 | 999
 let revSrsReverseMode = false;
 let revSrsBlindMode = (() => {
@@ -4088,6 +4094,7 @@ function getRevisionSrsDeck() {
         id,
         type: "trigger",
         stickyKey: id,
+        tier: Number(tr.tier) || 2,
         frontLabel: "🎯 দেখলে → ৩ সেকেন্ড রিফ্লেক্স",
         front: tr.cue || "",
         backLabel: "⚡ রিফ্লেক্স ও সূত্র",
@@ -4285,8 +4292,13 @@ function computeRevSrsNext(prevRec, rating, elapsedMs = 4000, now = Date.now(), 
 function getFilteredRevSrsCards(opts = {}) {
   const deck = getRevisionSrsDeck();
   const typeF = opts.type !== undefined ? opts.type : revSrsTypeFilter;
+  const tierF = opts.tier !== undefined ? String(opts.tier) : String(revSrsTierFilter || "all");
   if (opts.lessonId && opts.lessonId !== "all") {
-    return deck.filter(c => c.lessonId === opts.lessonId && (typeF === "all" || c.type === typeF));
+    return deck.filter(c =>
+      c.lessonId === opts.lessonId &&
+      (typeF === "all" || c.type === typeF) &&
+      (tierF === "all" || String(c.tier || 2) === tierF)
+    );
   }
   const useSelected = opts.useSelected !== false && revSrsSelectedOrder.length > 0;
   const selSet = useSelected ? new Set(revSrsSelectedOrder) : null;
@@ -4298,6 +4310,7 @@ function getFilteredRevSrsCards(opts = {}) {
       return false;
     }
     if (typeF && typeF !== "all" && c.type !== typeF) return false;
+    if (tierF !== "all" && String(c.tier || 2) !== tierF) return false;
     return true;
   });
 }
@@ -4810,6 +4823,7 @@ function buildTimedChapterPlan(lessonIds, minutes, fitToBudget = true, rankMode 
   for (const c of deck) {
     if (!selectedSet.has(c.lessonId)) continue;
     if (revSrsTypeFilter !== "all" && c.type !== revSrsTypeFilter) continue;
+    if (revSrsTierFilter !== "all" && String(c.tier || 2) !== String(revSrsTierFilter)) continue;
     const r = getRevSrsRec(c.id);
     if ((r && r.suspended) || isRevCardBuried(r, now)) continue;
     if (!byChapter.has(c.lessonId)) byChapter.set(c.lessonId, []);
@@ -5052,6 +5066,44 @@ function renderRevSrsDashboardHtml() {
             <div class="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 transition-all duration-300" style="width:${goalPct}%"></div>
           </div>
         </div>
+
+        <!-- 3-Tier Card Deck Switcher (v35.4) -->
+        ${(() => {
+          const scopeAll = getFilteredRevSrsCards({ tier: "all" });
+          const tierDefs = [
+            { id: "all", icon: "📚", label: "সব ডেক", sub: "সকল কার্ড", activeCls: "bg-emerald-500/20 border-emerald-400 text-emerald-200", idleCls: "glass-2 border-slate-700/80 text-slate-300" },
+            { id: "1", icon: "🔥", label: "Tier 1 · কোর", sub: "অবশ্যই পড়বে", activeCls: "bg-rose-500/20 border-rose-400 text-rose-200", idleCls: "glass-2 border-slate-700/80 text-slate-300" },
+            { id: "2", icon: "⚡", label: "Tier 2 · বুস্টার", sub: "স্কোর বাড়াবে", activeCls: "bg-amber-500/20 border-amber-400 text-amber-200", idleCls: "glass-2 border-slate-700/80 text-slate-300" },
+            { id: "3", icon: "📦", label: "Tier 3 · ডিপ", sub: "ব্যাকআপ/রেয়ার", activeCls: "bg-sky-500/20 border-sky-400 text-sky-200", idleCls: "glass-2 border-slate-700/80 text-slate-300" }
+          ];
+          return `
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-[11px] font-bold text-slate-400">
+                <span>🎯 কার্ড ডেক টিয়ার (FSRS প্রোগ্রেস অক্ষুণ্ণ)</span>
+                ${revSrsTierFilter !== "all" ? `<span class="text-emerald-400">সক্রিয়: Tier ${revSrsTierFilter}</span>` : ''}
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                ${tierDefs.map(td => {
+                  const subCards = td.id === "all" ? scopeAll : scopeAll.filter(c => String(c.tier || 2) === td.id);
+                  const s = computeRevSrsSummary(subCards);
+                  const isAct = String(revSrsTierFilter) === td.id;
+                  return `
+                    <button type="button" data-srs-tier="${td.id}" class="srs-tier-btn text-left rounded-xl border px-2.5 py-2 transition ${isAct ? td.activeCls : td.idleCls} hover:border-emerald-400/60">
+                      <div class="flex items-center justify-between gap-1">
+                        <span class="text-xs font-extrabold truncate">${td.icon} ${td.label}</span>
+                        <span class="text-[10px] font-mono font-bold opacity-80">${subCards.length}</span>
+                      </div>
+                      <div class="flex items-center justify-between gap-1 mt-0.5 text-[10px] opacity-80">
+                        <span class="truncate">${td.sub}</span>
+                        <span>${s.due > 0 ? `বাকি ${s.due}` : (s.fresh > 0 ? `নতুন ${s.fresh}` : `✓ ${s.mastered}`)}</span>
+                      </div>
+                    </button>
+                  `;
+                }).join("")}
+              </div>
+            </div>
+          `;
+        })()}
 
         <!-- Active Scope Indicator + 4 Stats -->
         <div class="space-y-2">
@@ -5388,6 +5440,13 @@ function bindRevSrsDashboardEvents() {
   };
   document.getElementById("btnSrsClearCh")?.addEventListener("click", clearSelection);
   document.getElementById("btnSrsClearScopeTop")?.addEventListener("click", clearSelection);
+  document.querySelectorAll(".srs-tier-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      revSrsTierFilter = btn.dataset.srsTier || "all";
+      try { localStorage.setItem("du_c_rev_srs_tier_v1", revSrsTierFilter); } catch {}
+      renderNotesTab();
+    });
+  });
   document.getElementById("btnSrsPickTopPyq")?.addEventListener("click", () => {
     const pyq = _revSrsPyqCache || (_revSrsPyqCache = computePyqStats());
     const top = [...(CURRICULUM.stickyNotes || [])]
@@ -5577,6 +5636,12 @@ function renderRevSrsArena() {
             <div class="flex flex-wrap items-center gap-1.5">
               <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-sky-500/15 text-sky-300 border border-sky-500/30">${escHtml(frontTitle)}</span>
               <span id="revSrsChapterBadge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold glass-2 ${hideChapterNow ? 'text-slate-400 italic' : 'text-slate-200'}">${hideChapterNow ? '🙈 অধ্যায় লুকানো' : escHtml(card.chapterTitle)}</span>
+              ${(() => {
+                const t = Number(card.tier) || 2;
+                const tCls = t === 1 ? 'bg-rose-500/15 text-rose-300 border-rose-500/35' : (t === 2 ? 'bg-amber-500/15 text-amber-300 border-amber-500/35' : 'bg-sky-500/15 text-sky-300 border-sky-500/35');
+                const tLbl = t === 1 ? '🔥 T1' : (t === 2 ? '⚡ T2' : '📦 T3');
+                return `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ${tCls}">${tLbl}</span>`;
+              })()}
               ${card.pyqTotal >= 5 ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">🔥 PYQ ${card.pyqTotal}×</span>` : ''}
             </div>
             <div class="flex items-center gap-1.5">
@@ -6758,9 +6823,9 @@ const DRILL_PREFS_KEY = "duc_math_drill_prefs_v35";
 let drillPrefs = (() => {
   try {
     const raw = localStorage.getItem(DRILL_PREFS_KEY);
-    if (raw) return { mod: "all", chapter: "all", kind: "all", leechOnly: false, timerOn: true, size: 15, ...JSON.parse(raw) };
+    if (raw) return { mod: "all", chapter: "all", kind: "all", tier: "all", leechOnly: false, timerOn: true, size: 15, ...JSON.parse(raw) };
   } catch (e) {}
-  return { mod: "all", chapter: "all", kind: "all", leechOnly: false, timerOn: true, size: 15 };
+  return { mod: "all", chapter: "all", kind: "all", tier: "all", leechOnly: false, timerOn: true, size: 15 };
 })();
 
 let drillSession = null;
@@ -6914,7 +6979,9 @@ function getFilteredDrillItems(opts = {}) {
   const mod = opts.mod !== undefined ? opts.mod : drillPrefs.mod;
   const chapter = opts.chapter !== undefined ? opts.chapter : drillPrefs.chapter;
   const kind = opts.kind !== undefined ? opts.kind : drillPrefs.kind;
+  const tier = String(opts.tier !== undefined ? opts.tier : (drillPrefs.tier || "all"));
   const leechOnly = opts.leechOnly !== undefined ? opts.leechOnly : drillPrefs.leechOnly;
+  if (tier !== "all") getRevisionSrsDeck();
 
   return items.filter(it => {
     if (leechOnly) {
@@ -6925,6 +6992,10 @@ function getFilteredDrillItems(opts = {}) {
     }
     if (kind === "core" && it.kind !== "core") return false;
     if (kind === "trap" && it.kind !== "trap") return false;
+    if (tier !== "all") {
+      const rc = _revSrsById && _revSrsById.get(it.cardId);
+      if (!rc || String(rc.tier || 2) !== tier) return false;
+    }
     return true;
   });
 }
@@ -7214,8 +7285,19 @@ function renderDrillTab() {
         `}
 
         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
-          <div class="flex items-center gap-1.5">
-            <span class="text-[11px] font-semibold text-[var(--muted)] mr-1">সেট:</span>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[11px] font-semibold text-[var(--muted)] mr-0.5">টিয়ার:</span>
+            ${[
+              { id: "all", label: "সব" },
+              { id: "1", label: "🔥 T1" },
+              { id: "2", label: "⚡ T2" },
+              { id: "3", label: "📦 T3" }
+            ].map(t => `
+              <button data-dtier="${t.id}" class="drill-tier-btn px-2 py-1 rounded-lg text-xs font-bold border transition ${String(drillPrefs.tier || "all") === t.id ? "bg-rose-500/20 border-rose-500/50 text-rose-700 dark:text-rose-300" : "drill-pill-idle"}">
+                ${t.label}
+              </button>
+            `).join("")}
+            <span class="text-[11px] font-semibold text-[var(--muted)] ml-2 mr-0.5">সেট:</span>
             ${[10, 15, 25, 0].map(sz => `
               <button data-dsize="${sz}" class="drill-size-btn px-2.5 py-1 rounded-lg text-xs font-bold border transition ${drillPrefs.size === sz ? "bg-sky-500/20 border-sky-500/50 text-sky-700 dark:text-sky-300" : "drill-pill-idle"}">
                 ${sz === 0 ? "সব" : sz}
@@ -7256,6 +7338,13 @@ function renderDrillTab() {
   root.querySelectorAll(".drill-kind-btn").forEach(btn => {
     btn.addEventListener("click", () => {
       drillPrefs.kind = btn.dataset.dkind;
+      saveDrillPrefs();
+      renderDrillTab();
+    });
+  });
+  root.querySelectorAll(".drill-tier-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      drillPrefs.tier = btn.dataset.dtier || "all";
       saveDrillPrefs();
       renderDrillTab();
     });
