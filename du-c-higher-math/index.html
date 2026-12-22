@@ -6881,6 +6881,28 @@ let drillPrefs = (() => {
   return base;
 })();
 let drillChapterQuery = "";
+let drillPresetFormOpen = false;
+const DRILL_PRESETS_KEY = "duc_math_drill_presets_v1";
+
+function loadDrillCustomPresets() {
+  try {
+    const raw = localStorage.getItem(DRILL_PRESETS_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter(p => p && p.id && p.name && Array.isArray(p.chapters) && p.chapters.length) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveDrillCustomPresets(list) {
+  try { localStorage.setItem(DRILL_PRESETS_KEY, JSON.stringify(list || [])); } catch (e) {}
+}
+
+function isSameChapterSet(a, b) {
+  if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+  const sa = new Set(a);
+  return b.every(x => sa.has(x));
+}
 
 let drillSession = null;
 let drillTimerHandle = null;
@@ -7493,8 +7515,39 @@ function renderDrillTab() {
               <button type="button" data-dpreset="traps" class="drill-preset-btn px-2 py-1 rounded-lg text-[11px] font-bold">🪤 Trap-বেশি</button>
               <button type="button" data-dpreset="weak" class="drill-preset-btn px-2 py-1 rounded-lg text-[11px] font-bold">🩸 দুর্বল (Lapse)</button>
               <button type="button" data-dpreset="random" class="drill-preset-btn px-2 py-1 rounded-lg text-[11px] font-bold">🎲 র‍্যান্ডম অধ্যায়</button>
+              <button type="button" id="drillSavePresetToggleBtn" class="px-2 py-1 rounded-lg text-[11px] font-bold border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20">+ প্রিসেট সেভ</button>
               ${selectedChapters.length > 0 ? `<button type="button" data-dpreset="clear" class="drill-preset-btn px-2 py-1 rounded-lg text-[11px] font-bold text-rose-600 dark:text-rose-400">সব বাদ</button>` : ""}
             </div>
+
+            ${drillPresetFormOpen ? `
+              <div class="drill-picker-box rounded-xl p-2.5 flex flex-wrap items-center gap-2">
+                <input id="drillNewPresetName" type="text" maxlength="40" placeholder="প্রিসেটের নাম (যেমন: Weak Geo, Final Revision)..." class="drill-search flex-1 min-w-[160px] px-3 py-1.5 rounded-lg text-xs focus:outline-none focus:border-emerald-500" />
+                <button type="button" id="drillNewPresetSaveBtn" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold">সেভ (${selectedChapters.length})</button>
+                <button type="button" id="drillNewPresetCancelBtn" class="px-2.5 py-1.5 rounded-lg drill-pill-idle border text-xs font-semibold">বাতিল</button>
+              </div>
+            ` : ""}
+
+            ${(() => {
+              const savedPresets = loadDrillCustomPresets();
+              if (!savedPresets.length) return "";
+              return `
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-[10px] font-bold text-[var(--muted)]">আমার প্রিসেট:</span>
+                  ${savedPresets.map(p => {
+                    const active = isSameChapterSet(selectedChapters, p.chapters);
+                    return `
+                      <div class="drill-ch-chip ${active ? "drill-ch-chip-on" : ""} inline-flex items-center rounded-lg overflow-hidden text-[11px] font-bold">
+                        <button type="button" data-dloadpreset="${escHtml(p.id)}" class="drill-loadpreset-btn px-2 py-1 flex items-center gap-1">
+                          <span>★ ${escHtml(p.name)}</span>
+                          <span class="opacity-70 tabular-nums">(${p.chapters.length})</span>
+                        </button>
+                        <button type="button" data-ddelpreset="${escHtml(p.id)}" title="প্রিসেট মুছো" class="drill-delpreset-btn px-1.5 py-1 opacity-70 hover:opacity-100 hover:text-rose-500">×</button>
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+              `;
+            })()}
 
             ${selectedChapters.length > 0 ? `
               <div class="flex flex-wrap gap-1.5">
@@ -7629,6 +7682,71 @@ function renderDrillTab() {
       }
       saveDrillPrefs();
       renderDrillTab();
+    });
+  });
+  document.getElementById("drillSavePresetToggleBtn")?.addEventListener("click", () => {
+    const sel = getDrillSelectedChapters();
+    if (!sel.length) {
+      drillPrefs.pickerMode = "multi";
+      saveDrillPrefs();
+      renderDrillTab();
+      showToast("আগে অন্তত ১টি অধ্যায় বাছো, তারপর প্রিসেট সেভ করো");
+      return;
+    }
+    drillPresetFormOpen = !drillPresetFormOpen;
+    renderDrillTab();
+    if (drillPresetFormOpen) setTimeout(() => document.getElementById("drillNewPresetName")?.focus(), 20);
+  });
+  document.getElementById("drillNewPresetCancelBtn")?.addEventListener("click", () => {
+    drillPresetFormOpen = false;
+    renderDrillTab();
+  });
+  const commitNewPreset = () => {
+    const nameEl = document.getElementById("drillNewPresetName");
+    const name = (nameEl?.value || "").trim();
+    const sel = getDrillSelectedChapters();
+    if (!sel.length) { showToast("কোনো অধ্যায় বাছাই করা হয়নি"); return; }
+    if (!name) { showToast("প্রিসেটের একটি নাম লেখো"); nameEl?.focus(); return; }
+    const list = loadDrillCustomPresets();
+    const existingIdx = list.findIndex(p => p.name.toLowerCase() === name.toLowerCase());
+    if (existingIdx >= 0) {
+      list[existingIdx] = { ...list[existingIdx], name, chapters: sel.slice() };
+    } else {
+      list.push({ id: "cp_" + Date.now(), name, chapters: sel.slice() });
+    }
+    saveDrillCustomPresets(list);
+    drillPresetFormOpen = false;
+    renderDrillTab();
+    showToast(`★ প্রিসেট সেভ হয়েছে: ${name} (${sel.length}টি অধ্যায়)`);
+  };
+  document.getElementById("drillNewPresetSaveBtn")?.addEventListener("click", commitNewPreset);
+  document.getElementById("drillNewPresetName")?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); commitNewPreset(); }
+    if (e.key === "Escape") { drillPresetFormOpen = false; renderDrillTab(); }
+  });
+  root.querySelectorAll(".drill-loadpreset-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const pid = btn.dataset.dloadpreset;
+      const p = loadDrillCustomPresets().find(x => x.id === pid);
+      if (!p) return;
+      drillPrefs.leechOnly = false;
+      drillPrefs.mod = "all";
+      setDrillSelectedChapters(p.chapters);
+      drillPresetFormOpen = false;
+      saveDrillPrefs();
+      renderDrillTab();
+      showToast(`★ লোড হয়েছে: ${p.name} (${p.chapters.length}টি অধ্যায়)`);
+    });
+  });
+  root.querySelectorAll(".drill-delpreset-btn").forEach(btn => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const pid = btn.dataset.ddelpreset;
+      const list = loadDrillCustomPresets();
+      const target = list.find(x => x.id === pid);
+      saveDrillCustomPresets(list.filter(x => x.id !== pid));
+      renderDrillTab();
+      if (target) showToast(`মুছে ফেলা হয়েছে: ${target.name}`);
     });
   });
   const searchEl = document.getElementById("drillChapterSearch");
