@@ -6865,7 +6865,7 @@ const DRILL_SEEN_KEY = "duc_math_drill_seen_v35";
 const DRILL_PREFS_KEY = "duc_math_drill_prefs_v35";
 
 let drillPrefs = (() => {
-  const base = { mod: "all", chapter: "all", chapters: [], pickerMode: "dropdown", kind: "all", tier: "all", leechOnly: false, timerOn: true, size: 15 };
+  const base = { mod: "all", chapter: "all", chapters: [], pickerMode: "dropdown", rankMode: "weighted", kind: "all", tier: "all", leechOnly: false, timerOn: true, size: 15 };
   try {
     const raw = localStorage.getItem(DRILL_PREFS_KEY);
     if (raw) {
@@ -7217,6 +7217,68 @@ function shuffleArr(arr) {
   return a;
 }
 
+function orderDrillPool(pool, rankMode) {
+  const mode = rankMode || "weighted";
+  if (mode === "random" || pool.length <= 1) return shuffleArr(pool);
+
+  // Determine ordered chapter rank list
+  const sel = getDrillSelectedChapters();
+  const byCh = new Map();
+  for (const it of pool) {
+    if (!byCh.has(it.lessonId)) byCh.set(it.lessonId, []);
+    byCh.get(it.lessonId).push(it);
+  }
+  const orderedLids = [];
+  if (sel.length && !drillPrefs.leechOnly) {
+    for (const lid of sel) {
+      if (byCh.has(lid)) orderedLids.push(lid);
+    }
+  }
+  for (const lid of byCh.keys()) {
+    if (!orderedLids.includes(lid)) orderedLids.push(lid);
+  }
+
+  const buckets = orderedLids.map(lid => ({
+    lid,
+    items: shuffleArr(byCh.get(lid)),
+    ptr: 0
+  }));
+
+  const ordered = [];
+  if (mode === "sequential") {
+    for (const b of buckets) {
+      for (const it of b.items) ordered.push(it);
+    }
+  } else if (mode === "weighted") {
+    const n = buckets.length;
+    let added = true;
+    while (added) {
+      added = false;
+      for (let bi = 0; bi < n; bi++) {
+        const b = buckets[bi];
+        const weight = Math.max(1, n - bi);
+        for (let w = 0; w < weight && b.ptr < b.items.length; w++) {
+          ordered.push(b.items[b.ptr++]);
+          added = true;
+        }
+      }
+    }
+  } else {
+    // roundrobin
+    let added = true;
+    while (added) {
+      added = false;
+      for (const b of buckets) {
+        if (b.ptr < b.items.length) {
+          ordered.push(b.items[b.ptr++]);
+          added = true;
+        }
+      }
+    }
+  }
+  return ordered;
+}
+
 function startDrillSession() {
   stopDrillTimer();
   const pool = getFilteredDrillItems();
@@ -7224,9 +7286,9 @@ function startDrillSession() {
     showToast("এই ফিল্টারে কোনো ড্রিল প্রশ্ন নেই");
     return;
   }
-  const shuffled = shuffleArr(pool);
-  const limit = drillPrefs.size > 0 ? Math.min(drillPrefs.size, shuffled.length) : shuffled.length;
-  const queue = shuffled.slice(0, limit).map(it => {
+  const orderedPool = orderDrillPool(pool, drillPrefs.rankMode || "weighted");
+  const limit = drillPrefs.size > 0 ? Math.min(drillPrefs.size, orderedPool.length) : orderedPool.length;
+  const queue = orderedPool.slice(0, limit).map(it => {
     const varIdx = pickDrillVariantIdx(it);
     const v = it.variants[varIdx];
     const order = shuffleArr([0, 1, 2, 3]);
@@ -7551,11 +7613,13 @@ function renderDrillTab() {
 
             ${selectedChapters.length > 0 ? `
               <div class="flex flex-wrap gap-1.5">
-                ${selectedChapters.map(lid => `
-                  <button type="button" data-drmch="${lid}" class="drill-rmch-btn inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">
+                ${selectedChapters.map((lid, idx) => `
+                  <span class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">
+                    ${selectedChapters.length > 1 ? `<span class="opacity-75 mr-0.5 tabular-nums">#${idx + 1}</span>` : ""}
                     <span>${escHtml(titleMap[lid] || lid)}</span>
-                    <span class="opacity-75">×</span>
-                  </button>
+                    ${idx > 0 ? `<button type="button" data-dmoveup="${lid}" title="আগে নাও" class="drill-moveup-btn ml-0.5 opacity-75 hover:opacity-100">←</button>` : ""}
+                    <button type="button" data-drmch="${lid}" title="বাদ দাও" class="drill-rmch-btn ml-0.5 opacity-75 hover:opacity-100 hover:text-rose-500">×</button>
+                  </span>
                 `).join("")}
               </div>
             ` : ""}
@@ -7567,6 +7631,20 @@ function renderDrillTab() {
             ` : ""}
           </div>
         `}
+
+        <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[var(--border)]">
+          <span class="text-[11px] font-semibold text-[var(--muted)] mr-0.5">আসার ক্রম:</span>
+          ${[
+            ["sequential", "1️⃣ সিরিয়াল"],
+            ["weighted", "⚖️ র‍্যাঙ্ক ওয়েটেড"],
+            ["roundrobin", "🔀 পালাক্রমে"],
+            ["random", "🎲 র‍্যান্ডম"]
+          ].map(([m, label]) => `
+            <button type="button" data-drank="${m}" class="drill-rank-btn px-2 py-1 rounded-lg text-xs font-bold border transition ${(drillPrefs.rankMode || "weighted") === m ? "bg-indigo-500/20 border-indigo-500/50 text-indigo-700 dark:text-indigo-300" : "drill-pill-idle"}">
+              ${label}
+            </button>
+          `).join("")}
+        </div>
 
         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
           <div class="flex flex-wrap items-center gap-1.5">
@@ -7638,6 +7716,26 @@ function renderDrillTab() {
     showToast(`🎲 নির্বাচিত: ${titleMap[pick] || pick}`);
   };
   document.getElementById("drillRandomChBtn")?.addEventListener("click", pickRandomChapter);
+  root.querySelectorAll(".drill-rank-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      drillPrefs.rankMode = btn.dataset.drank || "weighted";
+      saveDrillPrefs();
+      renderDrillTab();
+    });
+  });
+  root.querySelectorAll(".drill-moveup-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const lid = btn.dataset.dmoveup;
+      const arr = getDrillSelectedChapters().slice();
+      const i = arr.indexOf(lid);
+      if (i > 0) {
+        [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]];
+        setDrillSelectedChapters(arr);
+        saveDrillPrefs();
+        renderDrillTab();
+      }
+    });
+  });
   root.querySelectorAll(".drill-rmch-btn").forEach(btn => {
     btn.addEventListener("click", () => {
       const lid = btn.dataset.drmch;
