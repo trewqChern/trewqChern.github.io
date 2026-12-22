@@ -328,6 +328,43 @@ tailwind.config = {
     html:not(.dark) .drill-banner-ok { color: #065f46; }
     html:not(.dark) .drill-banner-warn { color: #92400e; }
     html:not(.dark) .drill-banner-bad { color: #9f1239; }
+
+    .drill-picker-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .drill-search {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .drill-search::placeholder { color: var(--muted); }
+    .drill-ch-chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      transition: border-color 0.12s, background 0.12s;
+    }
+    .drill-ch-chip:hover { border-color: rgba(16, 185, 129, 0.55); }
+    .drill-ch-chip-on {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: #10b981;
+      color: #d1fae5;
+    }
+    html:not(.dark) .drill-ch-chip-on { color: #065f46; }
+    .drill-ch-play {
+      background: rgba(16, 185, 129, 0.14);
+      color: #10b981;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+    .drill-ch-play:hover { background: #10b981; color: #ffffff; }
+    .drill-preset-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .drill-preset-btn:hover { border-color: rgba(245, 158, 11, 0.55); }
+
 </style>
 </head>
 <body class="min-h-screen pb-24 md:pb-10">
@@ -6828,12 +6865,22 @@ const DRILL_SEEN_KEY = "duc_math_drill_seen_v35";
 const DRILL_PREFS_KEY = "duc_math_drill_prefs_v35";
 
 let drillPrefs = (() => {
+  const base = { mod: "all", chapter: "all", chapters: [], pickerMode: "dropdown", kind: "all", tier: "all", leechOnly: false, timerOn: true, size: 15 };
   try {
     const raw = localStorage.getItem(DRILL_PREFS_KEY);
-    if (raw) return { mod: "all", chapter: "all", kind: "all", tier: "all", leechOnly: false, timerOn: true, size: 15, ...JSON.parse(raw) };
+    if (raw) {
+      const parsed = { ...base, ...JSON.parse(raw) };
+      if (!Array.isArray(parsed.chapters)) parsed.chapters = [];
+      if (!parsed.chapters.length && parsed.chapter && parsed.chapter !== "all") {
+        parsed.chapters = [parsed.chapter];
+      }
+      if (parsed.pickerMode !== "multi" && parsed.pickerMode !== "dropdown") parsed.pickerMode = "dropdown";
+      return parsed;
+    }
   } catch (e) {}
-  return { mod: "all", chapter: "all", kind: "all", tier: "all", leechOnly: false, timerOn: true, size: 15 };
+  return base;
 })();
+let drillChapterQuery = "";
 
 let drillSession = null;
 let drillTimerHandle = null;
@@ -6979,12 +7026,46 @@ function getDrillLeechCardIds() {
   return set;
 }
 
+function getDrillSelectedChapters() {
+  if (Array.isArray(drillPrefs.chapters) && drillPrefs.chapters.length) return drillPrefs.chapters;
+  if (drillPrefs.chapter && drillPrefs.chapter !== "all") return [drillPrefs.chapter];
+  return [];
+}
+
+function setDrillSelectedChapters(arr) {
+  const uniq = Array.from(new Set((arr || []).filter(Boolean)));
+  drillPrefs.chapters = uniq;
+  drillPrefs.chapter = uniq.length === 1 ? uniq[0] : "all";
+}
+
+function getDrillChapterStats(items, kind, tier) {
+  const stats = {};
+  const leechSet = getDrillLeechCardIds();
+  if (tier !== "all") getRevisionSrsDeck();
+  for (const it of items) {
+    if (kind === "core" && it.kind !== "core") continue;
+    if (kind === "trap" && it.kind !== "trap") continue;
+    if (tier !== "all") {
+      const rc = _revSrsById && _revSrsById.get(it.cardId);
+      if (!rc || !matchesTierFilter(rc.tier, tier)) continue;
+    }
+    const lid = it.lessonId;
+    if (!stats[lid]) stats[lid] = { total: 0, traps: 0, pyq: 0, leech: 0 };
+    stats[lid].total++;
+    if (it.kind === "trap") stats[lid].traps++;
+    stats[lid].pyq += (it.variants || []).filter(v => v.pyq).length;
+    if (leechSet.has(it.cardId)) stats[lid].leech++;
+  }
+  return stats;
+}
+
 function getFilteredDrillItems(opts = {}) {
   const items = (MATH_DRILLS && MATH_DRILLS.items) || [];
   const modMap = getDrillLessonModMap();
   const leechSet = getDrillLeechCardIds();
   const mod = opts.mod !== undefined ? opts.mod : drillPrefs.mod;
-  const chapter = opts.chapter !== undefined ? opts.chapter : drillPrefs.chapter;
+  const chapters = opts.chapters !== undefined ? opts.chapters : (opts.chapter !== undefined ? (opts.chapter === "all" ? [] : [opts.chapter]) : getDrillSelectedChapters());
+  const chSet = chapters && chapters.length ? new Set(chapters) : null;
   const kind = opts.kind !== undefined ? opts.kind : drillPrefs.kind;
   const tier = String(opts.tier !== undefined ? opts.tier : (drillPrefs.tier || "all"));
   const leechOnly = opts.leechOnly !== undefined ? opts.leechOnly : drillPrefs.leechOnly;
@@ -6993,9 +7074,10 @@ function getFilteredDrillItems(opts = {}) {
   return items.filter(it => {
     if (leechOnly) {
       if (!leechSet.has(it.cardId)) return false;
-    } else {
-      if (mod !== "all" && modMap[it.lessonId] !== mod) return false;
-      if (chapter !== "all" && it.lessonId !== chapter) return false;
+    } else if (chSet) {
+      if (!chSet.has(it.lessonId)) return false;
+    } else if (mod !== "all" && modMap[it.lessonId] !== mod) {
+      return false;
     }
     if (kind === "core" && it.kind !== "core") return false;
     if (kind === "trap" && it.kind !== "trap") return false;
@@ -7004,6 +7086,103 @@ function getFilteredDrillItems(opts = {}) {
       if (!rc || !matchesTierFilter(rc.tier, tier)) return false;
     }
     return true;
+  });
+}
+
+function renderDrillPickerListHtml(allItems, modMap, titleMap, chStats) {
+  const q = (drillChapterQuery || "").trim().toLowerCase();
+  const selectedSet = new Set(getDrillSelectedChapters());
+  const modOrder = ["mod_geo", "mod_trig", "mod_calc", "mod_alg", "mod_applied"];
+  const modLabels = { mod_geo: "Geo", mod_trig: "Trig", mod_calc: "Calc", mod_alg: "Algebra", mod_applied: "Applied" };
+  const byMod = {};
+  for (const m of modOrder) byMod[m] = [];
+  const allLids = Array.from(new Set(allItems.map(it => it.lessonId)));
+  for (const lid of allLids) {
+    const m = modMap[lid] || "mod_applied";
+    if (drillPrefs.mod !== "all" && m !== drillPrefs.mod) continue;
+    const title = titleMap[lid] || lid;
+    if (q && !title.toLowerCase().includes(q) && !lid.toLowerCase().includes(q)) continue;
+    if (!byMod[m]) byMod[m] = [];
+    byMod[m].push({ lid, title, st: chStats[lid] || { total: 0, traps: 0, pyq: 0, leech: 0 } });
+  }
+  const sections = modOrder.filter(m => byMod[m] && byMod[m].length);
+  if (!sections.length) {
+    return `<div class="text-xs text-[var(--muted)] text-center py-3">কোনো অধ্যায় পাওয়া যায়নি</div>`;
+  }
+  return sections.map(m => {
+    const list = byMod[m];
+    const allInModSelected = list.every(x => selectedSet.has(x.lid));
+    return `
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between px-0.5">
+          <span class="text-[11px] font-bold text-[var(--muted)] uppercase tracking-wide">${modLabels[m] || m} (${list.length})</span>
+          <button type="button" data-dmodtoggle="${m}" class="drill-modtoggle-btn text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline">
+            ${allInModSelected ? "সব বাদ" : "সব বাছো"}
+          </button>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          ${list.map(x => {
+            const on = selectedSet.has(x.lid);
+            const badges = [];
+            if (x.st.pyq > 0) badges.push(`🎯${x.st.pyq}`);
+            if (x.st.leech > 0) badges.push(`🩸${x.st.leech}`);
+            return `
+              <div class="drill-ch-chip ${on ? "drill-ch-chip-on" : ""} inline-flex items-center rounded-xl overflow-hidden text-xs">
+                <button type="button" data-dch="${x.lid}" class="drill-ch-toggle-btn px-2.5 py-1.5 flex items-center gap-1.5 font-semibold text-left">
+                  <span class="w-3.5 h-3.5 rounded flex items-center justify-center border text-[10px] leading-none ${on ? "bg-emerald-500 border-emerald-500 text-white" : "border-[var(--border)]"}">${on ? "✓" : ""}</span>
+                  <span>${escHtml(x.title)}</span>
+                  <span class="opacity-70 font-bold tabular-nums">(${x.st.total})</span>
+                  ${badges.length ? `<span class="text-[10px] opacity-85">${badges.join(" ")}</span>` : ""}
+                </button>
+                <button type="button" data-dplay="${x.lid}" title="এই অধ্যায় দিয়ে সাথে সাথে ড্রিল শুরু" class="drill-ch-play px-2 py-1.5 text-[10px] font-bold transition ${x.st.total === 0 ? "opacity-35 pointer-events-none" : ""}">▶</button>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      </div>
+    `;
+  }).join(`<div class="border-t border-[var(--border)]/70 my-2"></div>`);
+}
+
+function bindDrillPickerListEvents(root, allItems, modMap, titleMap, chStats) {
+  root.querySelectorAll(".drill-ch-toggle-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const lid = btn.dataset.dch;
+      const cur = new Set(getDrillSelectedChapters());
+      if (cur.has(lid)) cur.delete(lid); else cur.add(lid);
+      drillPrefs.leechOnly = false;
+      setDrillSelectedChapters(Array.from(cur));
+      saveDrillPrefs();
+      renderDrillTab();
+    });
+  });
+  root.querySelectorAll(".drill-ch-play").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const lid = btn.dataset.dplay;
+      drillPrefs.leechOnly = false;
+      setDrillSelectedChapters([lid]);
+      saveDrillPrefs();
+      startDrillSession();
+    });
+  });
+  root.querySelectorAll(".drill-modtoggle-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const m = btn.dataset.dmodtoggle;
+      const q = (drillChapterQuery || "").trim().toLowerCase();
+      const targetLids = Array.from(new Set(allItems.map(it => it.lessonId))).filter(lid => {
+        if ((modMap[lid] || "mod_applied") !== m) return false;
+        const title = titleMap[lid] || lid;
+        return !q || title.toLowerCase().includes(q) || lid.toLowerCase().includes(q);
+      });
+      const cur = new Set(getDrillSelectedChapters());
+      const allOn = targetLids.length > 0 && targetLids.every(lid => cur.has(lid));
+      if (allOn) targetLids.forEach(lid => cur.delete(lid));
+      else targetLids.forEach(lid => cur.add(lid));
+      drillPrefs.leechOnly = false;
+      setDrillSelectedChapters(Array.from(cur));
+      saveDrillPrefs();
+      renderDrillTab();
+    });
   });
 }
 
@@ -7218,14 +7397,17 @@ function renderDrillTab() {
   const trapInPool = filteredPool.filter(x => x.kind === "trap").length;
   const pyqInPool = filteredPool.reduce((acc, it) => acc + (it.variants || []).filter(v => v.pyq).length, 0);
 
+  const chStats = getDrillChapterStats(allItems, drillPrefs.kind, String(drillPrefs.tier || "all"));
+  const selectedChapters = getDrillSelectedChapters();
   const chCounts = {};
   for (const it of allItems) {
     if (drillPrefs.mod === "all" || modMap[it.lessonId] === drillPrefs.mod) {
-      chCounts[it.lessonId] = (chCounts[it.lessonId] || 0) + 1;
+      chCounts[it.lessonId] = (chStats[it.lessonId] && chStats[it.lessonId].total) || 0;
     }
   }
+  const singleChVal = selectedChapters.length === 1 ? selectedChapters[0] : "all";
   const chOptions = Object.keys(chCounts).map(lid => `
-    <option value="${lid}" ${drillPrefs.chapter === lid ? "selected" : ""}>${escHtml(titleMap[lid] || lid)} (${chCounts[lid]})</option>
+    <option value="${lid}" ${singleChVal === lid ? "selected" : ""}>${escHtml(titleMap[lid] || lid)} (${chCounts[lid]})</option>
   `).join("");
 
   root.innerHTML = `
@@ -7266,28 +7448,70 @@ function renderDrillTab() {
             Reflex কার্ডে যেগুলোতে <strong>lapses ≥ 2</strong> হয়েছে, সেগুলোর ড্রিল ও ফাঁদ এখানে দেখাবে।
           </div>
         ` : `
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <div>
-              <label class="block text-[11px] font-semibold text-[var(--muted)] mb-1">অধ্যায়</label>
-              <select id="drillChapterSelect" class="w-full px-3 py-2 rounded-xl text-sm font-medium border drill-select focus:outline-none focus:border-emerald-500">
-                <option value="all" ${drillPrefs.chapter === "all" ? "selected" : ""}>সব অধ্যায় (${Object.values(chCounts).reduce((a,b)=>a+b,0)})</option>
-                ${chOptions}
-              </select>
+          <div class="space-y-2.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label class="text-[11px] font-semibold text-[var(--muted)]">অধ্যায় বাছাই${selectedChapters.length > 0 ? ` (${selectedChapters.length}টি)` : ""}</label>
+                  <div class="inline-flex rounded-lg overflow-hidden border border-[var(--border)] text-[10px] font-bold">
+                    <button type="button" data-dpickmode="dropdown" class="drill-pickmode-btn px-2 py-0.5 ${drillPrefs.pickerMode !== "multi" ? "bg-emerald-500 text-white" : "drill-pill-idle"}">ড্রপডাউন</button>
+                    <button type="button" data-dpickmode="multi" class="drill-pickmode-btn px-2 py-0.5 ${drillPrefs.pickerMode === "multi" ? "bg-emerald-500 text-white" : "drill-pill-idle"}">একাধিক + সার্চ</button>
+                  </div>
+                </div>
+                ${drillPrefs.pickerMode !== "multi" ? `
+                  <div class="flex gap-1.5">
+                    <select id="drillChapterSelect" class="w-full px-3 py-2 rounded-xl text-sm font-medium border drill-select focus:outline-none focus:border-emerald-500">
+                      <option value="all" ${selectedChapters.length === 0 ? "selected" : ""}>${selectedChapters.length > 1 ? `নির্বাচিত ${selectedChapters.length}টি অধ্যায়` : `সব অধ্যায় (${Object.values(chCounts).reduce((a,b)=>a+b,0)})`}</option>
+                      ${chOptions}
+                    </select>
+                    <button type="button" id="drillRandomChBtn" title="যেকোনো একটি অধ্যায়" class="shrink-0 px-2.5 py-2 rounded-xl drill-pill-idle border text-sm font-bold" aria-label="Random chapter">🎲</button>
+                  </div>
+                ` : `
+                  <input id="drillChapterSearch" type="search" value="${escHtml(drillChapterQuery)}" placeholder="অধ্যায় খুঁজুন (যেমন: পরাবৃত্ত, circle, limit)..." class="drill-search w-full px-3 py-2 rounded-xl text-sm focus:outline-none focus:border-emerald-500" />
+                `}
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-[var(--muted)] mb-1">প্রশ্নের ধরন (উত্তর দেওয়ার আগে লুকানো)</label>
+                <div class="grid grid-cols-3 gap-1.5">
+                  ${[
+                    { id: "all", label: "সব" },
+                    { id: "core", label: "Core" },
+                    { id: "trap", label: "Traps" }
+                  ].map(k => `
+                    <button data-dkind="${k.id}" class="drill-kind-btn py-2 rounded-xl text-xs font-bold border transition ${drillPrefs.kind === k.id ? "bg-amber-500/20 border-amber-500/50 text-amber-700 dark:text-amber-300" : "drill-pill-idle"}">
+                      ${k.label}
+                    </button>
+                  `).join("")}
+                </div>
+              </div>
             </div>
-            <div>
-              <label class="block text-[11px] font-semibold text-[var(--muted)] mb-1">প্রশ্নের ধরন (উত্তর দেওয়ার আগে লুকানো)</label>
-              <div class="grid grid-cols-3 gap-1.5">
-                ${[
-                  { id: "all", label: "সব" },
-                  { id: "core", label: "Core" },
-                  { id: "trap", label: "Traps" }
-                ].map(k => `
-                  <button data-dkind="${k.id}" class="drill-kind-btn py-2 rounded-xl text-xs font-bold border transition ${drillPrefs.kind === k.id ? "bg-amber-500/20 border-amber-500/50 text-amber-700 dark:text-amber-300" : "drill-pill-idle"}">
-                    ${k.label}
+
+            <!-- Quick-Select Chapter Presets -->
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[10px] font-bold text-[var(--muted)]">দ্রুত বাছাই:</span>
+              <button type="button" data-dpreset="pyq" class="drill-preset-btn px-2 py-1 rounded-lg text-[11px] font-bold">🎯 DU PYQ</button>
+              <button type="button" data-dpreset="traps" class="drill-preset-btn px-2 py-1 rounded-lg text-[11px] font-bold">🪤 Trap-বেশি</button>
+              <button type="button" data-dpreset="weak" class="drill-preset-btn px-2 py-1 rounded-lg text-[11px] font-bold">🩸 দুর্বল (Lapse)</button>
+              <button type="button" data-dpreset="random" class="drill-preset-btn px-2 py-1 rounded-lg text-[11px] font-bold">🎲 র‍্যান্ডম অধ্যায়</button>
+              ${selectedChapters.length > 0 ? `<button type="button" data-dpreset="clear" class="drill-preset-btn px-2 py-1 rounded-lg text-[11px] font-bold text-rose-600 dark:text-rose-400">সব বাদ</button>` : ""}
+            </div>
+
+            ${selectedChapters.length > 0 ? `
+              <div class="flex flex-wrap gap-1.5">
+                ${selectedChapters.map(lid => `
+                  <button type="button" data-drmch="${lid}" class="drill-rmch-btn inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">
+                    <span>${escHtml(titleMap[lid] || lid)}</span>
+                    <span class="opacity-75">×</span>
                   </button>
                 `).join("")}
               </div>
-            </div>
+            ` : ""}
+
+            ${drillPrefs.pickerMode === "multi" ? `
+              <div id="drillPickerList" class="drill-picker-box rounded-xl p-2.5 max-h-60 overflow-y-auto space-y-2.5">
+                ${renderDrillPickerListHtml(allItems, modMap, titleMap, chStats)}
+              </div>
+            ` : ""}
           </div>
         `}
 
@@ -7327,7 +7551,7 @@ function renderDrillTab() {
     btn.addEventListener("click", () => {
       drillPrefs.leechOnly = false;
       drillPrefs.mod = btn.dataset.dmod;
-      drillPrefs.chapter = "all";
+      setDrillSelectedChapters([]);
       saveDrillPrefs();
       renderDrillTab();
     });
@@ -7338,10 +7562,85 @@ function renderDrillTab() {
     renderDrillTab();
   });
   document.getElementById("drillChapterSelect")?.addEventListener("change", (e) => {
-    drillPrefs.chapter = e.target.value;
+    const val = e.target.value;
+    setDrillSelectedChapters(val === "all" ? [] : [val]);
     saveDrillPrefs();
     renderDrillTab();
   });
+  root.querySelectorAll(".drill-pickmode-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      drillPrefs.pickerMode = btn.dataset.dpickmode === "multi" ? "multi" : "dropdown";
+      saveDrillPrefs();
+      renderDrillTab();
+    });
+  });
+  const pickRandomChapter = () => {
+    const cands = Object.keys(chCounts).filter(lid => chCounts[lid] > 0);
+    if (!cands.length) { showToast("কোনো অধ্যায় পাওয়া যায়নি"); return; }
+    const pick = cands[Math.floor(Math.random() * cands.length)];
+    drillPrefs.leechOnly = false;
+    setDrillSelectedChapters([pick]);
+    saveDrillPrefs();
+    renderDrillTab();
+    showToast(`🎲 নির্বাচিত: ${titleMap[pick] || pick}`);
+  };
+  document.getElementById("drillRandomChBtn")?.addEventListener("click", pickRandomChapter);
+  root.querySelectorAll(".drill-rmch-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const lid = btn.dataset.drmch;
+      setDrillSelectedChapters(getDrillSelectedChapters().filter(x => x !== lid));
+      saveDrillPrefs();
+      renderDrillTab();
+    });
+  });
+  root.querySelectorAll(".drill-preset-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const preset = btn.dataset.dpreset;
+      const allLids = Array.from(new Set(allItems.map(it => it.lessonId)));
+      if (preset === "clear") {
+        setDrillSelectedChapters([]);
+      } else if (preset === "random") {
+        pickRandomChapter();
+        return;
+      } else if (preset === "pyq") {
+        const lids = allLids.filter(lid => chStats[lid] && chStats[lid].pyq > 0);
+        if (!lids.length) { showToast("এই ফিল্টারে কোনো PYQ অধ্যায় নেই"); return; }
+        drillPrefs.leechOnly = false;
+        drillPrefs.mod = "all";
+        setDrillSelectedChapters(lids);
+        showToast(`🎯 ${lids.length}টি PYQ অধ্যায় নির্বাচিত`);
+      } else if (preset === "traps") {
+        const lids = allLids
+          .filter(lid => chStats[lid] && chStats[lid].traps >= 6)
+          .sort((a, b) => (chStats[b].traps || 0) - (chStats[a].traps || 0));
+        const pick = lids.length ? lids : allLids.filter(lid => chStats[lid] && chStats[lid].traps > 0).sort((a, b) => chStats[b].traps - chStats[a].traps).slice(0, 8);
+        if (!pick.length) { showToast("এই ফিল্টারে কোনো Trap অধ্যায় নেই"); return; }
+        drillPrefs.leechOnly = false;
+        drillPrefs.mod = "all";
+        setDrillSelectedChapters(pick);
+        showToast(`🪤 ${pick.length}টি Trap-বেশি অধ্যায় নির্বাচিত`);
+      } else if (preset === "weak") {
+        const lids = allLids.filter(lid => chStats[lid] && chStats[lid].leech > 0);
+        if (!lids.length) { showToast("এখনো কোনো দুর্বল (lapses ≥ 2) অধ্যায় নেই"); return; }
+        drillPrefs.leechOnly = false;
+        drillPrefs.mod = "all";
+        setDrillSelectedChapters(lids);
+        showToast(`🩸 ${lids.length}টি দুর্বল অধ্যায় নির্বাচিত`);
+      }
+      saveDrillPrefs();
+      renderDrillTab();
+    });
+  });
+  const searchEl = document.getElementById("drillChapterSearch");
+  const listEl = document.getElementById("drillPickerList");
+  if (searchEl && listEl) {
+    searchEl.addEventListener("input", () => {
+      drillChapterQuery = searchEl.value;
+      listEl.innerHTML = renderDrillPickerListHtml(allItems, modMap, titleMap, chStats);
+      bindDrillPickerListEvents(listEl, allItems, modMap, titleMap, chStats);
+    });
+  }
+  if (listEl) bindDrillPickerListEvents(listEl, allItems, modMap, titleMap, chStats);
   root.querySelectorAll(".drill-kind-btn").forEach(btn => {
     btn.addEventListener("click", () => {
       drillPrefs.kind = btn.dataset.dkind;
