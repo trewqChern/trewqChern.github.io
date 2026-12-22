@@ -4891,7 +4891,22 @@ function buildTimedChapterPlan(lessonIds, minutes, fitToBudget = true, rankMode 
   }
 
   const ordered = [];
-  if (rankMode === "sequential") {
+  if (rankMode === "global_weight") {
+    // Chapter-rank-agnostic global weight: Due/Leech + Tier + Lapses + PYQ density across all selected chapters
+    const pyqStats = _revSrsPyqCache || (_revSrsPyqCache = computePyqStats());
+    const flat = [];
+    for (const arr of byChapter.values()) {
+      for (const x of arr) {
+        const r = getRevSrsRec(x.c.id);
+        const tierBoost = x.c.tier === 1 ? 25 : (x.c.tier === 2 ? 12 : 0);
+        const lapseBoost = Math.min(20, ((r && r.lapses) || 0) * 6);
+        const pyqBoost = Math.min(6, Math.round(((pyqStats.byLesson[x.c.lessonId]?.total) || 0) * 0.5));
+        flat.push({ id: x.c.id, score: x.prio + tierBoost + lapseBoost + pyqBoost });
+      }
+    }
+    flat.sort((a, b) => b.score - a.score);
+    for (const f of flat) ordered.push(f.id);
+  } else if (rankMode === "sequential") {
     // Strict Rank Order: finish Rank #1 chapter completely, then Rank #2, then Rank #3...
     for (const b of buckets) {
       for (const id of b.items) ordered.push(id);
@@ -4963,7 +4978,7 @@ function startTimedChapterSrsSession(withTimer = true) {
     return;
   }
   stopRevSrsTimer();
-  const rankTag = revSrsRankMode === "sequential" ? "সিরিয়াল" : (revSrsRankMode === "weighted" ? "র‍্যাঙ্ক ওয়েটেড" : "রাউন্ড-রবিন");
+  const rankTag = revSrsRankMode === "global_weight" ? "গুরুত্ব ওয়েটেড" : (revSrsRankMode === "sequential" ? "সিরিয়াল" : (revSrsRankMode === "weighted" ? "র‍্যাঙ্ক ওয়েটেড" : "রাউন্ড-রবিন"));
   const chNames = lids.map(id => (CURRICULUM.stickyNotes || []).find(x => x.lessonId === id)?.title || id);
   const title = withTimer
     ? (lids.length === 1 ? `⏱️ ${mins} মি. · ${chNames[0]}` : `⏱️ ${mins} মি. · ${lids.length} অধ্যায় (${rankTag})`)
@@ -5309,6 +5324,7 @@ function renderRevSrsDashboardHtml() {
                 ${[
                   ["sequential", "1️⃣ সিরিয়াল"],
                   ["weighted", "⚖️ র‍্যাঙ্ক ওয়েটেড"],
+                  ["global_weight", "🎯 গুরুত্ব ওয়েটেড"],
                   ["roundrobin", "🔀 পালাক্রমে"]
                 ].map(([mode, lbl]) => `
                   <button type="button" data-rankmode="${mode}" class="srs-rank-mode px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${revSrsRankMode === mode ? 'bg-cyan-600 text-white border-cyan-400' : 'glass-2 text-slate-300 border-slate-800'}">${lbl}</button>
@@ -6900,8 +6916,7 @@ function saveDrillCustomPresets(list) {
 
 function isSameChapterSet(a, b) {
   if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
-  const sa = new Set(a);
-  return b.every(x => sa.has(x));
+  return a.every((x, i) => x === b[i]);
 }
 
 let drillSession = null;
@@ -7058,6 +7073,7 @@ function setDrillSelectedChapters(arr) {
   const uniq = Array.from(new Set((arr || []).filter(Boolean)));
   drillPrefs.chapters = uniq;
   drillPrefs.chapter = uniq.length === 1 ? uniq[0] : "all";
+  if (!uniq.length) drillPresetFormOpen = false;
 }
 
 function getDrillChapterStats(items, kind, tier) {
@@ -7220,6 +7236,27 @@ function shuffleArr(arr) {
 function orderDrillPool(pool, rankMode) {
   const mode = rankMode || "weighted";
   if (mode === "random" || pool.length <= 1) return shuffleArr(pool);
+  if (mode === "global_weight") {
+    // Chapter-rank-agnostic global weight: Tier + DU PYQ + Reflex Lapses + Trap + Unseen freshness
+    getRevisionSrsDeck();
+    const srs = (state && state.revSrs) || {};
+    const seen = getDrillSeenMap();
+    const scored = pool.map(it => {
+      const rc = _revSrsById && _revSrsById.get(it.cardId);
+      const tier = rc ? rc.tier : 2;
+      const tierScore = tier === 1 ? 40 : (tier === 2 ? 20 : 0);
+      const pyqCount = (it.variants || []).filter(v => v.pyq).length;
+      const pyqScore = pyqCount > 0 ? (22 + Math.min(8, (pyqCount - 1) * 4)) : 0;
+      const rec = srs[it.cardId];
+      const lapseScore = rec ? Math.min(35, (rec.lapses || 0) * 12 + (rec.state === "relearning" ? 10 : 0)) : 0;
+      const trapScore = it.kind === "trap" ? 6 : 0;
+      const seenArr = Array.isArray(seen[it.id]) ? seen[it.id] : [];
+      const freshScore = seenArr.length < (it.variants || []).length ? 5 : 0;
+      return { it, score: tierScore + pyqScore + lapseScore + trapScore + freshScore + Math.random() * 4 };
+    });
+    scored.sort((a, b) => b.score - a.score);
+    return scored.map(x => x.it);
+  }
 
   // Determine ordered chapter rank list
   const sel = getDrillSelectedChapters();
@@ -7545,7 +7582,8 @@ function renderDrillTab() {
                 ${drillPrefs.pickerMode !== "multi" ? `
                   <div class="flex gap-1.5">
                     <select id="drillChapterSelect" class="w-full px-3 py-2 rounded-xl text-sm font-medium border drill-select focus:outline-none focus:border-emerald-500">
-                      <option value="all" ${selectedChapters.length === 0 ? "selected" : ""}>${selectedChapters.length > 1 ? `নির্বাচিত ${selectedChapters.length}টি অধ্যায়` : `সব অধ্যায় (${Object.values(chCounts).reduce((a,b)=>a+b,0)})`}</option>
+                      ${selectedChapters.length > 1 ? `<option value="__multi__" selected disabled>নির্বাচিত ${selectedChapters.length}টি অধ্যায়</option>` : ""}
+                      <option value="all" ${selectedChapters.length === 0 ? "selected" : ""}>সব অধ্যায় (${Object.values(chCounts).reduce((a,b)=>a+b,0)})</option>
                       ${chOptions}
                     </select>
                     <button type="button" id="drillRandomChBtn" title="যেকোনো একটি অধ্যায়" class="shrink-0 px-2.5 py-2 rounded-xl drill-pill-idle border text-sm font-bold" aria-label="Random chapter">🎲</button>
@@ -7637,6 +7675,7 @@ function renderDrillTab() {
           ${[
             ["sequential", "1️⃣ সিরিয়াল"],
             ["weighted", "⚖️ র‍্যাঙ্ক ওয়েটেড"],
+            ["global_weight", "🎯 গুরুত্ব ওয়েটেড"],
             ["roundrobin", "🔀 পালাক্রমে"],
             ["random", "🎲 র‍্যান্ডম"]
           ].map(([m, label]) => `
