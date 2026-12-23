@@ -7413,6 +7413,31 @@ function selectDrillOpt(pos, timedOut = false) {
     drillSession.wrong++;
     drillSession.streak = 0;
     if (isTrapHit) drillSession.trapHits++;
+    drillSession.lastRequeued = false;
+    drillSession.requeuedGap = 0;
+    const prevRetry = cur.retryNum || 0;
+    if (prevRetry < 2 && cur.item && Array.isArray(cur.item.variants) && cur.item.variants.length) {
+      const variants = cur.item.variants;
+      let nextVarIdx = cur.varIdx;
+      if (variants.length > 1) {
+        const others = variants.map((_, i) => i).filter(i => i !== cur.varIdx);
+        const seen = getDrillSeenMap()[cur.item.id] || [];
+        const unseen = others.filter(i => !seen.includes(i));
+        const cands = unseen.length ? unseen : others;
+        nextVarIdx = cands[Math.floor(Math.random() * cands.length)];
+      }
+      const insertAt = Math.min(drillSession.queue.length, drillSession.idx + 4);
+      drillSession.queue.splice(insertAt, 0, {
+        item: cur.item,
+        varIdx: nextVarIdx,
+        v: variants[nextVarIdx],
+        order: shuffleArr([0, 1, 2, 3]),
+        isRetry: true,
+        retryNum: prevRetry + 1
+      });
+      drillSession.lastRequeued = true;
+      drillSession.requeuedGap = insertAt - drillSession.idx - 1;
+    }
   }
   renderDrillTab();
 }
@@ -7430,6 +7455,8 @@ function nextDrillQuestion() {
   drillSession.chosenPos = -1;
   drillSession.timedOut = false;
   drillSession.showReflexCard = false;
+  drillSession.lastRequeued = false;
+  drillSession.requeuedGap = 0;
   drillSession.timeLeft = 45;
   renderDrillTab();
   startDrillTimer();
@@ -8018,6 +8045,7 @@ function renderDrillSessionView(root) {
       <div class="glass rounded-3xl border p-4 sm:p-5 space-y-4">
         <div class="flex flex-wrap items-center gap-1.5">
           <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold drill-pill-idle border">${escHtml(chTitle)}</span>
+          ${cur.isRetry ? `<span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40">🔁 পুনরাবৃত্তি #${cur.retryNum || 1}</span>` : ""}
           ${isAns && cur.item.kind === "trap" ? `<span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40">⚠️ ফাঁদ</span>` : ""}
           ${isAns && cur.v.pyq ? `<span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-500/40">🎯 ${escHtml(cur.v.pyq)}</span>` : ""}
         </div>
@@ -8030,24 +8058,21 @@ function renderDrillSessionView(root) {
 
         ${isAns ? `
           <div class="space-y-2.5 pt-2 border-t border-[var(--border)]">
-            ${drillSession.timedOut ? `
-              <div class="rounded-2xl drill-banner-warn border px-3.5 py-2.5 text-xs sm:text-sm font-semibold">
-                ⏰ সময় শেষ! সঠিক উত্তরটি উপরে সবুজ রঙে চিহ্নিত আছে।
-              </div>
-            ` : isCorrect ? `
-              <div class="rounded-2xl drill-banner-ok border px-3.5 py-2.5 text-xs sm:text-sm font-bold">
-                ✅ একদম সঠিক! +2 XP
-              </div>
-            ` : isTrapHit ? `
-              <div class="rounded-2xl drill-banner-bad border px-3.5 py-2.5 text-xs sm:text-sm space-y-1">
-                <div class="font-extrabold text-rose-600 dark:text-rose-400">❌ ফাঁদে পা দিয়েছো!</div>
-                <div>${escHtml(cur.v.trapNote)}</div>
-              </div>
-            ` : `
-              <div class="rounded-2xl drill-banner-bad border px-3.5 py-2.5 text-xs sm:text-sm">
-                ভুল উত্তর। সতর্কতা: ${escHtml(cur.v.trapNote)}
-              </div>
-            `}
+            ${(() => {
+              const rqNote = drillSession.lastRequeued
+                ? `<div class="text-[11px] font-bold opacity-90 mt-1">🔁 ${drillSession.requeuedGap > 0 ? `${toBnNum(drillSession.requeuedGap)} প্রশ্ন পরে` : "পরের প্রশ্নেই"} নতুন সংখ্যায় আবার আসবে</div>`
+                : "";
+              if (drillSession.timedOut) {
+                return `<div class="rounded-2xl drill-banner-warn border px-3.5 py-2.5 text-xs sm:text-sm font-semibold">⏰ সময় শেষ! সঠিক উত্তরটি উপরে সবুজ রঙে চিহ্নিত আছে।${rqNote}</div>`;
+              }
+              if (isCorrect) {
+                return `<div class="rounded-2xl drill-banner-ok border px-3.5 py-2.5 text-xs sm:text-sm font-bold">✅ একদম সঠিক! +2 XP</div>`;
+              }
+              if (isTrapHit) {
+                return `<div class="rounded-2xl drill-banner-bad border px-3.5 py-2.5 text-xs sm:text-sm space-y-1"><div class="font-extrabold text-rose-600 dark:text-rose-400">❌ ফাঁদে পা দিয়েছো!</div><div>${escHtml(cur.v.trapNote)}</div>${rqNote}</div>`;
+              }
+              return `<div class="rounded-2xl drill-banner-bad border px-3.5 py-2.5 text-xs sm:text-sm"><div>ভুল উত্তর। সতর্কতা: ${escHtml(cur.v.trapNote)}</div>${rqNote}</div>`;
+            })()}
 
             <div class="rounded-2xl drill-steps-box p-3.5 space-y-1.5">
               <div class="flex items-center justify-between gap-2">
