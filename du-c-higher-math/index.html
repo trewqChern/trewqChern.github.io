@@ -3236,6 +3236,102 @@ let qbShowAllSeen = true;
 let qbLimit = 15;
 let _qbSearchTimer = null;
 let _cachedPyqStats = null;
+let qbSource = "pyq"; // pyq | drill
+let qbDrillMod = "all";
+let qbDrillKind = "all"; // all | core | trap | pyq
+let qbDrillTier = "all"; // all | 1 | 2 | 3
+let qbDrillFlat = false; // false = concept cards with V1/V2/V3 tabs, true = all variants flat
+let qbDrillVarIdx = {}; // { [itemId]: activeVariantIndex }
+
+function buildDrillQbCardHtml(it, varIdx, displayNum, titleMap, showVarTabs) {
+  const variants = it.variants || [];
+  const v = variants[varIdx] || variants[0];
+  if (!v) return "";
+  const chTitle = titleMap[it.lessonId] || it.lessonId;
+  const rc = _revSrsById && _revSrsById.get(it.cardId);
+  const tier = rc ? rc.tier : 2;
+  const tierBadge = tier === 1
+    ? `<span class="px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-300 font-bold">🔥 T1</span>`
+    : tier === 2
+      ? `<span class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 font-bold">⚡ T2</span>`
+      : `<span class="px-2 py-0.5 rounded-md bg-slate-700/80 text-slate-300 font-bold">📦 T3</span>`;
+  const kindBadge = it.kind === "trap"
+    ? `<span class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 font-bold">⚠️ ফাঁদ</span>`
+    : `<span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 font-semibold">Core</span>`;
+  const pyqBadge = v.pyq
+    ? `<span class="px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300 font-bold">🎯 ${escHtml(v.pyq)}</span>`
+    : "";
+  const varTabsHtml = (showVarTabs && variants.length > 1) ? `
+    <div class="inline-flex items-center gap-1 ml-auto">
+      ${variants.map((vr, vi) => `
+        <button type="button" data-qbdr-item="${escHtml(it.id)}" data-qbdr-var="${vi}" class="qb-drill-vartab px-2 py-0.5 rounded-md text-[10px] font-bold border transition ${vi === varIdx ? 'bg-emerald-600 text-white border-emerald-500' : 'glass-2 text-slate-300 border-slate-700 hover:border-emerald-500/60'}">V${vi + 1}${vr.pyq ? '🎯' : ''}</button>
+      `).join("")}
+    </div>
+  ` : `<span class="ml-auto px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 font-mono text-[10px]">V${varIdx + 1}</span>`;
+
+  const stepsHtml = (v.steps || "").split("\n").filter(Boolean).map((line, i) => `
+    <div class="flex gap-1.5 text-xs sm:text-sm leading-relaxed">
+      <span class="shrink-0 text-emerald-400 font-bold">${i + 1}.</span>
+      <span>${escHtml(line)}</span>
+    </div>
+  `).join("");
+
+  const hasSvg = Boolean(rc && GEO_SVGS && GEO_SVGS[rc.id]);
+  const reflexDetails = rc ? `
+    <details class="rounded-lg bg-cyan-950/25 border border-cyan-500/30 p-2.5">
+      <summary class="text-xs font-bold text-cyan-300 cursor-pointer">${hasSvg ? '📐 Reflex কার্ড + চিত্র দেখো ▾' : '📖 Reflex কার্ড দেখো ▾'}</summary>
+      <div class="mt-2 space-y-2 text-xs sm:text-sm">
+        <div class="font-bold text-cyan-200">🎯 ${escHtml(rc.front)}</div>
+        <div class="rounded-lg bg-emerald-500/10 border border-emerald-500/30 p-2 font-bold text-emerald-200 overflow-x-auto">${escHtml(rc.backMain)}</div>
+        ${rc.backNote ? `<div class="text-xs text-slate-300">💡 ${escHtml(rc.backNote)}</div>` : ''}
+        ${buildCardSvgHtml(rc.id)}
+      </div>
+    </details>
+  ` : "";
+
+  const ansBlock = qbHideAnswers ? `
+    <details class="rounded-lg bg-slate-950/70 p-2.5 border border-slate-800">
+      <summary class="text-xs font-bold text-emerald-400 cursor-pointer">উত্তর, ফাঁদ ও দ্রুত সমাধান দেখো ▾</summary>
+      <div class="mt-2 space-y-2 text-xs sm:text-sm text-slate-200">
+        <div class="font-extrabold text-emerald-300">উত্তর: ${["A","B","C","D"][v.ans] || ""} (${escHtml(v.opts[v.ans] || "")})</div>
+        ${v.trapNote ? `<div class="rounded-lg bg-rose-500/10 border border-rose-500/30 px-2.5 py-1.5 text-xs text-rose-200">⚠️ ফাঁদ সতর্কতা: ${escHtml(v.trapNote)}</div>` : ''}
+        <div class="space-y-1">${stepsHtml}</div>
+      </div>
+    </details>
+  ` : `
+    <div class="rounded-lg bg-emerald-950/30 border-l-2 border-emerald-500 px-3 py-2 space-y-1.5 text-xs sm:text-sm text-slate-200">
+      <div class="flex flex-wrap items-center justify-between gap-1">
+        <span class="font-extrabold text-emerald-300">উত্তর: ${["A","B","C","D"][v.ans] || ""}</span>
+        <span class="text-[11px] text-slate-400">⚡ ${escHtml(it.title)}</span>
+      </div>
+      <div class="space-y-1">${stepsHtml}</div>
+      ${v.trapNote ? `<div class="text-xs text-amber-300 pt-1">⚠️ ফাঁদ সতর্কতা: ${escHtml(v.trapNote)}</div>` : ''}
+    </div>
+  `;
+
+  return `
+    <article class="cv-card qb-card rounded-xl bg-slate-900/70 border ${it.kind === 'trap' ? 'border-amber-500/35' : 'border-slate-800'} p-3.5 sm:p-4 space-y-2.5">
+      <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+        <span class="px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 font-semibold">${escHtml(chTitle)}</span>
+        ${tierBadge}
+        ${kindBadge}
+        ${pyqBadge}
+        <span class="px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 font-medium truncate max-w-[200px]">${escHtml(it.title)}</span>
+        ${varTabsHtml}
+      </div>
+      <div class="text-sm sm:text-base font-bold leading-relaxed">${displayNum}. ${escHtml(v.q)}</div>
+      <div class="grid sm:grid-cols-2 gap-1.5 text-xs sm:text-sm">
+        ${(v.opts || []).map((o, oi) => {
+          const isAns = !qbHideAnswers && oi === v.ans;
+          const isTrapOpt = !qbHideAnswers && oi === v.trapIdx && oi !== v.ans;
+          return `<div class="px-2.5 py-1.5 rounded-lg border flex items-center justify-between gap-2 ${isAns ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-200 font-bold' : isTrapOpt ? 'bg-amber-500/10 border-amber-500/35 text-amber-200' : 'bg-slate-950/50 border-slate-800 text-slate-300'}"><span><span class="font-mono font-bold mr-1.5">${["A","B","C","D"][oi]}.</span>${escHtml(o)}</span>${isAns ? '<span>✅</span>' : isTrapOpt ? '<span class="text-[10px] font-bold text-amber-400 shrink-0">⚠️ ফাঁদ</span>' : ''}</div>`;
+        }).join("")}
+      </div>
+      ${ansBlock}
+      ${reflexDetails}
+    </article>
+  `;
+}
 
 function getAllPyqItems() {
   const papers = CURRICULUM.pyqPapers || [];
@@ -3457,109 +3553,219 @@ function renderMockTab() {
         </div>
         ` : ''}
 
-        <!-- ALL-SEEN QUESTION BANK VIEW -->
+        <!-- ALL-SEEN QUESTION BANK VIEW (DU-C PYQ + Math Drill Bank) -->
+        ${(() => {
+          const isDrillQb = qbSource === "drill";
+          let drillFiltered = [];
+          let drillFlatEntries = [];
+          let drillChCounts = {};
+          const dModMap = getDrillLessonModMap();
+          const dTitleMap = getDrillLessonTitleMap();
+          if (isDrillQb) {
+            if (!mathDrillsLoaded) loadMathDrills();
+            if (typeof loadGeoSvgs === "function" && !geoSvgsLoaded) loadGeoSvgs();
+            getRevisionSrsDeck();
+            const dItems = (MATH_DRILLS && MATH_DRILLS.items) || [];
+            const q = (qbSearch || "").trim().toLowerCase();
+            for (const it of dItems) {
+              if (qbDrillMod !== "all" && dModMap[it.lessonId] !== qbDrillMod) continue;
+              drillChCounts[it.lessonId] = (drillChCounts[it.lessonId] || 0) + 1;
+              if (qbLessonFilter !== "all" && it.lessonId !== qbLessonFilter) continue;
+              if (qbDrillKind === "core" && it.kind !== "core") continue;
+              if (qbDrillKind === "trap" && it.kind !== "trap") continue;
+              if (qbDrillKind === "pyq" && !(it.variants || []).some(v => v.pyq)) continue;
+              if (qbDrillTier !== "all") {
+                const rc = _revSrsById && _revSrsById.get(it.cardId);
+                if (!rc || !matchesTierFilter(rc.tier, qbDrillTier)) continue;
+              }
+              if (q) {
+                const hay = [
+                  it.title || "",
+                  dTitleMap[it.lessonId] || "",
+                  ...(it.variants || []).map(v => `${v.q || ""} ${v.steps || ""} ${v.trapNote || ""} ${v.pyq || ""}`)
+                ].join(" ").toLowerCase();
+                if (!hay.includes(q)) continue;
+              }
+              drillFiltered.push(it);
+              if (qbDrillFlat) {
+                (it.variants || []).forEach((v, vi) => {
+                  if (qbDrillKind === "pyq" && !v.pyq) return;
+                  drillFlatEntries.push({ it, vi });
+                });
+              }
+            }
+          }
+          const activeCount = isDrillQb ? (qbDrillFlat ? drillFlatEntries.length : drillFiltered.length) : filteredQb.length;
+          const drillTotalConcepts = (MATH_DRILLS && MATH_DRILLS.items) ? MATH_DRILLS.items.length : 588;
+          const drillTotalVariants = drillTotalConcepts * 3;
+          return `
         <div class="space-y-3 pt-2 border-t border-slate-800">
+          <!-- Source Switcher: DU-C PYQ vs Math Drill Bank -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" data-qbsource="pyq" class="qb-source-btn px-3.5 py-2 rounded-xl text-xs font-extrabold border transition ${!isDrillQb ? 'bg-amber-500 text-slate-950 border-amber-400' : 'glass-2 text-slate-300 border-slate-700 hover:border-amber-400/50'}">🏛️ DU-C PYQ (${totalPyqMcqs + totalPyqWritten})</button>
+            <button type="button" data-qbsource="drill" class="qb-source-btn px-3.5 py-2 rounded-xl text-xs font-extrabold border transition ${isDrillQb ? 'bg-emerald-500 text-slate-950 border-emerald-400' : 'glass-2 text-slate-300 border-slate-700 hover:border-emerald-400/50'}">⚡ Math Drill ব্যাংক (${drillTotalConcepts} কনসেপ্ট · ${drillTotalVariants} প্রশ্ন)</button>
+          </div>
+
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <h3 class="text-sm sm:text-base font-extrabold text-emerald-300">👁️ All-Seen প্রশ্নব্যাংক (${filteredQb.length}টি প্রশ্ন)</h3>
-              <p class="text-[11px] text-slate-400">সব প্রশ্ন, উত্তর, ব্যাখ্যা ও টপিক ট্যাগ একসাথে খোলা — দ্রুত স্ক্যান ও রিভিশনের জন্য</p>
+              <h3 class="text-sm sm:text-base font-extrabold text-emerald-300">👁️ ${isDrillQb ? `Math Drill প্রশ্নব্যাংক (${activeCount}টি ${qbDrillFlat ? 'ভ্যারিয়েন্ট' : 'কনসেপ্ট · ' + (drillFiltered.length * 3) + ' প্রশ্ন'})` : `All-Seen প্রশ্নব্যাংক (${filteredQb.length}টি প্রশ্ন)`}</h3>
+              <p class="text-[11px] text-slate-400">${isDrillQb ? 'প্রতিটি কনসেপ্টের V1/V2/V3 নম্বর ভ্যারিয়েন্ট, ফাঁদ সতর্কতা, দ্রুত সমাধান ও Reflex কার্ড+চিত্র একসাথে' : 'সব প্রশ্ন, উত্তর, ব্যাখ্যা ও টপিক ট্যাগ একসাথে খোলা — দ্রুত স্ক্যান ও রিভিশনের জন্য'}</p>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${isDrillQb ? `<button id="btnQbLaunchDrill" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">⚡ এই ফিল্টারে ড্রিল করো</button>` : ''}
               <button id="btnQbHideAns" class="px-3 py-1.5 rounded-xl text-xs font-bold border ${qbHideAnswers ? 'bg-rose-500/20 text-rose-300 border-rose-500/40' : 'glass-2 text-slate-300 border-slate-700'}">${qbHideAnswers ? '👁️ সব উত্তর দেখাও' : '🙈 উত্তর লুকাও (সেল্ফ-টেস্ট)'}</button>
               <button id="btnQbResetFilters" class="px-2.5 py-1.5 rounded-xl glass-2 text-xs text-slate-400 hover:text-white">রিসেট</button>
             </div>
           </div>
 
-          <!-- Filter Controls -->
-          <div class="flex flex-wrap items-center gap-1.5">
-            <button data-qbyear="all" class="qb-year-pill px-2.5 py-1 rounded-full text-xs font-bold border ${qbYearFilter === 'all' ? 'bg-emerald-600 text-white border-emerald-500' : 'glass-2 text-slate-300'}">সব বছর</button>
-            ${stats.years.map(y => `
-              <button data-qbyear="${escHtml(y)}" class="qb-year-pill px-2.5 py-1 rounded-full text-xs font-bold border ${qbYearFilter === y ? 'bg-emerald-600 text-white border-emerald-500' : 'glass-2 text-slate-300'}">${escHtml(y)}</button>
-            `).join("")}
-            <span class="mx-1 text-slate-600">|</span>
-            <button data-qbtype="all" class="qb-type-pill px-2.5 py-1 rounded-full text-xs font-bold border ${qbTypeFilter === 'all' ? 'bg-indigo-600 text-white border-indigo-500' : 'glass-2 text-slate-300'}">সব</button>
-            <button data-qbtype="mcq" class="qb-type-pill px-2.5 py-1 rounded-full text-xs font-bold border ${qbTypeFilter === 'mcq' ? 'bg-indigo-600 text-white border-indigo-500' : 'glass-2 text-slate-300'}">MCQ (${totalPyqMcqs})</button>
-            <button data-qbtype="written" class="qb-type-pill px-2.5 py-1 rounded-full text-xs font-bold border ${qbTypeFilter === 'written' ? 'bg-indigo-600 text-white border-indigo-500' : 'glass-2 text-slate-300'}">লিখিত (${totalPyqWritten})</button>
-          </div>
+          ${isDrillQb ? `
+            <!-- Drill QB Filter Controls -->
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${DRILL_MODULE_PILLS.map(p => `
+                <button type="button" data-qbdmod="${p.id}" class="qb-dmod-pill px-2.5 py-1 rounded-full text-xs font-bold border ${qbDrillMod === p.id ? 'bg-emerald-600 text-white border-emerald-500' : 'glass-2 text-slate-300'}">${p.label}</button>
+              `).join("")}
+              <span class="mx-1 text-slate-600">|</span>
+              ${[
+                ["all", "সব"],
+                ["core", "Core"],
+                ["trap", "⚠️ Traps"],
+                ["pyq", "🎯 PYQ যুক্ত"]
+              ].map(([id, lbl]) => `
+                <button type="button" data-qbdkind="${id}" class="qb-dkind-pill px-2.5 py-1 rounded-full text-xs font-bold border ${qbDrillKind === id ? 'bg-amber-500/25 text-amber-200 border-amber-400' : 'glass-2 text-slate-300'}">${lbl}</button>
+              `).join("")}
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[11px] font-semibold text-slate-400">টিয়ার:</span>
+                ${[
+                  ["all", "সব"],
+                  ["1", "🔥 T1+2"],
+                  ["2", "⚡ T2"],
+                  ["3", "📦 T3"]
+                ].map(([id, lbl]) => `
+                  <button type="button" data-qbdtier="${id}" class="qb-dtier-pill px-2 py-0.5 rounded-lg text-xs font-bold border ${qbDrillTier === id ? 'bg-rose-500/25 text-rose-200 border-rose-400' : 'glass-2 text-slate-300'}">${lbl}</button>
+                `).join("")}
+              </div>
+              <div class="inline-flex rounded-lg overflow-hidden border border-slate-700 text-[11px] font-bold">
+                <button type="button" data-qbdflat="0" class="qb-dflat-btn px-2.5 py-1 ${!qbDrillFlat ? 'bg-indigo-600 text-white' : 'glass-2 text-slate-300'}">কনসেপ্ট (V1/V2/V3)</button>
+                <button type="button" data-qbdflat="1" class="qb-dflat-btn px-2.5 py-1 ${qbDrillFlat ? 'bg-indigo-600 text-white' : 'glass-2 text-slate-300'}">সব ভ্যারিয়েন্ট ফ্ল্যাট</button>
+              </div>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-2">
+              <select id="qbLessonSelect" class="px-3 py-2 rounded-xl glass-2 text-xs font-semibold outline-none">
+                <option value="all">সব অধ্যায় (${Object.keys(drillChCounts).length}টি)</option>
+                ${Object.keys(drillChCounts).map(lid => `<option value="${lid}" ${qbLessonFilter === lid ? 'selected' : ''}>${escHtml(dTitleMap[lid] || lid)} (${drillChCounts[lid]} কনসেপ্ট)</option>`).join("")}
+              </select>
+              <input id="qbSearchInput" type="search" value="${escHtml(qbSearch)}" placeholder="কনসেপ্ট, প্রশ্ন, সমাধান বা ফাঁদ খুঁজো..." class="px-3 py-2 rounded-xl glass-2 text-xs outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
 
-          <div class="grid sm:grid-cols-2 gap-2">
-            <select id="qbLessonSelect" class="px-3 py-2 rounded-xl glass-2 text-xs font-semibold outline-none">
-              <option value="all">সব অধ্যায় (${stats.lessonRows.length}টি)</option>
-              ${stats.lessonRows.map(r => `<option value="${r.lessonId}" ${qbLessonFilter === r.lessonId ? 'selected' : ''}>${escHtml(r.title)} (${r.total}×)</option>`).join("")}
-            </select>
-            <input id="qbSearchInput" type="search" value="${escHtml(qbSearch)}" placeholder="প্রশ্ন, সাব-টপিক বা সূত্র খুঁজো..." class="px-3 py-2 rounded-xl glass-2 text-xs outline-none focus:ring-2 focus:ring-emerald-500">
-          </div>
+            <div class="space-y-3" id="qbAllSeenList">
+              ${!mathDrillsLoaded ? `
+                <div class="text-center py-8 text-sm text-emerald-300 font-semibold">⚡ Math Drill প্রশ্নব্যাংক লোড হচ্ছে...</div>
+              ` : qbDrillFlat ? (
+                drillFlatEntries.length ? drillFlatEntries.slice(0, qbLimit).map((e, idx) => buildDrillQbCardHtml(e.it, e.vi, idx + 1, dTitleMap, false)).join("") : `<div class="text-center py-8 text-sm text-slate-400">এই ফিল্টারে কোনো প্রশ্ন পাওয়া যায়নি।</div>`
+              ) : (
+                drillFiltered.length ? drillFiltered.slice(0, qbLimit).map((it, idx) => {
+                  const defaultVi = qbDrillKind === "pyq" ? Math.max(0, (it.variants || []).findIndex(v => v.pyq)) : 0;
+                  const vi = qbDrillVarIdx[it.id] !== undefined ? qbDrillVarIdx[it.id] : defaultVi;
+                  return buildDrillQbCardHtml(it, vi, idx + 1, dTitleMap, true);
+                }).join("") : `<div class="text-center py-8 text-sm text-slate-400">এই ফিল্টারে কোনো প্রশ্ন পাওয়া যায়নি।</div>`
+              )}
+            </div>
+          ` : `
+            <!-- PYQ Filter Controls -->
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button data-qbyear="all" class="qb-year-pill px-2.5 py-1 rounded-full text-xs font-bold border ${qbYearFilter === 'all' ? 'bg-emerald-600 text-white border-emerald-500' : 'glass-2 text-slate-300'}">সব বছর</button>
+              ${stats.years.map(y => `
+                <button data-qbyear="${escHtml(y)}" class="qb-year-pill px-2.5 py-1 rounded-full text-xs font-bold border ${qbYearFilter === y ? 'bg-emerald-600 text-white border-emerald-500' : 'glass-2 text-slate-300'}">${escHtml(y)}</button>
+              `).join("")}
+              <span class="mx-1 text-slate-600">|</span>
+              <button data-qbtype="all" class="qb-type-pill px-2.5 py-1 rounded-full text-xs font-bold border ${qbTypeFilter === 'all' ? 'bg-indigo-600 text-white border-indigo-500' : 'glass-2 text-slate-300'}">সব</button>
+              <button data-qbtype="mcq" class="qb-type-pill px-2.5 py-1 rounded-full text-xs font-bold border ${qbTypeFilter === 'mcq' ? 'bg-indigo-600 text-white border-indigo-500' : 'glass-2 text-slate-300'}">MCQ (${totalPyqMcqs})</button>
+              <button data-qbtype="written" class="qb-type-pill px-2.5 py-1 rounded-full text-xs font-bold border ${qbTypeFilter === 'written' ? 'bg-indigo-600 text-white border-indigo-500' : 'glass-2 text-slate-300'}">লিখিত (${totalPyqWritten})</button>
+            </div>
 
-          <!-- All-Seen Cards List (Paginated for 60fps Android WebView) -->
-          <div class="space-y-3" id="qbAllSeenList">
-            ${filteredQb.length ? filteredQb.slice(0, qbLimit).map((it, idx) => {
-              if (it.kind === "mcq") {
-                return `
-                  <article class="cv-card qb-card rounded-xl bg-slate-900/70 border border-slate-800 p-3.5 sm:p-4 space-y-2.5">
-                    <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
-                      <span class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 font-bold font-mono">${escHtml(it.year)}</span>
-                      <span class="px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 font-mono">${escHtml(it.origQid)}</span>
-                      <span class="px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 font-semibold">${escHtml(it.lessonTitle)}</span>
-                      <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 font-semibold">🏷️ ${escHtml(it.subtopic)}</span>
-                    </div>
-                    <div class="text-sm sm:text-base font-bold leading-relaxed">${idx + 1}. ${escHtml(it.q)}</div>
-                    ${it.svg ? `<div class="rounded-xl overflow-hidden border border-slate-700/60 bg-[#0b1120] p-2 max-w-md">${it.svg}</div>` : ''}
-                    <div class="grid sm:grid-cols-2 gap-1.5 text-xs sm:text-sm">
-                      ${it.opts.map((o, oi) => {
-                        const isAns = !qbHideAnswers && oi === it.ans;
-                        return `<div class="px-2.5 py-1.5 rounded-lg border ${isAns ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-200 font-bold' : 'bg-slate-950/50 border-slate-800 text-slate-300'}"><span class="font-mono font-bold mr-1.5">${["A","B","C","D"][oi]}.</span>${escHtml(o)} ${isAns ? '✅' : ''}</div>`;
-                      }).join("")}
-                    </div>
-                    ${qbHideAnswers ? `
-                      <details class="rounded-lg bg-slate-950/70 p-2.5 border border-slate-800">
-                        <summary class="text-xs font-bold text-emerald-400 cursor-pointer">উত্তর ও ব্যাখ্যা দেখো ▾</summary>
-                        <div class="mt-2 text-xs sm:text-sm text-slate-200"><strong class="text-emerald-300">উত্তর: ${["A","B","C","D"][it.ans] || ""}</strong> — ${escHtml(it.exp)}</div>
-                      </details>
-                    ` : `
-                      <div class="rounded-lg bg-emerald-950/30 border-l-2 border-emerald-500 px-3 py-2 text-xs sm:text-sm text-slate-200 leading-relaxed">
-                        <span class="font-extrabold text-emerald-300 mr-1">উত্তর: ${["A","B","C","D"][it.ans] || ""}</span> · ${escHtml(it.exp)}
+            <div class="grid sm:grid-cols-2 gap-2">
+              <select id="qbLessonSelect" class="px-3 py-2 rounded-xl glass-2 text-xs font-semibold outline-none">
+                <option value="all">সব অধ্যায় (${stats.lessonRows.length}টি)</option>
+                ${stats.lessonRows.map(r => `<option value="${r.lessonId}" ${qbLessonFilter === r.lessonId ? 'selected' : ''}>${escHtml(r.title)} (${r.total}×)</option>`).join("")}
+              </select>
+              <input id="qbSearchInput" type="search" value="${escHtml(qbSearch)}" placeholder="প্রশ্ন, সাব-টপিক বা সূত্র খুঁজো..." class="px-3 py-2 rounded-xl glass-2 text-xs outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+
+            <!-- All-Seen Cards List (Paginated for 60fps Android WebView) -->
+            <div class="space-y-3" id="qbAllSeenList">
+              ${filteredQb.length ? filteredQb.slice(0, qbLimit).map((it, idx) => {
+                if (it.kind === "mcq") {
+                  return `
+                    <article class="cv-card qb-card rounded-xl bg-slate-900/70 border border-slate-800 p-3.5 sm:p-4 space-y-2.5">
+                      <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                        <span class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 font-bold font-mono">${escHtml(it.year)}</span>
+                        <span class="px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 font-mono">${escHtml(it.origQid)}</span>
+                        <span class="px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 font-semibold">${escHtml(it.lessonTitle)}</span>
+                        <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 font-semibold">🏷️ ${escHtml(it.subtopic)}</span>
                       </div>
-                    `}
-                  </article>
-                `;
-              } else {
-                return `
-                  <article class="cv-card qb-card rounded-xl bg-slate-900/70 border border-indigo-500/30 p-3.5 sm:p-4 space-y-2.5">
-                    <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
-                      <span class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 font-bold font-mono">${escHtml(it.year)}</span>
-                      <span class="px-2 py-0.5 rounded-md bg-indigo-600/30 text-indigo-200 font-bold">✍️ লিখিত (${escHtml(it.origQid)}) · ১ নম্বর</span>
-                      <span class="px-2 py-0.5 rounded-md bg-slate-800 text-slate-200 font-semibold">${escHtml(it.lessonTitle)}</span>
-                      <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 font-semibold">🏷️ ${escHtml(it.subtopic)}</span>
-                    </div>
-                    <div class="text-sm sm:text-base font-bold leading-relaxed">${idx + 1}. ${escHtml(it.q)}</div>
-                    ${qbHideAnswers ? `
-                      <details class="rounded-lg bg-slate-950/70 p-2.5 border border-slate-800">
-                        <summary class="text-xs font-bold text-emerald-400 cursor-pointer">সমাধান দেখো ▾</summary>
-                        <div class="mt-2 space-y-1 text-xs sm:text-sm text-slate-200">
+                      <div class="text-sm sm:text-base font-bold leading-relaxed">${idx + 1}. ${escHtml(it.q)}</div>
+                      ${it.svg ? `<div class="rounded-xl overflow-hidden border border-slate-700/60 bg-[#0b1120] p-2 max-w-md">${it.svg}</div>` : ''}
+                      <div class="grid sm:grid-cols-2 gap-1.5 text-xs sm:text-sm">
+                        ${it.opts.map((o, oi) => {
+                          const isAns = !qbHideAnswers && oi === it.ans;
+                          return `<div class="px-2.5 py-1.5 rounded-lg border ${isAns ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-200 font-bold' : 'bg-slate-950/50 border-slate-800 text-slate-300'}"><span class="font-mono font-bold mr-1.5">${["A","B","C","D"][oi]}.</span>${escHtml(o)} ${isAns ? '✅' : ''}</div>`;
+                        }).join("")}
+                      </div>
+                      ${qbHideAnswers ? `
+                        <details class="rounded-lg bg-slate-950/70 p-2.5 border border-slate-800">
+                          <summary class="text-xs font-bold text-emerald-400 cursor-pointer">উত্তর ও ব্যাখ্যা দেখো ▾</summary>
+                          <div class="mt-2 text-xs sm:text-sm text-slate-200"><strong class="text-emerald-300">উত্তর: ${["A","B","C","D"][it.ans] || ""}</strong> — ${escHtml(it.exp)}</div>
+                        </details>
+                      ` : `
+                        <div class="rounded-lg bg-emerald-950/30 border-l-2 border-emerald-500 px-3 py-2 text-xs sm:text-sm text-slate-200 leading-relaxed">
+                          <span class="font-extrabold text-emerald-300 mr-1">উত্তর: ${["A","B","C","D"][it.ans] || ""}</span> · ${escHtml(it.exp)}
+                        </div>
+                      `}
+                    </article>
+                  `;
+                } else {
+                  return `
+                    <article class="cv-card qb-card rounded-xl bg-slate-900/70 border border-indigo-500/30 p-3.5 sm:p-4 space-y-2.5">
+                      <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                        <span class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 font-bold font-mono">${escHtml(it.year)}</span>
+                        <span class="px-2 py-0.5 rounded-md bg-indigo-600/30 text-indigo-200 font-bold">✍️ লিখিত (${escHtml(it.origQid)}) · ১ নম্বর</span>
+                        <span class="px-2 py-0.5 rounded-md bg-slate-800 text-slate-200 font-semibold">${escHtml(it.lessonTitle)}</span>
+                        <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 font-semibold">🏷️ ${escHtml(it.subtopic)}</span>
+                      </div>
+                      <div class="text-sm sm:text-base font-bold leading-relaxed">${idx + 1}. ${escHtml(it.q)}</div>
+                      ${qbHideAnswers ? `
+                        <details class="rounded-lg bg-slate-950/70 p-2.5 border border-slate-800">
+                          <summary class="text-xs font-bold text-emerald-400 cursor-pointer">সমাধান দেখো ▾</summary>
+                          <div class="mt-2 space-y-1 text-xs sm:text-sm text-slate-200">
+                            ${it.steps.map(st => `<div>• ${escHtml(st)}</div>`).join("")}
+                            <div class="font-bold text-emerald-300 pt-1">উত্তর: ${escHtml(it.finalAnswer)}</div>
+                            ${it.markingTip ? `<div class="text-amber-300 text-xs">📌 ${escHtml(it.markingTip)}</div>` : ''}
+                          </div>
+                        </details>
+                      ` : `
+                        <div class="rounded-lg bg-indigo-950/30 border-l-2 border-indigo-400 px-3 py-2 space-y-1 text-xs sm:text-sm text-slate-200 leading-relaxed">
                           ${it.steps.map(st => `<div>• ${escHtml(st)}</div>`).join("")}
-                          <div class="font-bold text-emerald-300 pt-1">উত্তর: ${escHtml(it.finalAnswer)}</div>
+                          <div class="font-extrabold text-emerald-300 pt-1">উত্তর: ${escHtml(it.finalAnswer)}</div>
                           ${it.markingTip ? `<div class="text-amber-300 text-xs">📌 ${escHtml(it.markingTip)}</div>` : ''}
                         </div>
-                      </details>
-                    ` : `
-                      <div class="rounded-lg bg-indigo-950/30 border-l-2 border-indigo-400 px-3 py-2 space-y-1 text-xs sm:text-sm text-slate-200 leading-relaxed">
-                        ${it.steps.map(st => `<div>• ${escHtml(st)}</div>`).join("")}
-                        <div class="font-extrabold text-emerald-300 pt-1">উত্তর: ${escHtml(it.finalAnswer)}</div>
-                        ${it.markingTip ? `<div class="text-amber-300 text-xs">📌 ${escHtml(it.markingTip)}</div>` : ''}
-                      </div>
-                    `}
-                  </article>
-                `;
-              }
-            }).join("") : `<div class="text-center py-8 text-sm text-slate-400">এই ফিল্টারে কোনো প্রশ্ন পাওয়া যায়নি।</div>`}
-          </div>
-          ${filteredQb.length > qbLimit ? `
+                      `}
+                    </article>
+                  `;
+                }
+              }).join("") : `<div class="text-center py-8 text-sm text-slate-400">এই ফিল্টারে কোনো প্রশ্ন পাওয়া যায়নি।</div>`}
+            </div>
+          `}
+          ${activeCount > qbLimit ? `
             <div class="flex flex-wrap items-center justify-center gap-2 pt-2">
-              <button id="btnQbLoadMore" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">আরো ১৫টি প্রশ্ন দেখো (${Math.min(qbLimit, filteredQb.length)} / ${filteredQb.length})</button>
-              <button id="btnQbShowAll" class="px-3.5 py-2 rounded-xl glass-2 text-xs font-semibold text-slate-300">সব ${filteredQb.length}টি একসাথে</button>
+              <button id="btnQbLoadMore" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">আরো ২০টি দেখো (${Math.min(qbLimit, activeCount)} / ${activeCount})</button>
+              ${activeCount <= 300 ? `<button id="btnQbShowAll" class="px-3.5 py-2 rounded-xl glass-2 text-xs font-semibold text-slate-300">সব ${activeCount}টি একসাথে</button>` : `<button id="btnQbShowAll" class="px-3.5 py-2 rounded-xl glass-2 text-xs font-semibold text-slate-300">আরো ১০০টি দেখো</button>`}
             </div>
           ` : ''}
         </div>
+          `;
+        })()}
       </div>
       ` : ''}
       <div class="glass rounded-2xl p-5 sm:p-6 space-y-5">
@@ -3622,39 +3828,89 @@ function renderMockTab() {
     if (tStats) tStats.addEventListener("click", () => { qbShowStats = !qbShowStats; renderMockTab(); });
     const hAns = document.getElementById("btnQbHideAns");
     if (hAns) hAns.addEventListener("click", () => { qbHideAnswers = !qbHideAnswers; renderMockTab(); });
+    document.querySelectorAll(".qb-source-btn").forEach(b => b.addEventListener("click", () => {
+      qbSource = b.dataset.qbsource === "drill" ? "drill" : "pyq";
+      qbLessonFilter = "all";
+      qbSearch = "";
+      qbLimit = 20;
+      renderMockTab();
+    }));
+    document.querySelectorAll(".qb-dmod-pill").forEach(b => b.addEventListener("click", () => {
+      qbDrillMod = b.dataset.qbdmod || "all";
+      qbLessonFilter = "all";
+      qbLimit = 20;
+      renderMockTab();
+    }));
+    document.querySelectorAll(".qb-dkind-pill").forEach(b => b.addEventListener("click", () => {
+      qbDrillKind = b.dataset.qbdkind || "all";
+      qbLimit = 20;
+      renderMockTab();
+    }));
+    document.querySelectorAll(".qb-dtier-pill").forEach(b => b.addEventListener("click", () => {
+      qbDrillTier = b.dataset.qbdtier || "all";
+      qbLimit = 20;
+      renderMockTab();
+    }));
+    document.querySelectorAll(".qb-dflat-btn").forEach(b => b.addEventListener("click", () => {
+      qbDrillFlat = b.dataset.qbdflat === "1";
+      qbLimit = 20;
+      renderMockTab();
+    }));
+    document.querySelectorAll(".qb-drill-vartab").forEach(b => b.addEventListener("click", () => {
+      const iid = b.dataset.qbdrItem;
+      const vi = parseInt(b.dataset.qbdrVar, 10) || 0;
+      if (!iid) return;
+      qbDrillVarIdx[iid] = vi;
+      renderMockTab();
+    }));
+    document.getElementById("btnQbLaunchDrill")?.addEventListener("click", () => {
+      drillPrefs.leechOnly = false;
+      drillPrefs.mod = qbDrillMod;
+      setDrillSelectedChapters(qbLessonFilter !== "all" ? [qbLessonFilter] : []);
+      drillPrefs.kind = (qbDrillKind === "core" || qbDrillKind === "trap") ? qbDrillKind : "all";
+      drillPrefs.tier = qbDrillTier;
+      saveDrillPrefs();
+      activeTab = "drill";
+      renderAll();
+      startDrillSession();
+    });
     const rFilt = document.getElementById("btnQbResetFilters");
-    if (rFilt) rFilt.addEventListener("click", () => { qbYearFilter = "all"; qbTypeFilter = "all"; qbLessonFilter = "all"; qbSearch = ""; renderMockTab(); });
-    document.querySelectorAll(".qb-year-pill").forEach(b => b.addEventListener("click", () => { qbYearFilter = b.dataset.qbyear; qbLimit = 15; renderMockTab(); }));
-    document.querySelectorAll(".qb-type-pill").forEach(b => b.addEventListener("click", () => { qbTypeFilter = b.dataset.qbtype; qbLimit = 15; renderMockTab(); }));
+    if (rFilt) rFilt.addEventListener("click", () => {
+      qbYearFilter = "all"; qbTypeFilter = "all"; qbLessonFilter = "all"; qbSearch = "";
+      qbDrillMod = "all"; qbDrillKind = "all"; qbDrillTier = "all"; qbLimit = 20;
+      renderMockTab();
+    });
+    document.querySelectorAll(".qb-year-pill").forEach(b => b.addEventListener("click", () => { qbYearFilter = b.dataset.qbyear; qbLimit = 20; renderMockTab(); }));
+    document.querySelectorAll(".qb-type-pill").forEach(b => b.addEventListener("click", () => { qbTypeFilter = b.dataset.qbtype; qbLimit = 20; renderMockTab(); }));
     document.querySelectorAll(".qb-jump-year").forEach(b => b.addEventListener("click", () => {
-      qbYearFilter = b.dataset.qbJumpYear; qbTypeFilter = "all"; qbLessonFilter = "all";
+      qbSource = "pyq"; qbYearFilter = b.dataset.qbJumpYear; qbTypeFilter = "all"; qbLessonFilter = "all";
       renderMockTab();
       document.getElementById("qbAllSeenList")?.scrollIntoView({ behavior: "smooth", block: "start" });
     }));
     document.querySelectorAll(".qb-jump-lesson").forEach(el => el.addEventListener("click", () => {
-      qbLessonFilter = (qbLessonFilter === el.dataset.qbJumpLesson) ? "all" : el.dataset.qbJumpLesson;
+      qbSource = "pyq"; qbLessonFilter = (qbLessonFilter === el.dataset.qbJumpLesson) ? "all" : el.dataset.qbJumpLesson;
       renderMockTab();
       document.getElementById("qbAllSeenList")?.scrollIntoView({ behavior: "smooth", block: "start" });
     }));
     document.querySelectorAll(".qb-jump-sub").forEach(el => el.addEventListener("click", () => {
-      qbSearch = el.dataset.qbJumpSub; qbLessonFilter = "all";
+      qbSource = "pyq"; qbSearch = el.dataset.qbJumpSub; qbLessonFilter = "all";
       renderMockTab();
       document.getElementById("qbAllSeenList")?.scrollIntoView({ behavior: "smooth", block: "start" });
     }));
     const lSel = document.getElementById("qbLessonSelect");
-    if (lSel) lSel.addEventListener("change", e => { qbLessonFilter = e.target.value; qbLimit = 15; renderMockTab(); });
+    if (lSel) lSel.addEventListener("change", e => { qbLessonFilter = e.target.value; qbLimit = 20; renderMockTab(); });
     const sInp = document.getElementById("qbSearchInput");
     if (sInp) sInp.addEventListener("input", e => {
       const val = e.target.value;
       clearTimeout(_qbSearchTimer);
       _qbSearchTimer = setTimeout(() => {
-        qbSearch = val; qbLimit = 15; renderMockTab();
+        qbSearch = val; qbLimit = 20; renderMockTab();
         const ni = document.getElementById("qbSearchInput");
         if (ni) { ni.focus(); ni.setSelectionRange(val.length, val.length); }
       }, 260);
     });
-    document.getElementById("btnQbLoadMore")?.addEventListener("click", () => { qbLimit += 15; renderMockTab(); });
-    document.getElementById("btnQbShowAll")?.addEventListener("click", () => { qbLimit = 500; renderMockTab(); });
+    document.getElementById("btnQbLoadMore")?.addEventListener("click", () => { qbLimit += 20; renderMockTab(); });
+    document.getElementById("btnQbShowAll")?.addEventListener("click", () => { qbLimit += 100; renderMockTab(); });
     renderMathChunked(main, ".qb-card", true);
     return;
   }
@@ -7016,6 +7272,7 @@ async function loadMathDrills() {
       MATH_DRILLS = d;
       mathDrillsLoaded = true;
       if (activeTab === "drill") renderDrillTab();
+      else if (activeTab === "mock" && !mockState && qbSource === "drill") renderMockTab();
     }
   } catch (e) {
     console.warn("Math drills load error:", e);
