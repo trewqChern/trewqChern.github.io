@@ -545,7 +545,7 @@
             return `<div class="opt-row ${cls}"><span class="opt-key">${OPT_KEYS[idx]}</span><span style="flex:1;">${esc(o)}</span>${tag}</div>`;
           }).join('')}
         </div>
-        ${hide ? `<details class="reflex-details"><summary>👁️ উত্তর ও ৩৬-সেকেন্ড সমাধান দেখো (উত্তর: ${OPT_KEYS[q.ans]})</summary>${solHtml}</details>` : solHtml}
+        ${hide ? `<details class="reflex-details"><summary>👁️ উত্তর ও ৩৬-সেকেন্ড সমাধান দেখো (উত্তর: ${OPT_KEYS[q.ans]})</summary>${solHtml}${renderReflexDrawerHtml(q.refId)}</details>` : `${solHtml}${renderReflexDrawerHtml(q.refId)}`}
         <div class="card-foot">
           <button class="btn btn-ai btn-sm" onclick="app.openAi('pyq','${q.id}')">🤖 AI টিউটর</button>
           <button class="btn btn-ghost btn-sm" onclick="app.jumpChapterDrills('${q.chapterId}')">⚡ এই অধ্যায়ের ড্রিল →</button>
@@ -603,15 +603,38 @@
   function renderReflexDrawerHtml(refId) {
     const s = SRS_MAP[refId];
     if (!s) return '';
+    const symsHtml = Array.isArray(s.symbols) && s.symbols.length ? `
+      <div class="sym-section" style="margin-top:8px;">
+        <div class="ctx-hd">🔤 প্রতীকের মানে ও একক</div>
+        <div class="sym-grid">
+          ${s.symbols.map(sym => `
+            <div class="sym-row">
+              <span class="sym-chip">${esc(sym.sym || '')}</span>
+              <span class="sym-meaning">${esc(sym.meaning || '')}</span>
+              ${sym.unit ? `<span class="sym-unit">${esc(sym.unit)}</span>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    ` : '';
+    const relLine = [s.related, s.note].filter(Boolean).join(' · ');
     return `
       <details class="reflex-details">
-        <summary>📖 Reflex কার্ড দেখো (${esc(s.tag || 'রিফ্লেক্স')})</summary>
-        <div style="margin-top:8px;font-size:13.8px;">
-          <div style="font-weight:700;margin-bottom:4px;">${esc(s.cue)}</div>
-          <div style="color:var(--green);font-weight:600;margin-bottom:5px;">➜ ${esc(s.answer)}</div>
-          ${s.note ? `<div class="muted" style="margin-bottom:4px;">💡 ${esc(s.note)}</div>` : ''}
-          ${s.trap ? `<div class="trap-note" style="margin-top:4px;">⚠️ ${esc(s.trap)}</div>` : ''}
-          <button class="btn btn-ghost btn-sm" style="margin-top:7px;" onclick="app.jumpToReflex('${s.id}')">🧠 রিফ্লেক্স ট্যাবে অনুশীলন করো</button>
+        <summary>🧠 রিফ্লেক্স সূত্র ও পূর্ণ ব্যাখ্যা (${esc(s.tag || 'রিফ্লেক্স')})</summary>
+        <div style="margin-top:9px;display:flex;flex-direction:column;gap:8px;">
+          <div style="font-weight:700;font-size:14px;color:var(--text);">${esc(s.cue)}</div>
+          <div class="srs-hero-ans" style="padding:10px 11px;font-size:15px;">
+            <span class="srs-hero-lbl">✓ মূল সূত্র / উত্তর</span>
+            <div>${esc(s.answer)}</div>
+          </div>
+          ${symsHtml}
+          ${s.when ? `<div class="ctx-box when"><strong class="ctx-tag">🎯 কখন বসবে:</strong> ${esc(s.when)}</div>` : ''}
+          ${s.example ? `<div class="ctx-box ex"><strong class="ctx-tag">⚡ ৩৬-সে. উদাহরণ:</strong> ${esc(s.example)}</div>` : ''}
+          ${relLine ? `<div class="ctx-box rel"><strong class="ctx-tag">🔗 বিকল্প ও নোট:</strong> ${esc(relLine)}</div>` : ''}
+          ${s.trap ? `<div class="trap-note" style="margin-top:0;"><strong>⚠️ পরীক্ষার ফাঁদ:</strong> ${esc(s.trap)}</div>` : ''}
+          <div>
+            <button class="btn btn-primary btn-sm" onclick="app.jumpToReflex('${s.id}')">🧠 রিফ্লেক্স ট্যাবে অনুশীলন করো →</button>
+          </div>
         </div>
       </details>
     `;
@@ -833,8 +856,9 @@
             ${Array.isArray(it.steps) && it.steps.length ? `<ol class="steps-ol">${it.steps.map(st => `<li>${esc(st)}</li>`).join('')}</ol>` : ''}
             ${it.trapNote ? `<div class="trap-note"><strong>⚠️ ফাঁদ:</strong> ${esc(it.trapNote)}</div>` : ''}
           </div>
+          ${renderReflexDrawerHtml(it.refId)}
           <div class="card-foot">
-            <span class="muted" style="font-size:12px;">${it.kind === 'pyq' ? 'আসল PYQ' : 'কনসেপ্ট ড্রিল'}</span>
+            ${it.refId && SRS_MAP[it.refId] ? `<button class="btn btn-ghost btn-sm" onclick="app.jumpToReflex('${it.refId}')">🧠 রিফ্লেক্স কার্ড</button>` : `<span class="muted" style="font-size:12px;">${it.kind === 'pyq' ? 'আসল PYQ' : 'কনসেপ্ট ড্রিল'}</span>`}
             <button class="btn btn-ai btn-sm" onclick="app.openAi('${it.kind}','${it.id}'${it.kind==='drill'?','+(it.vIdx||0):''})">🤖 AI টিউটর</button>
           </div>
         </article>
