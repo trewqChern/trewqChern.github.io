@@ -563,3 +563,44 @@ html.light .srs-hero-ans { background: rgba(5, 150, 105, 0.11); color: #020617; 
 .rate-btn.r2 { border-color: var(--amber); }
 .rate-btn.r3 { border-color: var(--green); }
 .rate-btn.r4 { border-color: var(--accent); }
+
+/* === Explanation + Collapsed Reflex Overlay (v5) === */
+#expModal .modal-sheet {
+  border-top: 2.5px solid var(--accent);
+  display: flex; flex-direction: column;
+}
+.exp-body {
+  display: flex; flex-direction: column; gap: 10px;
+  overflow-y: auto; max-height: 68vh; padding-right: 2px;
+}
+.exp-q-box {
+  background: var(--surface-2); border: 1.5px solid var(--border-hi);
+  border-left: 4px solid var(--accent); border-radius: 12px;
+  padding: 10px 12px; font-size: 14.5px; font-weight: 600; line-height: 1.55;
+}
+.exp-ans-pill {
+  background: rgba(52, 211, 153, 0.18); border: 1.5px solid var(--green);
+  border-radius: 11px; padding: 9px 11px; font-size: 14.5px; font-weight: 700;
+  color: var(--text); display: flex; align-items: flex-start; gap: 8px;
+}
+html.light .exp-ans-pill { background: rgba(5, 150, 105, 0.12); color: #020617; }
+.exp-foot {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border);
+}
+.btn-exp {
+  background: var(--accent-bg); border: 1.5px solid var(--accent); color: var(--accent);
+}
+.reflex-details {
+  margin-top: 2px; background: var(--surface-2); border: 1.5px solid var(--border-hi);
+  border-radius: 12px; padding: 10px 12px;
+}
+.reflex-details summary {
+  font-weight: 700; font-size: 13.5px; color: var(--accent); cursor: pointer;
+  list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.reflex-details summary::-webkit-details-marker { display: none; }
+.reflex-details summary::after {
+  content: '▼'; font-size: 11px; opacity: 0.8; transition: transform 0.18s;
+}
+.reflex-details[open] summary::after { transform: rotate(180deg); }
