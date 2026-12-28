@@ -1041,35 +1041,68 @@
     }
     const ch = CH_MAP[card.chapterId], rec = S.srs[card.id];
     const p1 = fsrsNext(rec, 1, card.id), p2 = fsrsNext(rec, 2, card.id), p3 = fsrsNext(rec, 3, card.id), p4 = fsrsNext(rec, 4, card.id);
+    const pct = Math.round(((r.idx + 1) / Math.max(1, r.queue.length)) * 100);
+    const linkedDrill = DRILL_MAP[card.drillId];
+    const stateLbl = !rec || rec.reps === 0 ? 'নতুন' : (rec.lapses >= 2 ? `ল্যাপ্স ×${bn(rec.lapses)}` : `রিভিউ ×${bn(rec.reps)}`);
+    const stateCls = !rec || rec.reps === 0 ? 'cyan' : (rec.lapses >= 2 ? 'red' : 'green');
+    const symsHtml = Array.isArray(card.symbols) && card.symbols.length ? `
+      <div class="sym-section">
+        <div class="ctx-hd">🔤 প্রতীকের মানে ও একক</div>
+        <div class="sym-grid">
+          ${card.symbols.map(s => `
+            <div class="sym-row">
+              <span class="sym-chip">${esc(s.sym || '')}</span>
+              <span class="sym-meaning">${esc(s.meaning || '')}</span>
+              ${s.unit ? `<span class="sym-unit">${esc(s.unit)}</span>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    ` : '';
+    const relLine = [card.related, card.note].filter(Boolean).join(' · ');
     return html + `
       <div class="srs-card math-scope">
+        <div class="srs-prog-track"><div class="srs-prog-fill" style="width:${pct}%"></div></div>
         <div>
-          <div class="meta-row">
+          <div class="meta-row" style="margin-top:4px;">
             <span class="badge cyan">${bn(r.idx+1)} / ${bn(r.queue.length)}</span>
             ${!r.blind ? `<span class="badge">${esc(ch?.name || card.chapterId)}</span>` : `<span class="badge purple">🕶️ ব্লাইন্ড মোড</span>`}
             ${!r.blind && card.tag ? `<span class="badge amber">${esc(card.tag)}</span>` : ''}
-            <span class="badge" style="margin-left:auto;">ক্যাপ: ${bn(daysLeft)} দি.</span>
+            <span class="badge ${stateCls}" style="margin-left:auto;">${stateLbl}</span>
           </div>
-          <div class="srs-cue">${esc(card.cue)}</div>
+          <div class="srs-cue-box" ${!r.revealed ? 'onclick="app.revealReflex()"' : ''}>
+            <div class="srs-cue-kicker">
+              <span>${!r.blind && linkedDrill?.subtopic ? esc(linkedDrill.subtopic) : 'রিফ্লেক্স প্রশ্ন'}</span>
+              <span>ক্যাপ: ${bn(daysLeft)} দি.</span>
+            </div>
+            <div class="srs-cue">${esc(card.cue)}</div>
+            ${!r.revealed ? `<div class="srs-tap-hint">👆 মনে মনে উত্তর ভাবো, তারপর ট্যাপ করো বা Space চাপো</div>` : ''}
+          </div>
           ${r.revealed ? `
             <div class="srs-ans">
-              <div style="color:var(--green);font-weight:700;margin-bottom:7px;">${esc(card.answer)}</div>
-              ${card.note ? `<div class="muted" style="margin-bottom:6px;">💡 ${esc(card.note)}</div>` : ''}
-              ${card.trap ? `<div class="trap-note"><strong>⚠️ ফাঁদ:</strong> ${esc(card.trap)}</div>` : ''}
+              <div class="srs-hero-ans">
+                <span class="srs-hero-lbl">✓ মূল সূত্র / উত্তর</span>
+                <div>${esc(card.answer)}</div>
+              </div>
+              ${symsHtml}
+              ${card.when ? `<div class="ctx-box when"><strong class="ctx-tag">🎯 কখন বসবে:</strong> ${esc(card.when)}</div>` : ''}
+              ${card.example ? `<div class="ctx-box ex"><strong class="ctx-tag">⚡ ৩৬-সে. উদাহরণ:</strong> ${esc(card.example)}</div>` : ''}
+              ${relLine ? `<div class="ctx-box rel"><strong class="ctx-tag">🔗 বিকল্প ও নোট:</strong> ${esc(relLine)}</div>` : ''}
+              ${card.trap ? `<div class="trap-note" style="margin-top:0;"><strong>⚠️ পরীক্ষার ফাঁদ:</strong> ${esc(card.trap)}</div>` : ''}
             </div>
           ` : ''}
         </div>
         <div style="margin-top:14px;">
-          ${!r.revealed ? `<button class="btn btn-primary btn-block" onclick="app.revealReflex()">👁️ উত্তর দেখো (Space)</button>` : `
+          ${!r.revealed ? `<button class="btn btn-primary btn-block" onclick="app.revealReflex()">👁️ উত্তর ও সূত্র-ব্যাখ্যা দেখো (Space)</button>` : `
             <div class="rate-dock">
-              <button class="rate-btn r1" onclick="app.rateReflex(1)">আবার<span>${fmtIvl(p1.intervalDays)}</span></button>
-              <button class="rate-btn r2" onclick="app.rateReflex(2)">কঠিন<span>${fmtIvl(p2.intervalDays)}</span></button>
-              <button class="rate-btn r3" onclick="app.rateReflex(3)">ভালো<span>${fmtIvl(p3.intervalDays)}</span></button>
-              <button class="rate-btn r4" onclick="app.rateReflex(4)">সহজ<span>${fmtIvl(p4.intervalDays)}</span></button>
+              <button class="rate-btn r1" onclick="app.rateReflex(1)">১ আবার<span>${fmtIvl(p1.intervalDays)}</span></button>
+              <button class="rate-btn r2" onclick="app.rateReflex(2)">২ কঠিন<span>${fmtIvl(p2.intervalDays)}</span></button>
+              <button class="rate-btn r3" onclick="app.rateReflex(3)">৩ ভালো<span>${fmtIvl(p3.intervalDays)}</span></button>
+              <button class="rate-btn r4" onclick="app.rateReflex(4)">৪ সহজ<span>${fmtIvl(p4.intervalDays)}</span></button>
             </div>
             <div class="card-foot" style="margin-top:10px;">
               <button class="btn btn-ai btn-sm" onclick="app.openAi('srs','${card.id}')">🤖 AI টিউটর</button>
-              <button class="btn btn-green btn-sm" onclick="app.jumpToLinkedDrill('${card.drillId}')">⚡ লিংকড V1/V2/V3 ড্রিল দেখো →</button>
+              <button class="btn btn-green btn-sm" onclick="app.jumpToLinkedDrill('${card.drillId}')">⚡ V1/V2/V3 ড্রিল →</button>
             </div>
           `}
         </div>
