@@ -1,0 +1,20 @@
+{
+  "name": "Agri Physics ২৬–২৭ — সমন্বিত কৃষি গুচ্ছ পদার্থবিজ্ঞান",
+  "short_name": "Agri Phy ২৬–২৭",
+  "description": "সমন্বিত কৃষি গুচ্ছ (ACAS) ২৬–২৭ পূর্ণ সিলেবাস (২১ অধ্যায়) পদার্থবিজ্ঞান: ১৭০ বাস্তব PYQ, ৬১৯টি ৩৬-সেকেন্ড ড্রিল ভ্যারিয়েন্ট ও ২২৭টি FSRS রিফ্লেক্স কার্ড।",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "lang": "bn",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%2305070a'/%3E%3Ccircle cx='256' cy='256' r='168' fill='none' stroke='%2322d3ee' stroke-width='20' opacity='0.28'/%3E%3Cellipse cx='256' cy='256' rx='165' ry='64' transform='rotate(30 256 256)' fill='none' stroke='%2322d3ee' stroke-width='18'/%3E%3Cellipse cx='256' cy='256' rx='165' ry='64' transform='rotate(-30 256 256)' fill='none' stroke='%2334d399' stroke-width='18'/%3E%3Cellipse cx='256' cy='256' rx='165' ry='64' transform='rotate(90 256 256)' fill='none' stroke='%23fbbf24' stroke-width='18'/%3E%3Ccircle cx='256' cy='256' r='26' fill='%2322d3ee'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
