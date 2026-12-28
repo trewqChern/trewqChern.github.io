@@ -439,3 +439,127 @@ html.light .modal-sheet { background: #ffffff; }
 #aiQuickRow .chip {
   background: var(--surface-3); border: 1.5px solid var(--border-hi); color: var(--text);
 }
+
+/* === Upgraded Reflex Card UI (v3) === */
+.srs-card {
+  background: var(--surface);
+  border: 1.5px solid var(--border-hi);
+  border-radius: 18px;
+  padding: 15px 14px;
+  min-height: 240px;
+  display: flex; flex-direction: column; justify-content: space-between;
+  position: relative; overflow: hidden;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+.srs-prog-track {
+  position: absolute; top: 0; left: 0; right: 0; height: 4px;
+  background: var(--surface-3);
+}
+.srs-prog-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--green));
+  transition: width 0.25s ease;
+}
+.srs-cue-box {
+  background: var(--surface-2);
+  border: 1.5px solid var(--border-hi);
+  border-left: 4px solid var(--accent);
+  border-radius: 13px;
+  padding: 14px 13px;
+  margin: 10px 0 12px;
+  cursor: pointer;
+}
+.srs-cue-kicker {
+  font-size: 11px; font-weight: 700; letter-spacing: 0.04em;
+  color: var(--accent); text-transform: uppercase; margin-bottom: 5px;
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+}
+.srs-cue {
+  font-size: 17.5px; font-weight: 700; line-height: 1.62;
+  color: var(--text); margin: 0;
+}
+.srs-tap-hint {
+  margin-top: 8px; font-size: 11.5px; color: var(--text-muted);
+  display: flex; align-items: center; gap: 5px;
+}
+
+.srs-ans {
+  margin-top: 4px; padding-top: 12px;
+  border-top: 1px dashed var(--border-hi);
+  display: flex; flex-direction: column; gap: 10px;
+}
+.srs-hero-ans {
+  background: rgba(52, 211, 153, 0.16);
+  border: 2px solid var(--green);
+  border-radius: 13px;
+  padding: 12px 13px;
+  color: var(--text);
+  font-size: 16.5px; font-weight: 700; line-height: 1.65;
+}
+.srs-hero-lbl {
+  font-size: 11px; font-weight: 800; color: var(--green);
+  letter-spacing: 0.04em; margin-bottom: 4px; display: block;
+}
+html.light .srs-hero-ans { background: rgba(5, 150, 105, 0.11); color: #020617; }
+
+.sym-section {
+  background: var(--surface-2);
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 11px;
+}
+.ctx-hd {
+  font-size: 11.5px; font-weight: 800; color: var(--text-dim);
+  margin-bottom: 6px; display: flex; align-items: center; gap: 5px;
+}
+.sym-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 6px;
+}
+.sym-row {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 6px 8px;
+  font-size: 13px; line-height: 1.4;
+}
+.sym-chip {
+  flex-shrink: 0; min-width: 34px; text-align: center;
+  padding: 2px 7px; border-radius: 7px;
+  background: var(--accent-bg); border: 1px solid rgba(34, 211, 238, 0.45);
+  color: var(--accent); font-weight: 700; font-size: 13.5px;
+}
+.sym-meaning { flex: 1; color: var(--text); font-weight: 500; }
+.sym-unit {
+  flex-shrink: 0; font-size: 11.5px; font-weight: 700;
+  color: var(--text-dim); background: var(--surface-3);
+  padding: 2px 6px; border-radius: 6px;
+}
+
+.ctx-box {
+  border-radius: 11px; padding: 9px 11px;
+  font-size: 13.8px; line-height: 1.55; color: var(--text);
+  background: var(--surface-2);
+  border: 1.5px solid var(--border);
+}
+.ctx-box.when { border-left: 4px solid var(--accent); }
+.ctx-box.ex {
+  background: rgba(192, 132, 252, 0.10);
+  border-color: rgba(192, 132, 252, 0.35);
+  border-left: 4px solid var(--purple);
+}
+.ctx-box.rel { border-left: 4px solid var(--green); }
+.ctx-box strong.ctx-tag {
+  display: inline-block; font-size: 12px; font-weight: 800; margin-right: 5px;
+}
+.ctx-box.when strong.ctx-tag { color: var(--accent); }
+.ctx-box.ex strong.ctx-tag { color: var(--purple); }
+.ctx-box.rel strong.ctx-tag { color: var(--green); }
+
+.rate-dock { gap: 7px; margin-top: 14px; }
+.rate-btn { padding: 11px 4px; border-width: 1.5px; font-size: 13.5px; }
+.rate-btn.r1 { border-color: var(--red); }
+.rate-btn.r2 { border-color: var(--amber); }
+.rate-btn.r3 { border-color: var(--green); }
+.rate-btn.r4 { border-color: var(--accent); }
