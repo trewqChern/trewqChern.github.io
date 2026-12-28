@@ -547,7 +547,7 @@
         </div>
         ${hide ? `<details class="reflex-details"><summary>👁️ উত্তর ও ৩৬-সেকেন্ড সমাধান দেখো (উত্তর: ${OPT_KEYS[q.ans]})</summary>${solHtml}</details>` : solHtml}
         <div class="card-foot">
-          <button class="btn btn-ghost btn-sm" onclick="app.openAi('pyq','${q.id}')">🤖 AI টিউটর</button>
+          <button class="btn btn-ai btn-sm" onclick="app.openAi('pyq','${q.id}')">🤖 AI টিউটর</button>
           <button class="btn btn-ghost btn-sm" onclick="app.jumpChapterDrills('${q.chapterId}')">⚡ এই অধ্যায়ের ড্রিল →</button>
         </div>
       </article>
@@ -638,7 +638,7 @@
       ${hide ? `<details class="reflex-details"><summary>👁️ উত্তর ও সমাধান দেখো (উত্তর: ${OPT_KEYS[v.ans]})</summary>${solHtml}</details>` : solHtml}
       ${renderReflexDrawerHtml(c.refId)}
       <div class="card-foot">
-        <button class="btn btn-ghost btn-sm" onclick="app.openAi('drill','${c.id}',${vi})">🤖 AI টিউটর</button>
+        <button class="btn btn-ai btn-sm" onclick="app.openAi('drill','${c.id}',${vi})">🤖 AI টিউটর</button>
         <button class="btn btn-ghost btn-sm" onclick="app.startSingleConceptDrill('${c.id}')">⚡ ৩৬ সে. ড্রিল</button>
       </div>
     `;
@@ -833,6 +833,10 @@
             ${Array.isArray(it.steps) && it.steps.length ? `<ol class="steps-ol">${it.steps.map(st => `<li>${esc(st)}</li>`).join('')}</ol>` : ''}
             ${it.trapNote ? `<div class="trap-note"><strong>⚠️ ফাঁদ:</strong> ${esc(it.trapNote)}</div>` : ''}
           </div>
+          <div class="card-foot">
+            <span class="muted" style="font-size:12px;">${it.kind === 'pyq' ? 'আসল PYQ' : 'কনসেপ্ট ড্রিল'}</span>
+            <button class="btn btn-ai btn-sm" onclick="app.openAi('${it.kind}','${it.id}'${it.kind==='drill'?','+(it.vIdx||0):''})">🤖 AI টিউটর</button>
+          </div>
         </article>
       `).join('')}
     `;
@@ -967,7 +971,7 @@
           </div>
           ${renderReflexDrawerHtml(c.refId)}
           <div style="display:flex;gap:8px;margin-top:11px;">
-            <button class="btn btn-ghost" onclick="app.openAi('drill','${c.id}',${cur.vIdx})">🤖 AI</button>
+            <button class="btn btn-ai" onclick="app.openAi('drill','${c.id}',${cur.vIdx})">🤖 AI</button>
             <button class="btn btn-primary" style="flex:1;" onclick="app.nextDrill()">পরের প্রশ্ন (Enter) →</button>
           </div>
         ` : ''}
@@ -1064,7 +1068,7 @@
               <button class="rate-btn r4" onclick="app.rateReflex(4)">সহজ<span>${fmtIvl(p4.intervalDays)}</span></button>
             </div>
             <div class="card-foot" style="margin-top:10px;">
-              <button class="btn btn-ghost btn-sm" onclick="app.openAi('srs','${card.id}')">🤖 AI টিউটর</button>
+              <button class="btn btn-ai btn-sm" onclick="app.openAi('srs','${card.id}')">🤖 AI টিউটর</button>
               <button class="btn btn-green btn-sm" onclick="app.jumpToLinkedDrill('${card.drillId}')">⚡ লিংকড V1/V2/V3 ড্রিল দেখো →</button>
             </div>
           `}
@@ -1098,7 +1102,7 @@
     if (!total) return html + `<div class="card" style="text-align:center;padding:30px 16px;"><div style="font-size:30px;margin-bottom:8px;">✨</div><div style="font-weight:700;">এখন কোনো দুর্বল আইটেম নেই!</div><div class="muted" style="margin-top:4px;">মক, ৩৬ সে. ড্রিল বা রিফ্লেক্সে ভুল হলে স্বয়ংক্রিয়ভাবে এখানে জমা হবে।</div></div>`;
     if ((f === 'all' || f === 'pyq') && pyqM.length) {
       html += `<div class="muted" style="margin:6px 2px;">🏛️ ভুল হওয়া PYQ (${bn(pyqM.length)})</div>`;
-      html += pyqM.map(m => { const q = PYQ_MAP[m.id]; return `<div class="card cv-card math-scope"><div class="meta-row"><span class="badge red">ভুল ${bn(m.wrongCount)} বার</span><span class="badge green">${esc(q.tag || q.year)}</span><span class="badge">${esc(CH_MAP[q.chapterId]?.name || q.chapterId)}</span></div><div class="q-stem">${esc(q.q)}</div><div style="color:var(--green);font-weight:600;margin-bottom:6px;">✓ উত্তর: ${esc(q.opts[q.ans])}</div><div class="card-foot"><button class="btn btn-ghost btn-sm" onclick="app.clearWeakItem('pyq','${q.id}',0)">✓ আয়ত্ত হয়েছে</button><button class="btn btn-ghost btn-sm" onclick="app.openAi('pyq','${q.id}')">🤖 AI</button></div></div>`; }).join('');
+      html += pyqM.map(m => { const q = PYQ_MAP[m.id]; return `<div class="card cv-card math-scope"><div class="meta-row"><span class="badge red">ভুল ${bn(m.wrongCount)} বার</span><span class="badge green">${esc(q.tag || q.year)}</span><span class="badge">${esc(CH_MAP[q.chapterId]?.name || q.chapterId)}</span></div><div class="q-stem">${esc(q.q)}</div><div style="color:var(--green);font-weight:600;margin-bottom:6px;">✓ উত্তর: ${esc(q.opts[q.ans])}</div><div class="card-foot"><button class="btn btn-ghost btn-sm" onclick="app.clearWeakItem('pyq','${q.id}',0)">✓ আয়ত্ত হয়েছে</button><button class="btn btn-ai btn-sm" onclick="app.openAi('pyq','${q.id}')">🤖 AI</button></div></div>`; }).join('');
     }
     if ((f === 'all' || f === 'drill') && drillM.length) {
       html += `<div class="muted" style="margin:6px 2px;">⚡ ভুল হওয়া ড্রিল ভ্যারিয়েন্ট (${bn(drillM.length)})</div>`;
