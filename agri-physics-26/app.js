@@ -545,10 +545,10 @@
             return `<div class="opt-row ${cls}"><span class="opt-key">${OPT_KEYS[idx]}</span><span style="flex:1;">${esc(o)}</span>${tag}</div>`;
           }).join('')}
         </div>
-        ${hide ? `<details class="reflex-details"><summary>👁️ উত্তর ও ৩৬-সেকেন্ড সমাধান দেখো (উত্তর: ${OPT_KEYS[q.ans]})</summary>${solHtml}${renderReflexDrawerHtml(q.refId)}</details>` : `${solHtml}${renderReflexDrawerHtml(q.refId)}`}
         <div class="card-foot">
+          <button class="btn btn-exp btn-sm" onclick="app.openExp('pyq','${q.id}')">📖 ব্যাখ্যা ও রিফ্লেক্স</button>
           <button class="btn btn-ai btn-sm" onclick="app.openAi('pyq','${q.id}')">🤖 AI টিউটর</button>
-          <button class="btn btn-ghost btn-sm" onclick="app.jumpChapterDrills('${q.chapterId}')">⚡ এই অধ্যায়ের ড্রিল →</button>
+          <button class="btn btn-ghost btn-sm" onclick="app.jumpChapterDrills('${q.chapterId}')">⚡ ড্রিল →</button>
         </div>
       </article>
     `;
@@ -658,9 +658,8 @@
           return `<div class="opt-row ${cls}"><span class="opt-key">${OPT_KEYS[idx]}</span><span style="flex:1;">${esc(o)}</span>${tag}</div>`;
         }).join('')}
       </div>
-      ${hide ? `<details class="reflex-details"><summary>👁️ উত্তর ও সমাধান দেখো (উত্তর: ${OPT_KEYS[v.ans]})</summary>${solHtml}</details>` : solHtml}
-      ${renderReflexDrawerHtml(c.refId)}
       <div class="card-foot">
+        <button class="btn btn-exp btn-sm" onclick="app.openExp('drill','${c.id}',${vi})">📖 ব্যাখ্যা ও রিফ্লেক্স</button>
         <button class="btn btn-ai btn-sm" onclick="app.openAi('drill','${c.id}',${vi})">🤖 AI টিউটর</button>
         <button class="btn btn-ghost btn-sm" onclick="app.startSingleConceptDrill('${c.id}')">⚡ ৩৬ সে. ড্রিল</button>
       </div>
@@ -852,13 +851,8 @@
           <div class="opts-list">
             ${it.opts.map((o, oi) => `<div class="opt-row ${oi===it.ans?'is-correct':(oi===a&&a!==it.ans?'is-wrong':'')}"><span class="opt-key">${OPT_KEYS[oi]}</span><span style="flex:1;">${esc(o)}</span></div>`).join('')}
           </div>
-          <div class="sol-box">
-            ${Array.isArray(it.steps) && it.steps.length ? `<ol class="steps-ol">${it.steps.map(st => `<li>${esc(st)}</li>`).join('')}</ol>` : ''}
-            ${it.trapNote ? `<div class="trap-note"><strong>⚠️ ফাঁদ:</strong> ${esc(it.trapNote)}</div>` : ''}
-          </div>
-          ${renderReflexDrawerHtml(it.refId)}
           <div class="card-foot">
-            ${it.refId && SRS_MAP[it.refId] ? `<button class="btn btn-ghost btn-sm" onclick="app.jumpToReflex('${it.refId}')">🧠 রিফ্লেক্স কার্ড</button>` : `<span class="muted" style="font-size:12px;">${it.kind === 'pyq' ? 'আসল PYQ' : 'কনসেপ্ট ড্রিল'}</span>`}
+            <button class="btn btn-exp btn-sm" onclick="app.openExp('${it.kind}','${it.id}'${it.kind==='drill'?','+(it.vIdx||0):''})">📖 ব্যাখ্যা ও রিফ্লেক্স</button>
             <button class="btn btn-ai btn-sm" onclick="app.openAi('${it.kind}','${it.id}'${it.kind==='drill'?','+(it.vIdx||0):''})">🤖 AI টিউটর</button>
           </div>
         </article>
@@ -986,16 +980,14 @@
           }).join('')}
         </div>
         ${d.answered ? `
-          <div class="sol-box">
-            <div style="font-weight:700;margin-bottom:4px;color:${d.chosen===correctDispIdx?'var(--green)':'var(--red)'};">
+          <div class="sol-box" style="padding:9px 11px;">
+            <div style="font-weight:700;color:${d.chosen===correctDispIdx?'var(--green)':'var(--red)'};">
               ${d.chosen === correctDispIdx ? '✓ দারুণ! ৩৬ সেকেন্ডের মধ্যে সঠিক উত্তর!' : (d.chosen === -2 ? '⏱️ সময় শেষ! পরবর্তী ভ্যারিয়েন্ট কিউতে যোগ হয়েছে।' : '✗ ভুল হয়েছে — কনসেপ্ট ধরে রাখতে নতুন ভ্যারিয়েন্ট কিউতে যোগ হলো।')}
             </div>
-            ${Array.isArray(v.steps) && v.steps.length ? `<ol class="steps-ol">${v.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}
-            ${v.trapNote ? `<div class="trap-note"><strong>⚠️ ফাঁদ:</strong> ${esc(v.trapNote)}</div>` : ''}
           </div>
-          ${renderReflexDrawerHtml(c.refId)}
-          <div style="display:flex;gap:8px;margin-top:11px;">
-            <button class="btn btn-ai" onclick="app.openAi('drill','${c.id}',${cur.vIdx})">🤖 AI</button>
+          <div style="display:flex;gap:7px;margin-top:10px;flex-wrap:wrap;">
+            <button class="btn btn-exp btn-sm" onclick="app.openExp('drill','${c.id}',${cur.vIdx})">📖 ব্যাখ্যা ও রিফ্লেক্স</button>
+            <button class="btn btn-ai btn-sm" onclick="app.openAi('drill','${c.id}',${cur.vIdx})">🤖 AI</button>
             <button class="btn btn-primary" style="flex:1;" onclick="app.nextDrill()">পরের প্রশ্ন (Enter) →</button>
           </div>
         ` : ''}
@@ -1221,6 +1213,59 @@
     } finally { UI.aiBusy = false; renderAiLog(); }
   }
 
+  function openExp(kind, id, vIdx = 0) {
+    let qText = '', ansText = '', rule = '', steps = [], trapNote = '', trapKey = '', keyConflict = '', refId = '', title = '📖 সমাধান ও রিফ্লেক্স';
+    if (kind === 'pyq' && PYQ_MAP[id]) {
+      const q = PYQ_MAP[id];
+      qText = q.q;
+      ansText = `${OPT_KEYS[q.ans] || ''}) ${q.opts[q.ans] || ''}`;
+      rule = q.rule || '';
+      steps = Array.isArray(q.steps) ? q.steps : [];
+      trapNote = q.trapNote || '';
+      trapKey = OPT_KEYS[q.trapIdx] || '';
+      keyConflict = q.keyConflict || '';
+      refId = q.refId || '';
+      title = `📖 সমাধান — ${q.tag || q.yearBn || 'PYQ'}`;
+    } else if (kind === 'drill' && DRILL_MAP[id]) {
+      const c = DRILL_MAP[id], v = c.variants[vIdx] || c.variants[0];
+      qText = v.q;
+      ansText = `${OPT_KEYS[v.ans] || ''}) ${v.opts[v.ans] || ''}`;
+      steps = Array.isArray(v.steps) ? v.steps : [];
+      trapNote = v.trapNote || '';
+      trapKey = OPT_KEYS[v.trapIdx] || '';
+      refId = c.refId || '';
+      title = `📖 সমাধান — ${c.title || v.v || 'ড্রিল'}`;
+    } else {
+      return;
+    }
+    const titleEl = document.getElementById('expModalTitle');
+    const bodyEl = document.getElementById('expModalBody');
+    const footEl = document.getElementById('expModalFoot');
+    if (titleEl) titleEl.textContent = title;
+    if (bodyEl) {
+      bodyEl.innerHTML = `
+        <div class="exp-q-box">${esc(qText)}</div>
+        <div class="exp-ans-pill"><span class="badge green">✓ উত্তর</span><span style="flex:1;">${esc(ansText)}</span></div>
+        <div class="sol-box" style="margin-top:0;">
+          ${rule ? `<div style="margin-bottom:6px;"><span class="badge cyan">সূত্র</span> ${esc(rule)}</div>` : ''}
+          ${steps.length ? `<ol class="steps-ol">${steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : '<div class="muted">ধাপভিত্তিক ব্যাখ্যা নিচের রিফ্লেক্স কার্ডে দেখো।</div>'}
+          ${trapNote ? `<div class="trap-note"><strong>⚠️ ফাঁদ${trapKey ? ` (${trapKey})` : ''}:</strong> ${esc(trapNote)}</div>` : ''}
+          ${keyConflict ? `<div class="conflict-note"><strong>⚖️ বই-কী নোট:</strong> ${esc(keyConflict)}</div>` : ''}
+        </div>
+        ${renderReflexDrawerHtml(refId)}
+      `;
+    }
+    if (footEl) {
+      const aiArgs = kind === 'drill' ? `'drill','${id}',${vIdx}` : `'pyq','${id}'`;
+      footEl.innerHTML = `
+        <button class="btn btn-ai btn-sm" onclick="closeModal('expModal');app.openAi(${aiArgs})">🤖 AI টিউটর</button>
+        <button class="btn btn-ghost btn-sm" onclick="closeModal('expModal')">বন্ধ করো</button>
+      `;
+    }
+    openModal('expModal');
+    renderMathEl(document.getElementById('expModal'));
+  }
+
   function openModal(id) { document.getElementById(id)?.classList.add('open'); }
   window.closeModal = function(id) { document.getElementById(id)?.classList.remove('open'); };
 
@@ -1344,7 +1389,8 @@
     toggleBlind() { UI.reflex.blind = !UI.reflex.blind; render(); },
     revealReflex() { UI.reflex.revealed = true; render(); },
     rateReflex,
-    jumpToReflex(srsId) { UI.tab = 'reflex'; UI.reflex.focusId = srsId; buildReflexQueue(); render(); },
+    openExp,
+    jumpToReflex(srsId) { closeModal('expModal'); UI.tab = 'reflex'; UI.reflex.focusId = srsId; buildReflexQueue(); render(); },
     jumpToLinkedDrill(drillId) {
       const c = DRILL_MAP[drillId]; if (!c) return;
       UI.tab = 'mock'; UI.qbSource = 'drill'; UI.dqView = 'concept'; UI.dqPaper = 'all';

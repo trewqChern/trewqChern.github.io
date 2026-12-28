@@ -1,4 +1,4 @@
-const CACHE_NAME = 'agri-phy-26-v4';
+const CACHE_NAME = 'agri-phy-26-v5';
 const PRECACHE = [
   './',
   './index.html',
