@@ -604,3 +604,22 @@ html.light .exp-ans-pill { background: rgba(5, 150, 105, 0.12); color: #020617; 
   content: '▼'; font-size: 11px; opacity: 0.8; transition: transform 0.18s;
 }
 .reflex-details[open] summary::after { transform: rotate(180deg); }
+
+/* Theme-aware inline graph/diagram SVGs */
+.q-svg, .srs-svg {
+  margin: 10px 0 12px;
+  padding: 10px 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+}
+.q-svg svg, .srs-svg svg {
+  width: 100%;
+  max-width: 350px;
+  height: auto;
+  display: block;
+}

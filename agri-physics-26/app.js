@@ -77,6 +77,10 @@
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
+  function renderSvgBox(svg, cls = 'q-svg') {
+    if (!svg || typeof svg !== 'string' || !svg.trim().startsWith('<svg')) return '';
+    return `<div class="${cls}">${svg}</div>`;
+  }
   function toast(msg) {
     const el = document.getElementById('toast');
     if (!el) return;
@@ -537,6 +541,7 @@
           ${q.keyConflict ? `<span class="badge amber">⚖️ কী-যাচাইকৃত</span>` : ''}
         </div>
         <div class="q-stem">${esc(q.q)}</div>
+        ${renderSvgBox(q.svg)}
         <div class="opts-list">
           ${q.opts.map((o, idx) => {
             const cls = !hide && idx === q.ans ? 'is-correct' : (!hide && idx === q.trapIdx ? 'is-trap' : '');
@@ -627,6 +632,7 @@
             <span class="srs-hero-lbl">✓ মূল সূত্র / উত্তর</span>
             <div>${esc(s.answer)}</div>
           </div>
+          ${renderSvgBox(s.svg, 'srs-svg')}
           ${symsHtml}
           ${s.when ? `<div class="ctx-box when"><strong class="ctx-tag">🎯 কখন বসবে:</strong> ${esc(s.when)}</div>` : ''}
           ${s.example ? `<div class="ctx-box ex"><strong class="ctx-tag">⚡ ৩৬-সে. উদাহরণ:</strong> ${esc(s.example)}</div>` : ''}
@@ -650,6 +656,7 @@
     `;
     return `
       <div class="q-stem">${esc(v.q)}</div>
+      ${renderSvgBox(v.svg)}
       <div class="opts-list">
         ${v.opts.map((o, idx) => {
           const cls = !hide && idx === v.ans ? 'is-correct' : (!hide && idx === v.trapIdx ? 'is-trap' : '');
@@ -765,6 +772,7 @@
           ${item.tag ? `<span class="badge green">${esc(item.tag)}</span>` : ''}
         </div>
         <div class="q-stem">${esc(item.q)}</div>
+        ${renderSvgBox(item.svg)}
         <div class="opts-list" id="mockOptsList">
           ${item.opts.map((o, oi) => `<button class="opt-row ${chosen===oi?'is-selected':''}" data-oi="${oi}" onclick="app.selectMockOpt(${oi})"><span class="opt-key">${OPT_KEYS[oi]}</span><span style="flex:1;">${esc(o)}</span></button>`).join('')}
         </div>
@@ -848,6 +856,7 @@
             <span class="badge">${esc(CH_MAP[it.chapterId]?.name || it.chapterId)}</span>
           </div>
           <div class="q-stem">${esc(it.q)}</div>
+          ${renderSvgBox(it.svg)}
           <div class="opts-list">
             ${it.opts.map((o, oi) => `<div class="opt-row ${oi===it.ans?'is-correct':(oi===a&&a!==it.ans?'is-wrong':'')}"><span class="opt-key">${OPT_KEYS[oi]}</span><span style="flex:1;">${esc(o)}</span></div>`).join('')}
           </div>
@@ -968,6 +977,7 @@
           <span class="badge" style="margin-left:auto;">✓ ${bn(d.stats.ok)} · ✗ ${bn(d.stats.miss)}</span>
         </div>
         <div class="q-stem">${esc(v.q)}</div>
+        ${renderSvgBox(v.svg)}
         <div class="opts-list">
           ${d.optOrder.map((origIdx, dispIdx) => {
             let cls = '', badge = '';
@@ -1100,6 +1110,7 @@
                 <span class="srs-hero-lbl">✓ মূল সূত্র / উত্তর</span>
                 <div>${esc(card.answer)}</div>
               </div>
+              ${renderSvgBox(card.svg, 'srs-svg')}
               ${symsHtml}
               ${card.when ? `<div class="ctx-box when"><strong class="ctx-tag">🎯 কখন বসবে:</strong> ${esc(card.when)}</div>` : ''}
               ${card.example ? `<div class="ctx-box ex"><strong class="ctx-tag">⚡ ৩৬-সে. উদাহরণ:</strong> ${esc(card.example)}</div>` : ''}
@@ -1155,7 +1166,7 @@
     }
     if ((f === 'all' || f === 'drill') && drillM.length) {
       html += `<div class="muted" style="margin:6px 2px;">⚡ ভুল হওয়া ড্রিল ভ্যারিয়েন্ট (${bn(drillM.length)})</div>`;
-      html += drillM.map(m => { const c = DRILL_MAP[m.id], v = c.variants[m.vIdx] || c.variants[0]; return `<div class="card cv-card math-scope"><div class="meta-row"><span class="badge amber">ভুল ${bn(m.wrongCount)} বার</span><span class="badge cyan">${esc(v.v || 'V1')}</span><span class="badge">${esc(CH_MAP[c.chapterId]?.name || c.chapterId)}</span></div><div class="q-stem">${esc(v.q)}</div><div style="color:var(--green);font-weight:600;margin-bottom:6px;">✓ উত্তর: ${esc(v.opts[v.ans])}</div><div class="card-foot"><button class="btn btn-ghost btn-sm" onclick="app.clearWeakItem('drill','${c.id}',${m.vIdx})">✓ আয়ত্ত হয়েছে</button><button class="btn btn-primary btn-sm" onclick="app.startSingleConceptDrill('${c.id}')">⚡ আবার ড্রিল</button></div></div>`; }).join('');
+      html += drillM.map(m => { const c = DRILL_MAP[m.id], v = c.variants[m.vIdx] || c.variants[0]; return `<div class="card cv-card math-scope"><div class="meta-row"><span class="badge amber">ভুল ${bn(m.wrongCount)} বার</span><span class="badge cyan">${esc(v.v || 'V1')}</span><span class="badge">${esc(CH_MAP[c.chapterId]?.name || c.chapterId)}</span></div><div class="q-stem">${esc(v.q)}</div>${renderSvgBox(v.svg)}<div style="color:var(--green);font-weight:600;margin-bottom:6px;">✓ উত্তর: ${esc(v.opts[v.ans])}</div><div class="card-foot"><button class="btn btn-ghost btn-sm" onclick="app.clearWeakItem('drill','${c.id}',${m.vIdx})">✓ আয়ত্ত হয়েছে</button><button class="btn btn-primary btn-sm" onclick="app.startSingleConceptDrill('${c.id}')">⚡ আবার ড্রিল</button></div></div>`; }).join('');
     }
     if ((f === 'all' || f === 'srs') && leeches.length) {
       html += `<div class="muted" style="margin:6px 2px;">🧠 রিফ্লেক্স ল্যাপ্স (${bn(leeches.length)})</div>`;
@@ -1369,7 +1380,7 @@
           if (UI.mbCh !== 'all' && c.chapterId !== UI.mbCh) continue;
           if (!matchTier(ch?.tier || '2', UI.mbTier)) continue;
           const v = c.variants[Math.floor(Math.random() * c.variants.length)];
-          pool.push({ kind: 'drill', id: c.id, vIdx: c.variants.indexOf(v), chapterId: c.chapterId, tag: v.pyq || v.v || 'Drill', q: v.q, opts: v.opts, ans: v.ans, trapIdx: v.trapIdx, trapNote: v.trapNote, steps: v.steps, refId: c.refId });
+          pool.push({ kind: 'drill', id: c.id, vIdx: c.variants.indexOf(v), chapterId: c.chapterId, tag: v.pyq || v.v || 'Drill', q: v.q, svg: v.svg || null, opts: v.opts, ans: v.ans, trapIdx: v.trapIdx, trapNote: v.trapNote, steps: v.steps, refId: c.refId });
         }
       }
       const picked = shuffle(pool).slice(0, UI.mbCount);
