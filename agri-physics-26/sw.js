@@ -1,10 +1,11 @@
-const CACHE_NAME = 'agri-phy-26-v7';
+const CACHE_NAME = 'agri-phy-26-v8';
 const PRECACHE = [
   './',
   './index.html',
   './styles.css',
   './app.js',
   './manifest.json',
+  './data/learn.json',
   './data/pyq.json',
   './data/drills.json',
   './data/srs.json'

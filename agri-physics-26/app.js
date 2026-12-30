@@ -7,7 +7,7 @@
   const BN_DIGITS = ['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
   const OPT_KEYS = ['ক','খ','গ','ঘ'];
 
-  let DATA = { pyq: [], analytics: null, drills: [], srs: [] };
+  let DATA = { pyq: [], analytics: null, drills: [], srs: [], learn: [], learnById: {}, learnByChapter: {}, learnByDrill: {}, learnByRef: {}, drillsById: {}, srsById: {} };
   let CH_MAP = {}, PYQ_MAP = {}, DRILL_MAP = {}, SRS_MAP = {};
 
   function defaultState() {
@@ -20,6 +20,10 @@
       mistakes: {},
       mockHistory: [],
       drillSolved: {},
+      readCardIds: [],
+      cardBookmarks: [],
+      learnProgress: {},
+      strictMode: false,
       cardChats: {},
       kvBlockedUntil: 0
     };
@@ -31,7 +35,14 @@
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return defaultState();
-      return Object.assign(defaultState(), JSON.parse(raw));
+      const parsed = JSON.parse(raw);
+      const base = Object.assign(defaultState(), parsed && typeof parsed === 'object' ? parsed : {});
+      if (!Array.isArray(base.readCardIds)) base.readCardIds = [];
+      if (!Array.isArray(base.cardBookmarks)) base.cardBookmarks = [];
+      if (!base.learnProgress || typeof base.learnProgress !== 'object' || Array.isArray(base.learnProgress)) base.learnProgress = {};
+      if (typeof base.strictMode !== 'boolean') base.strictMode = false;
+      if (!base.cardChats || typeof base.cardChats !== 'object' || Array.isArray(base.cardChats)) base.cardChats = {};
+      return base;
     } catch (_) {
       return defaultState();
     }
@@ -50,7 +61,8 @@
   }
 
   const UI = {
-    tab: 'mock',
+    tab: 'learn',
+    learnPaper: 'all',
     qbSource: 'pyq',
     hideAns: false,
     pyqYear: 'all', pyqPaper: 'all', pyqCh: 'all', pyqQuery: '', pyqLimit: 20, statsOpen: false,
@@ -203,32 +215,87 @@
     if (digits.length === 10 && digits.startsWith('1')) digits = '880' + digits;
     return digits.length >= 10 ? digits : '';
   }
+  function mergeStringUnion(a, b) {
+    const seen = new Set(), out = [];
+    for (const id of [...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])]) {
+      if (typeof id === 'string' && id && !seen.has(id)) { seen.add(id); out.push(id); }
+    }
+    return out;
+  }
+
+  function mergeChatArrays(localArr, remoteArr) {
+    const l = Array.isArray(localArr) ? localArr : [];
+    const r = Array.isArray(remoteArr) ? remoteArr : [];
+    if (!r.length) return l;
+    if (!l.length) return r;
+    const base = l.length >= r.length ? l : r;
+    const other = l.length >= r.length ? r : l;
+    const keyOf = (m) => (m && typeof m === 'object') ? `${m.role || ''}|${m.content ?? m.text ?? ''}` : String(m);
+    const seen = new Set(base.map(keyOf));
+    const merged = base.slice();
+    for (const msg of other) {
+      const k = keyOf(msg);
+      if (!seen.has(k)) { seen.add(k); merged.push(msg); }
+    }
+    return merged.slice(-12);
+  }
+
   function mergeStates(local, remote) {
     if (!remote || typeof remote !== 'object') return local;
     const out = Object.assign(defaultState(), local);
     out.phone = local.phone || remote.phone || '';
+    out.theme = (remote.updatedAt > local.updatedAt && remote.theme) ? remote.theme : (local.theme || 'dark');
     out.examDate = (remote.updatedAt > local.updatedAt && remote.examDate) ? remote.examDate : local.examDate;
+    out.kvBlockedUntil = Math.max(local.kvBlockedUntil || 0, remote.kvBlockedUntil || 0);
+
     const mSrs = Object.assign({}, remote.srs || {});
     for (const [k, v] of Object.entries(local.srs || {})) {
       if (!mSrs[k] || (v.lastTs || 0) >= (mSrs[k].lastTs || 0)) mSrs[k] = v;
     }
     out.srs = mSrs;
+
     const mMis = Object.assign({}, remote.mistakes || {});
     for (const [k, v] of Object.entries(local.mistakes || {})) {
       if (!mMis[k] || (v.lastTs || 0) >= (mMis[k].lastTs || 0)) mMis[k] = v;
     }
     out.mistakes = mMis;
+
     const mDr = Object.assign({}, remote.drillSolved || {});
     for (const [k, v] of Object.entries(local.drillSolved || {})) {
       const rv = mDr[k];
-      mDr[k] = !rv ? v : { ok: Math.max(v.ok||0, rv.ok||0), miss: Math.max(v.miss||0, rv.miss||0), lastTs: Math.max(v.lastTs||0, rv.lastTs||0) };
+      mDr[k] = !rv ? v : { ok: Math.max(v.ok || 0, rv.ok || 0), miss: Math.max(v.miss || 0, rv.miss || 0), lastTs: Math.max(v.lastTs || 0, rv.lastTs || 0) };
     }
     out.drillSolved = mDr;
+
     const seen = new Set();
     out.mockHistory = [...(local.mockHistory || []), ...(remote.mockHistory || [])]
       .filter(h => h && h.ts && !seen.has(h.ts) && seen.add(h.ts))
       .sort((a, b) => b.ts - a.ts).slice(0, 40);
-    out.cardChats = Object.assign({}, remote.cardChats || {}, local.cardChats || {});
+
+    out.readCardIds = mergeStringUnion(local.readCardIds, remote.readCardIds);
+    out.cardBookmarks = mergeStringUnion(local.cardBookmarks, remote.cardBookmarks);
+
+    const mLearn = Object.assign({}, remote.learnProgress || {});
+    for (const [chId, lv] of Object.entries(local.learnProgress || {})) {
+      if (!lv || typeof lv !== 'object') continue;
+      const rv = mLearn[chId];
+      if (!rv || typeof rv !== 'object' || (lv.savedAt || 0) >= (rv.savedAt || 0)) mLearn[chId] = lv;
+    }
+    out.learnProgress = mLearn;
+
+    if ((remote.updatedAt || 0) > (local.updatedAt || 0) && typeof remote.strictMode === 'boolean') {
+      out.strictMode = remote.strictMode;
+    } else {
+      out.strictMode = typeof local.strictMode === 'boolean' ? local.strictMode : false;
+    }
+
+    const mChats = {};
+    for (const k of new Set([...Object.keys(remote.cardChats || {}), ...Object.keys(local.cardChats || {})])) {
+      const lv = (local.cardChats || {})[k], rv = (remote.cardChats || {})[k];
+      mChats[k] = (Array.isArray(lv) || Array.isArray(rv)) ? mergeChatArrays(lv, rv) : (lv !== undefined ? lv : rv);
+    }
+    out.cardChats = mChats;
+
     out.updatedAt = Math.max(local.updatedAt || 0, remote.updatedAt || 0);
     return out;
   }
@@ -692,6 +759,7 @@
           ${c.variants.map((vr, idx) => `<button class="v-tab ${idx===vi?'active':''}" onclick="app.switchConceptVar('${c.id}',${idx})">${esc(vr.v || ('V'+(idx+1)))}${vr.pyq ? ' 🎯' : ''}</button>`).join('')}
         </div>
         ${renderVariantBody(c, v, vi)}
+        <div class="card-foot" style="margin-top:8px;">${microCardBtnHtml(c.chapterId, c.id)}</div>
       </article>
     `;
   }
@@ -707,6 +775,7 @@
         </div>
         <div style="font-weight:700;font-size:13.5px;color:var(--accent);margin-bottom:6px;">${esc(c.title)}</div>
         ${renderVariantBody(c, v, vi)}
+        <div class="card-foot" style="margin-top:8px;">${microCardBtnHtml(c.chapterId, c.id)}</div>
       </article>
     `;
   }
@@ -997,6 +1066,7 @@
           </div>
           <div style="display:flex;gap:7px;margin-top:10px;flex-wrap:wrap;">
             <button class="btn btn-exp btn-sm" onclick="app.openExp('drill','${c.id}',${cur.vIdx})">📖 ব্যাখ্যা ও রিফ্লেক্স</button>
+            ${microCardBtnHtml(c.chapterId, c.id)}
             <button class="btn btn-ai btn-sm" onclick="app.openAi('drill','${c.id}',${cur.vIdx})">🤖 AI</button>
             <button class="btn btn-primary" style="flex:1;" onclick="app.nextDrill()">পরের প্রশ্ন (Enter) →</button>
           </div>
@@ -1128,6 +1198,7 @@
               <button class="rate-btn r4" onclick="app.rateReflex(4)">৪ সহজ<span>${fmtIvl(p4.intervalDays)}</span></button>
             </div>
             <div class="card-foot" style="margin-top:10px;">
+              ${microCardBtnHtml(card.chapterId, card.drillId || card.id)}
               <button class="btn btn-ai btn-sm" onclick="app.openAi('srs','${card.id}')">🤖 AI টিউটর</button>
               <button class="btn btn-green btn-sm" onclick="app.jumpToLinkedDrill('${card.drillId}')">⚡ V1/V2/V3 ড্রিল →</button>
             </div>
@@ -1162,20 +1233,22 @@
     if (!total) return html + `<div class="card" style="text-align:center;padding:30px 16px;"><div style="font-size:30px;margin-bottom:8px;">✨</div><div style="font-weight:700;">এখন কোনো দুর্বল আইটেম নেই!</div><div class="muted" style="margin-top:4px;">মক, ৩৬ সে. ড্রিল বা রিফ্লেক্সে ভুল হলে স্বয়ংক্রিয়ভাবে এখানে জমা হবে।</div></div>`;
     if ((f === 'all' || f === 'pyq') && pyqM.length) {
       html += `<div class="muted" style="margin:6px 2px;">🏛️ ভুল হওয়া PYQ (${bn(pyqM.length)})</div>`;
-      html += pyqM.map(m => { const q = PYQ_MAP[m.id]; return `<div class="card cv-card math-scope"><div class="meta-row"><span class="badge red">ভুল ${bn(m.wrongCount)} বার</span><span class="badge green">${esc(q.tag || q.year)}</span><span class="badge">${esc(CH_MAP[q.chapterId]?.name || q.chapterId)}</span></div><div class="q-stem">${esc(q.q)}</div><div style="color:var(--green);font-weight:600;margin-bottom:6px;">✓ উত্তর: ${esc(q.opts[q.ans])}</div><div class="card-foot"><button class="btn btn-ghost btn-sm" onclick="app.clearWeakItem('pyq','${q.id}',0)">✓ আয়ত্ত হয়েছে</button><button class="btn btn-ai btn-sm" onclick="app.openAi('pyq','${q.id}')">🤖 AI</button></div></div>`; }).join('');
+      html += pyqM.map(m => { const q = PYQ_MAP[m.id]; return `<div class="card cv-card math-scope"><div class="meta-row"><span class="badge red">ভুল ${bn(m.wrongCount)} বার</span><span class="badge green">${esc(q.tag || q.year)}</span><span class="badge">${esc(CH_MAP[q.chapterId]?.name || q.chapterId)}</span></div><div class="q-stem">${esc(q.q)}</div><div style="color:var(--green);font-weight:600;margin-bottom:6px;">✓ উত্তর: ${esc(q.opts[q.ans])}</div><div class="card-foot"><button class="btn btn-ghost btn-sm" onclick="app.clearWeakItem('pyq','${q.id}',0)">✓ আয়ত্ত হয়েছে</button>${q.refId ? microCardBtnHtml(q.chapterId, q.refId) : ''}<button class="btn btn-ai btn-sm" onclick="app.openAi('pyq','${q.id}')">🤖 AI</button></div></div>`; }).join('');
     }
     if ((f === 'all' || f === 'drill') && drillM.length) {
       html += `<div class="muted" style="margin:6px 2px;">⚡ ভুল হওয়া ড্রিল ভ্যারিয়েন্ট (${bn(drillM.length)})</div>`;
-      html += drillM.map(m => { const c = DRILL_MAP[m.id], v = c.variants[m.vIdx] || c.variants[0]; return `<div class="card cv-card math-scope"><div class="meta-row"><span class="badge amber">ভুল ${bn(m.wrongCount)} বার</span><span class="badge cyan">${esc(v.v || 'V1')}</span><span class="badge">${esc(CH_MAP[c.chapterId]?.name || c.chapterId)}</span></div><div class="q-stem">${esc(v.q)}</div>${renderSvgBox(v.svg)}<div style="color:var(--green);font-weight:600;margin-bottom:6px;">✓ উত্তর: ${esc(v.opts[v.ans])}</div><div class="card-foot"><button class="btn btn-ghost btn-sm" onclick="app.clearWeakItem('drill','${c.id}',${m.vIdx})">✓ আয়ত্ত হয়েছে</button><button class="btn btn-primary btn-sm" onclick="app.startSingleConceptDrill('${c.id}')">⚡ আবার ড্রিল</button></div></div>`; }).join('');
+      html += drillM.map(m => { const c = DRILL_MAP[m.id], v = c.variants[m.vIdx] || c.variants[0]; return `<div class="card cv-card math-scope"><div class="meta-row"><span class="badge amber">ভুল ${bn(m.wrongCount)} বার</span><span class="badge cyan">${esc(v.v || 'V1')}</span><span class="badge">${esc(CH_MAP[c.chapterId]?.name || c.chapterId)}</span></div><div class="q-stem">${esc(v.q)}</div>${renderSvgBox(v.svg)}<div style="color:var(--green);font-weight:600;margin-bottom:6px;">✓ উত্তর: ${esc(v.opts[v.ans])}</div><div class="card-foot"><button class="btn btn-ghost btn-sm" onclick="app.clearWeakItem('drill','${c.id}',${m.vIdx})">✓ আয়ত্ত হয়েছে</button>${microCardBtnHtml(c.chapterId, c.id)}<button class="btn btn-primary btn-sm" onclick="app.startSingleConceptDrill('${c.id}')">⚡ আবার ড্রিল</button></div></div>`; }).join('');
     }
     if ((f === 'all' || f === 'srs') && leeches.length) {
       html += `<div class="muted" style="margin:6px 2px;">🧠 রিফ্লেক্স ল্যাপ্স (${bn(leeches.length)})</div>`;
-      html += leeches.map(s => `<div class="card cv-card math-scope"><div class="meta-row"><span class="badge red">ল্যাপ্স ${bn(S.srs[s.id]?.lapses || 1)}</span><span class="badge">${esc(CH_MAP[s.chapterId]?.name || s.chapterId)}</span></div><div style="font-weight:700;margin-bottom:4px;">${esc(s.cue)}</div><div style="color:var(--green);font-weight:600;margin-bottom:6px;">➜ ${esc(s.answer)}</div><div class="card-foot"><button class="btn btn-primary btn-sm" onclick="app.jumpToReflex('${s.id}')">🧠 রিফ্লেক্সে রিভিউ</button><button class="btn btn-ghost btn-sm" onclick="app.jumpToLinkedDrill('${s.drillId}')">⚡ লিংকড ড্রিল</button></div></div>`).join('');
+      html += leeches.map(s => `<div class="card cv-card math-scope"><div class="meta-row"><span class="badge red">ল্যাপ্স ${bn(S.srs[s.id]?.lapses || 1)}</span><span class="badge">${esc(CH_MAP[s.chapterId]?.name || s.chapterId)}</span></div><div style="font-weight:700;margin-bottom:4px;">${esc(s.cue)}</div><div style="color:var(--green);font-weight:600;margin-bottom:6px;">➜ ${esc(s.answer)}</div><div class="card-foot"><button class="btn btn-primary btn-sm" onclick="app.jumpToReflex('${s.id}')">🧠 রিফ্লেক্সে রিভিউ</button>${microCardBtnHtml(s.chapterId, s.drillId || s.id)}<button class="btn btn-ghost btn-sm" onclick="app.jumpToLinkedDrill('${s.drillId}')">⚡ লিংকড ড্রিল</button></div></div>`).join('');
     }
     return html;
   }
 
   function openAi(kind, id, vIdx = 0) {
+    if (kind === 'learn') { openCardAi(id); return; }
+    UI.aiCardId = null;
     let key = `${kind}:${id}:${vIdx}`, preview = '';
     let ctxObj = { subject: 'HSC Physics — Agri Cluster (ACAS 2026-27), 20 MCQ, 36s/Q, no-calculator' };
     if (kind === 'pyq' && PYQ_MAP[id]) {
@@ -1221,7 +1294,7 @@
       S.cardChats[UI.aiKey] = hist.slice(-12); saveState(true);
     } catch (_) {
       hist.push({ role: 'assistant', content: 'ইন্টারনেট সংযোগ চেক করো এবং আবার চেষ্টা করো।' });
-    } finally { UI.aiBusy = false; renderAiLog(); }
+    } finally { UI.aiBusy = false; renderAiLog(); if (UI.aiCardId) renderCardSavedAiNotes(UI.aiCardId); }
   }
 
   function openExp(kind, id, vIdx = 0) {
@@ -1293,12 +1366,975 @@
     openModal('syncModal');
   }
 
+
+  /* =========================================================================
+   * LEARN PATH, MICRO-CARDS, INTERLEAVED PLAYER, BRIDGES & PER-CARD AI NOTES
+   * ========================================================================= */
+  const CARD_AI_PROMPTS = ['সহজ উদাহরণ দাও', 'একক ও মাত্রা ভাঙো', 'ACAS ফাঁদ কী?'];
+  const STRICT_COUNTDOWN_SEC = 5;
+
+  const LP = {
+    active: false, chId: null, queue: [], idx: 0, returnIdx: null,
+    isPeeking: false, isPreview: false, strictTimerId: null, strictSecLeft: 0,
+    strictChecked: false, answered: false, selectedOpt: -1, mythAnswered: false, mythChoice: null,
+    stats: { cardsRead: 0, mcqRight: 0, mcqMiss: 0, mythRight: 0, mythMiss: 0 }
+  };
+
+  const CARD_PREVIEW = {
+    active: false, chId: null, cards: [], idx: 0, prevFocusEl: null
+  };
+
+  function getChapterLearnCards(chId) {
+    return DATA.learnByChapter[chId] || DATA.learn.filter(c => c.chapterId === chId);
+  }
+
+  function resolveCardId(rawId) {
+    if (!rawId) return null;
+    const s = String(rawId);
+    if (DATA.learnById[s]) return s;
+    if (DATA.learnByDrill[s]) return DATA.learnByDrill[s].id;
+    if (DATA.learnByRef[s]) return DATA.learnByRef[s].id;
+    if (s.startsWith('d_') && DATA.learnById['mc_' + s.slice(2)]) return 'mc_' + s.slice(2);
+    if (s.startsWith('ref_') && DATA.learnById['mc_' + s.slice(4)]) return 'mc_' + s.slice(4);
+    return null;
+  }
+
+  function isCardBookmarked(cardId) {
+    return Array.isArray(S.cardBookmarks) && S.cardBookmarks.includes(cardId);
+  }
+
+  function isCardRead(cardId) {
+    return Array.isArray(S.readCardIds) && S.readCardIds.includes(cardId);
+  }
+
+  function markCardRead(cardId) {
+    if (!cardId) return false;
+    if (!Array.isArray(S.readCardIds)) S.readCardIds = [];
+    if (!S.readCardIds.includes(cardId)) {
+      S.readCardIds.push(cardId);
+      return true;
+    }
+    return false;
+  }
+
+  function learnTierMeta(tier) {
+    const t = String(tier || '1').toUpperCase();
+    if (t === 'S') return { label: 'S-টিয়ার', cls: 'amber' };
+    if (t === '1') return { label: 'টিয়ার ১', cls: 'cyan' };
+    if (t === '2') return { label: 'টিয়ার ২', cls: 'purple' };
+    return { label: 'টিয়ার ' + bn(t), cls: '' };
+  }
+
+  function setLearnPaperFilter(paper) {
+    UI.learnPaper = paper || 'all';
+    render();
+  }
+
+  function toggleLearnStrictMode() {
+    S.strictMode = !S.strictMode;
+    saveState(true);
+    toast(S.strictMode
+      ? '🔒 স্ট্রিক্ট মোড চালু: ৫ সেকেন্ড পড়ে ও টিক দিয়ে এগোতে হবে'
+      : '🔓 স্ট্রিক্ট মোড বন্ধ: নিজের গতিতে শেখা যাবে');
+    render();
+  }
+
+  function toggleCardBookmark(cardId, ev) {
+    if (ev && typeof ev.stopPropagation === 'function') ev.stopPropagation();
+    const cid = resolveCardId(cardId) || cardId;
+    if (!cid) return false;
+    if (!Array.isArray(S.cardBookmarks)) S.cardBookmarks = [];
+    const idx = S.cardBookmarks.indexOf(cid);
+    const added = idx < 0;
+    if (added) S.cardBookmarks.push(cid);
+    else S.cardBookmarks.splice(idx, 1);
+    saveState(true);
+    toast(added ? '★ কার্ডটি বুকমার্ক করা হয়েছে' : 'বুকমার্ক সরানো হয়েছে');
+
+    // Update live UI without disrupting active player/preview
+    document.querySelectorAll(`[data-bm-card="${cid}"]`).forEach(btn => {
+      btn.classList.toggle('active', added);
+      btn.setAttribute('aria-pressed', added ? 'true' : 'false');
+      if (btn.classList.contains('mc-star-btn')) btn.textContent = added ? '★' : '☆';
+      else btn.textContent = added ? '★ বুকমার্কড' : '☆ বুকমার্ক';
+    });
+    const modal = document.getElementById('expModal');
+    if (modal && modal.classList.contains('open') && modal.dataset.indexChId) {
+      openChapterCardIndex(modal.dataset.indexChId);
+    } else if (UI.tab === 'learn' && !LP.active && !CARD_PREVIEW.active) {
+      render();
+    }
+    return added;
+  }
+
+  function microCardBtnHtml(chId, idOrDrill, label = '📖 মাইক্রো-কার্ড') {
+    const cid = resolveCardId(idOrDrill);
+    if (!cid) return '';
+    return `<button type="button" class="btn btn-ghost btn-sm mc-bridge-btn" onclick="event.stopPropagation();app.openMicroCardDirect('${esc(chId || '')}','${esc(cid)}')">${esc(label)}</button>`;
+  }
+
+  function stripOuterDollars(latex) {
+    let s = String(latex ?? '').trim();
+    if (s.startsWith('$$') && s.endsWith('$$')) s = s.slice(2, -2).trim();
+    else if (s.startsWith('$') && s.endsWith('$')) s = s.slice(1, -1).trim();
+    return s;
+  }
+
+  function renderLearnTab() {
+    const allChapters = DATA.analytics?.chapters || Object.values(CH_MAP);
+    const allCards = DATA.learn || [];
+    const readSet = new Set(S.readCardIds || []);
+    const bmSet = new Set(S.cardBookmarks || []);
+    const totalCards = allCards.length || 253;
+    const totalRead = allCards.filter(c => readSet.has(c.id)).length;
+    const totalPct = totalCards > 0 ? Math.min(100, Math.round((totalRead / totalCards) * 100)) : 0;
+    const totalBm = bmSet.size;
+    const activePaper = UI.learnPaper || 'all';
+
+    const filteredChapters = allChapters.filter(ch => {
+      if (activePaper === '1') return Number(ch.paper) === 1;
+      if (activePaper === '2') return Number(ch.paper) === 2;
+      if (activePaper === 'bookmarked') return getChapterLearnCards(ch.id).some(c => bmSet.has(c.id));
+      return true;
+    });
+
+    const filterPills = [
+      { id: 'all', label: 'সব' },
+      { id: '1', label: '১ম পত্র' },
+      { id: '2', label: '২য় পত্র' },
+      { id: 'bookmarked', label: '★ বুকমার্কড' }
+    ];
+
+    const headerHtml = `
+      <div class="card featured" style="margin-bottom:12px;">
+        <div class="meta-row" style="justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span class="badge cyan">📖 লার্ন পাথ · ২৫৩ মাইক্রো-কার্ড</span>
+          <button type="button" class="pill-btn ${S.strictMode ? 'active' : ''}"
+            style="${S.strictMode ? 'border-color:var(--amber);color:var(--amber);' : ''}"
+            onclick="app.toggleLearnStrictMode()">
+            ${S.strictMode ? '🔒 স্ট্রিক্ট: চালু' : '🔓 স্ট্রিক্ট: বন্ধ'}
+          </button>
+        </div>
+        <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px;">
+          <div>
+            <span style="font-size:1.35rem;font-weight:800;">${bn(totalRead)}</span>
+            <span class="muted"> / ${bn(totalCards)} কার্ড সম্পন্ন</span>
+          </div>
+          <div class="badge green">${bn(totalPct)}% · ★ ${bn(totalBm)}</div>
+        </div>
+        <div class="ch-progress-bar">
+          <div class="ch-progress-fill" style="width:${totalPct}%;"></div>
+        </div>
+        <div class="chip-scroll" style="margin-top:12px;display:flex;gap:8px;">
+          ${filterPills.map(p => `
+            <button type="button" class="pill-btn ${activePaper === p.id ? 'active' : ''}"
+              onclick="app.setLearnPaperFilter('${p.id}')">
+              ${esc(p.label)}${p.id === 'bookmarked' && totalBm ? ` (${bn(totalBm)})` : ''}
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    `;
+
+    if (!filteredChapters.length) {
+      return headerHtml + `
+        <div class="card" style="text-align:center;padding:24px 16px;">
+          <div style="font-weight:700;margin-bottom:6px;">${activePaper === 'bookmarked' ? 'এখনও কোনো কার্ড বুকমার্ক করা হয়নি' : 'কোনো অধ্যায় পাওয়া যায়নি'}</div>
+          <div class="muted" style="font-size:13px;margin-bottom:12px;">${activePaper === 'bookmarked' ? 'কার্ড তালিকায় বা মাইক্রো-কার্ডে ☆ আইকনে ট্যাপ করে বুকমার্ক রাখো।' : 'অন্য ফিল্টার বেছে নাও।'}</div>
+          <button type="button" class="btn btn-primary btn-sm" onclick="app.setLearnPaperFilter('all')">সব অধ্যায় দেখাও</button>
+        </div>
+      `;
+    }
+
+    const cardsHtml = filteredChapters.map(ch => {
+      const chCards = getChapterLearnCards(ch.id);
+      const chTotal = chCards.length || Number(ch.drillConcepts) || 0;
+      const chRead = chCards.filter(c => readSet.has(c.id)).length;
+      const chBm = chCards.filter(c => bmSet.has(c.id)).length;
+      const pct = chTotal > 0 ? Math.min(100, Math.round((chRead / chTotal) * 100)) : 0;
+      const tMeta = learnTierMeta(ch.tier);
+      const prog = S.learnProgress[ch.id];
+      const hasResume = Boolean(prog && !prog.completed && (prog.queueIdx > 0 || prog.cardIdx > 0));
+      const resumeIdx = Number(prog?.cardIdx) || 0;
+      const isComplete = chTotal > 0 && chRead >= chTotal;
+      const resumePill = hasResume && !isComplete
+        ? `<span class="badge amber">↺ কার্ড ${bn(Math.min(resumeIdx + 1, Math.max(chTotal, 1)))}-এ আছো</span>`
+        : (isComplete ? `<span class="badge green">✓ সম্পন্ন</span>` : '');
+
+      return `
+        <div class="card" style="margin-bottom:10px;">
+          <div class="meta-row" style="justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <span class="badge ${tMeta.cls}">${esc(tMeta.label)}</span>
+              <span class="badge">${bn(ch.paper || 1)}ম পত্র</span>
+              ${chBm ? `<span class="badge amber">★ ${bn(chBm)}</span>` : ''}
+            </div>
+            <span class="muted" style="font-size:12.5px;font-weight:700;">${bn(chRead)}/${bn(chTotal)}</span>
+          </div>
+          <div style="font-weight:700;font-size:15.5px;line-height:1.35;margin-bottom:8px;">${esc(ch.name || ch.id)}</div>
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+            <div class="ch-progress-bar" style="flex:1;"><div class="ch-progress-fill" style="width:${pct}%;"></div></div>
+            <span class="muted" style="font-size:12px;min-width:34px;text-align:right;">${bn(pct)}%</span>
+          </div>
+          ${resumePill ? `<div style="margin-bottom:10px;">${resumePill}</div>` : ''}
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" style="flex:1;min-width:140px;" onclick="app.startLearnLesson('${esc(ch.id)}')">
+              ${hasResume && !isComplete ? '▶ চালিয়ে যাও' : '▶ শুরু করো'}
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="app.openChapterCardIndex('${esc(ch.id)}')">📋 কার্ড তালিকা</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    return headerHtml + cardsHtml;
+  }
+
+  function handleCardIndexPick(chId, cardId, idx) {
+    const cards = getChapterLearnCards(chId);
+    const readSet = new Set(S.readCardIds || []);
+    if (S.strictMode && idx > 0 && cards.slice(0, idx).some(c => !readSet.has(c.id))) {
+      toast('🔒 স্ট্রিক্ট মোড চালু আছে — আগের কার্ডটি শেষ করো');
+      return;
+    }
+    closeModal('expModal');
+    openMicroCardDirect(chId, cardId);
+  }
+
+  function openChapterCardIndex(chId) {
+    const ch = CH_MAP[chId] || { id: chId, name: chId };
+    const cards = getChapterLearnCards(chId);
+    const readSet = new Set(S.readCardIds || []);
+    const bmSet = new Set(S.cardBookmarks || []);
+    const modal = document.getElementById('expModal');
+    const titleEl = document.getElementById('expModalTitle');
+    const bodyEl = document.getElementById('expModalBody');
+    const footEl = document.getElementById('expModalFoot');
+    if (!modal || !titleEl || !bodyEl) return;
+
+    modal.dataset.indexChId = chId;
+    const readCount = cards.filter(c => readSet.has(c.id)).length;
+    titleEl.innerHTML = `📋 ${esc(ch.name || chId)} <span class="badge cyan" style="margin-left:6px;">${bn(readCount)}/${bn(cards.length)}</span>`;
+
+    bodyEl.innerHTML = !cards.length
+      ? `<div class="muted" style="text-align:center;padding:20px 8px;">এই অধ্যায়ের মাইক্রো-কার্ড লোড হয়নি।</div>`
+      : `<div class="card-index-list" style="max-height:62vh;overflow-y:auto;">${cards.map((card, idx) => {
+          const isRead = readSet.has(card.id);
+          const isBm = bmSet.has(card.id);
+          const tMeta = learnTierMeta(card.tier);
+          const pyqTag = Array.isArray(card.pyqBadges) && card.pyqBadges.length ? card.pyqBadges[0] : '';
+          const locked = S.strictMode && idx > 0 && cards.slice(0, idx).some(prev => !readSet.has(prev.id));
+          return `
+            <div class="card-index-item ${isRead ? 'is-done' : ''}" role="button" tabindex="0"
+              style="cursor:${locked ? 'not-allowed' : 'pointer'};opacity:${locked ? '0.6' : '1'};"
+              onclick="app.handleCardIndexPick('${esc(chId)}','${esc(card.id)}',${idx})">
+              <div style="flex:1;min-width:0;">
+                <div class="meta-row" style="gap:5px;margin-bottom:4px;">
+                  <span class="badge ${isRead ? 'green' : ''}">${isRead ? '✓ ' : ''}${bn(idx + 1)}</span>
+                  <span class="badge ${tMeta.cls}">${esc(tMeta.label)}</span>
+                  ${card.badge ? `<span class="badge">${esc(card.badge)}</span>` : ''}
+                  ${pyqTag ? `<span class="badge amber">${esc(pyqTag)}</span>` : ''}
+                  ${locked ? `<span class="badge red">🔒</span>` : ''}
+                </div>
+                <div style="font-weight:700;font-size:13.5px;line-height:1.35;">${esc(card.title || card.id)}</div>
+              </div>
+              <button type="button" class="mc-star-btn ${isBm ? 'active' : ''}" data-bm-card="${esc(card.id)}"
+                aria-label="বুকমার্ক টগল" onclick="app.toggleCardBookmark('${esc(card.id)}', event)">${isBm ? '★' : '☆'}</button>
+            </div>`;
+        }).join('')}</div>`;
+
+    if (footEl) {
+      footEl.innerHTML = `
+        <button type="button" class="btn btn-primary btn-sm" onclick="closeModal('expModal');app.startLearnLesson('${esc(chId)}')">▶ অধ্যায় শুরু / চালিয়ে যাও</button>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('expModal')">বন্ধ করো</button>
+      `;
+    }
+    openModal('expModal');
+    renderMathEl(modal);
+  }
+
+  function renderLearnCardHtml(card, opts = {}) {
+    if (!card || typeof card !== 'object') return '';
+    const {
+      chunkNum = 1, chunkTotal = 1, strict = false,
+      isPreview = false, isPeeking = false, isRedirect = false,
+      isBookmarked = isCardBookmarked(card.id), alreadyRead = isCardRead(card.id)
+    } = opts;
+
+    const cardId = esc(card.id || '');
+    const drillId = esc(card.drillId || '');
+    const refId = esc(card.refId || '');
+    const badges = Array.isArray(card.pyqBadges) ? card.pyqBadges.filter(Boolean) : [];
+    const pyqHtml = badges.map(tag => `<span class="badge amber mc-pyq-pill">${esc(String(tag).replace(/^\[|\]$/g, ''))}</span>`).join('');
+    const starChar = isBookmarked ? '★' : '☆';
+
+    const ins = card.intuitionStructured || {};
+    const pts = Array.isArray(ins.points) ? ins.points.slice(0, 2).filter(Boolean) : [];
+    const intuitionHtml = (ins.tldr || pts.length || ins.hook) ? `
+      <div class="mc-intuition">
+        ${ins.tldr ? `<div class="mc-tldr">${esc(ins.tldr)}</div>` : ''}
+        ${pts.length ? `<ul class="mc-points">${pts.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
+        ${ins.hook ? `<div class="mc-hook"><span class="mc-hook-lbl">🧠 মেমরি হুক:</span> ${esc(ins.hook)}</div>` : ''}
+      </div>
+    ` : '';
+
+    const formulas = Array.isArray(card.formulas) ? card.formulas : [];
+    const formulasHtml = formulas.length ? `
+      <div class="mc-formulas">
+        ${formulas.map(f => {
+          const tex = stripOuterDollars(f.latex || '');
+          return `
+            <div class="mc-formula-box">
+              ${f.label ? `<div class="mc-formula-lbl">${esc(f.label)}</div>` : ''}
+              ${tex ? `<div class="mc-formula-math">$$${esc(tex)}$$</div>` : ''}
+              ${f.whenToUse ? `<div class="mc-formula-when"><strong class="ctx-tag">🎯 কখন বসবে:</strong> ${esc(f.whenToUse)}</div>` : ''}
+            </div>`;
+        }).join('')}
+      </div>
+    ` : '';
+
+    const symbols = Array.isArray(card.symbols) ? card.symbols : [];
+    const symbolsHtml = symbols.length ? `
+      <div class="mc-symbols">
+        ${symbols.map(s => `<div class="sym-pill"><span class="sym-chip">${esc(s.sym || '')}</span><span class="sym-meaning">${esc(s.meaning || '')}</span></div>`).join('')}
+      </div>
+    ` : '';
+
+    const ex = card.example || null;
+    const hideExampleBtn = !strict || Boolean(isPreview) || Boolean(isPeeking) || Boolean(alreadyRead);
+    let exampleHtml = '';
+    if (ex) {
+      const exProblem = esc(ex.problem || ex.q || '');
+      const exSteps = Array.isArray(ex.steps) ? ex.steps.filter(Boolean) : [];
+      const exAns = esc(ex.answer || '');
+      const exSrc = ex.borrowedFrom ? `<span class="badge cyan">${esc(ex.borrowedFrom)}</span>` : '';
+      exampleHtml = `
+        <div class="ctx-box ex mc-example">
+          <div class="mc-ex-head"><strong class="ctx-tag">⚡ সমাধানসহ উদাহরণ</strong>${exSrc}</div>
+          ${exProblem ? `<div class="mc-ex-problem">${exProblem}</div>` : ''}
+          ${!hideExampleBtn ? `<button type="button" id="btnRevealExample" class="btn btn-sm btn-ghost mc-reveal-btn">👁️ সমাধান দেখাও</button>` : ''}
+          <div id="exampleSolution" class="mc-ex-solution"${hideExampleBtn ? '' : ' hidden'}>
+            ${exSteps.length ? `<ol class="mc-ex-steps">${exSteps.map(st => `<li>${esc(st)}</li>`).join('')}</ol>` : ''}
+            ${exAns ? `<div class="mc-ex-ans"><strong>✓ উত্তর:</strong> ${exAns}</div>` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    const tipHtml = card.tip ? `<div class="trap-note mc-tip"><strong>⚠️ ACAS ট্র্যাপ/টিপ:</strong> ${esc(card.tip)}</div>` : '';
+
+    const chk = card.check || null;
+    const checkHtml = (chk && (chk.q || chk.a)) ? `
+      <div class="mc-check">
+        <div class="mc-check-q"><strong class="ctx-tag">❓ কুইক চেক:</strong> ${esc(chk.q || '')}</div>
+        <button type="button" id="btnRevealCheck" class="btn btn-sm btn-ghost mc-reveal-btn">👆 উত্তর দেখতে ট্যাপ করো</button>
+        <div id="checkAnswer" class="mc-check-a" hidden><strong>➜ উত্তর:</strong> ${esc(chk.a || '')}</div>
+      </div>
+    ` : '';
+
+    const actionsHtml = `
+      <div class="card-foot mc-actions">
+        ${drillId ? `<button type="button" class="btn btn-green btn-sm" onclick="app.jumpToDrillFromCard('${drillId}')">⚡ ড্রিল V1–V3</button>` : ''}
+        ${refId ? `<button type="button" class="btn btn-sm btn-ghost" onclick="app.jumpToReflexFromCard('${refId}')">🧠 রিফ্লেক্স</button>` : ''}
+        <button type="button" class="btn btn-sm btn-ghost ${isBookmarked ? 'active' : ''}" data-bm-card="${cardId}" onclick="app.toggleCardBookmark('${cardId}')">${isBookmarked ? '★ বুকমার্কড' : '☆ বুকমার্ক'}</button>
+        <button type="button" class="btn btn-ai btn-sm" onclick="app.openCardAi('${cardId}')">🤖 AI টিউটর</button>
+      </div>
+    `;
+
+    return `
+      <article class="card mc-card math-scope" data-card-id="${cardId}">
+        <div class="meta-row mc-top-row">
+          ${card.badge ? `<span class="badge">${esc(card.badge)}</span>` : ''}
+          <span class="badge cyan">মাইক্রো-কার্ড ${bn(chunkNum)}/${bn(chunkTotal)}</span>
+          ${pyqHtml}
+          <button type="button" class="mc-star-btn ${isBookmarked ? 'active' : ''}" data-bm-card="${cardId}" style="margin-left:auto;" onclick="app.toggleCardBookmark('${cardId}')">${starChar}</button>
+        </div>
+        ${isRedirect ? `<div class="mc-redirect-note">↪️ পরপর ২ ভুলের পর কনসেপ্ট রিভিউ</div>` : ''}
+        <h3 class="mc-title">${esc(card.title || '')}</h3>
+        ${card.svg ? renderSvgBox(card.svg, 'srs-svg') : ''}
+        ${intuitionHtml}
+        ${formulasHtml}
+        ${symbolsHtml}
+        ${exampleHtml}
+        ${tipHtml}
+        ${checkHtml}
+        ${actionsHtml}
+        <div id="cardSavedAiWrap" class="mc-saved-ai-wrap"></div>
+      </article>
+    `;
+  }
+
+  function bindCardInteractiveButtons(root, cardId) {
+    const revEx = root.querySelector('#btnRevealExample');
+    const exSol = root.querySelector('#exampleSolution');
+    if (revEx && exSol) {
+      revEx.addEventListener('click', () => {
+        exSol.hidden = false;
+        revEx.style.display = 'none';
+        renderMathEl(exSol);
+      });
+    }
+    const revChk = root.querySelector('#btnRevealCheck');
+    const chkAns = root.querySelector('#checkAnswer');
+    if (revChk && chkAns) {
+      revChk.addEventListener('click', () => {
+        chkAns.hidden = false;
+        revChk.style.display = 'none';
+        renderMathEl(chkAns);
+      });
+    }
+    if (cardId) renderCardSavedAiNotes(cardId);
+  }
+
+  /* ---- Interleaved Learn Player Engine ---- */
+  function buildShuffledDisplay(mcq) {
+    const opts = Array.isArray(mcq?.opts) ? mcq.opts : [];
+    const order = shuffle(opts.map((_, i) => i));
+    return {
+      order,
+      opts: order.map(origIdx => ({ origIdx, text: opts[origIdx] })),
+      correctDisplayIdx: order.indexOf(mcq.ans)
+    };
+  }
+
+  function stopStrictTimer() {
+    if (LP.strictTimerId !== null) { clearInterval(LP.strictTimerId); LP.strictTimerId = null; }
+  }
+
+  function setStrictGateState() {
+    const nextBtn = document.getElementById('lpNextBtn');
+    const gateNote = document.getElementById('lpStrictNote');
+    if (!nextBtn) return;
+    const locked = LP.strictSecLeft > 0 || !LP.strictChecked;
+    nextBtn.disabled = locked;
+    if (LP.strictSecLeft > 0) nextBtn.textContent = `পড়ুন (${bn(LP.strictSecLeft)}s)...`;
+    else if (!LP.strictChecked) nextBtn.textContent = 'বুঝেছি চিহ্নিত করুন';
+    else nextBtn.textContent = 'পরবর্তী ধাপ →';
+    if (gateNote) gateNote.style.display = locked ? 'block' : 'none';
+  }
+
+  function startStrictCountdown() {
+    stopStrictTimer();
+    LP.strictSecLeft = STRICT_COUNTDOWN_SEC;
+    LP.strictChecked = false;
+    setStrictGateState();
+    LP.strictTimerId = setInterval(() => {
+      LP.strictSecLeft = Math.max(0, LP.strictSecLeft - 1);
+      setStrictGateState();
+      if (LP.strictSecLeft === 0) stopStrictTimer();
+    }, 1000);
+  }
+
+  function findQueueIdxForCard(cardIdx, chCards) {
+    const target = chCards[cardIdx];
+    if (!target) return 0;
+    const qIdx = LP.queue.findIndex(item => item.type === 'card' && !item.isRedirect && item.card.id === target.id);
+    return qIdx >= 0 ? qIdx : 0;
+  }
+
+  function findCurrentChunkCardIdx() {
+    const item = LP.queue[LP.idx];
+    if (!item) return 0;
+    if (item.type === 'card' && typeof item.chunkNum === 'number') return Math.max(0, item.chunkNum - 1);
+    for (let i = LP.idx - 1; i >= 0; i--) {
+      if (LP.queue[i].type === 'card' && !LP.queue[i].isRedirect && typeof LP.queue[i].chunkNum === 'number') {
+        return Math.max(0, LP.queue[i].chunkNum - 1);
+      }
+    }
+    return 0;
+  }
+
+  function startLearnLesson(chId, startCardIdx = null) {
+    const chCards = getChapterLearnCards(chId);
+    if (!chCards.length) { toast('এই অধ্যায়ে কোনো মাইক্রো-কার্ড পাওয়া যায়নি'); return false; }
+    CARD_PREVIEW.active = false;
+    stopStrictTimer();
+    const queue = [];
+    const total = chCards.length;
+    chCards.forEach((card, i) => {
+      queue.push({ type: 'card', card, chunkNum: i + 1, chunkTotal: total, isRedirect: false });
+      const drill = DRILL_MAP[card.drillId];
+      if (drill && Array.isArray(drill.variants) && drill.variants.length > 0) {
+        const variantIdx = drill.variants[1] ? 1 : 0;
+        const v2 = drill.variants[variantIdx];
+        queue.push({
+          type: 'mcq', cardId: card.id, drillId: card.drillId,
+          variantIdx, mcq: v2, display: buildShuffledDisplay(v2), streakMiss: 0
+        });
+      }
+    });
+
+    LP.active = true; LP.chId = chId; LP.queue = queue; LP.returnIdx = null;
+    LP.isPeeking = false; LP.isPreview = false;
+    LP.answered = false; LP.selectedOpt = -1; LP.mythAnswered = false; LP.mythChoice = null;
+    LP.stats = { cardsRead: 0, mcqRight: 0, mcqMiss: 0, mythRight: 0, mythMiss: 0 };
+
+    if (startCardIdx !== null && startCardIdx >= 0) {
+      LP.idx = findQueueIdxForCard(Math.min(startCardIdx, total - 1), chCards);
+    } else {
+      const saved = S.learnProgress[chId];
+      if (saved && typeof saved.queueIdx === 'number' && saved.queueIdx >= 0 && saved.queueIdx < queue.length && !saved.completed) {
+        LP.idx = saved.queueIdx;
+      } else if (saved && typeof saved.cardIdx === 'number' && saved.cardIdx >= 0 && saved.cardIdx < total && !saved.completed) {
+        LP.idx = findQueueIdxForCard(saved.cardIdx, chCards);
+      } else {
+        LP.idx = 0;
+      }
+    }
+
+    const overlay = document.getElementById('learnOverlay');
+    if (overlay) {
+      overlay.dataset.mode = 'player';
+      overlay.classList.add('open');
+      overlay.setAttribute('aria-hidden', 'false');
+    }
+    renderLearnStep();
+    saveLearnProgress();
+    return true;
+  }
+
+  function renderLearnStep() {
+    stopStrictTimer();
+    const overlay = document.getElementById('learnOverlay');
+    if (!overlay) return;
+    if (LP.idx >= LP.queue.length) { renderLessonComplete(overlay); return; }
+
+    const item = LP.queue[LP.idx];
+    const pct = Math.round(((LP.idx + 1) / Math.max(1, LP.queue.length)) * 100);
+    const chName = CH_MAP[LP.chId]?.name || LP.chId;
+
+    const headerHtml = `
+      <div class="lp-header">
+        <button type="button" class="lp-close" id="lpCloseBtn" aria-label="বন্ধ করুন">✕</button>
+        <div class="lp-prog-wrap">
+          <div class="lp-prog-meta">
+            <span>${esc(chName)} · ${item.type === 'card' ? `কার্ড ${bn(item.chunkNum || 1)}/${bn(item.chunkTotal || 1)}` : (item.type === 'mcq' ? 'আন্তঃমিশ্রিত MCQ' : 'মিথ বাস্টার')}</span>
+            <span>${bn(pct)}%</span>
+          </div>
+          <div class="lp-prog-bar"><div class="lp-prog-fill" style="width:${pct}%"></div></div>
+        </div>
+        <label class="lp-strict-toggle" title="স্ট্রিক্ট মোড">
+          <input type="checkbox" id="lpStrictToggle" ${S.strictMode ? 'checked' : ''} />
+          <span>স্ট্রিক্ট</span>
+        </label>
+      </div>
+    `;
+
+    let bodyHtml = '';
+    if (item.type === 'card') {
+      const card = item.card;
+      const alreadyRead = isCardRead(card.id);
+      const useStrict = Boolean(S.strictMode) && !alreadyRead && !LP.isPeeking;
+      const cardContent = renderLearnCardHtml(card, {
+        chunkNum: item.chunkNum || 1,
+        chunkTotal: item.chunkTotal || 1,
+        strict: useStrict,
+        isPreview: false,
+        isPeeking: LP.isPeeking,
+        isRedirect: item.isRedirect,
+        alreadyRead
+      });
+      const banner = LP.isPeeking
+        ? `<div class="lp-banner lp-banner-peek">👁️ এক ঝলক দেখে নিন — তারপর প্রশ্নে ফিরে যান।</div>`
+        : (item.isRedirect ? `<div class="lp-banner lp-banner-redirect">⚠️ পরপর ২টি ভুল! ধারণাটি আরেকবার ঝালিয়ে নিন।</div>` : '');
+      const strictHtml = useStrict ? `
+        <div class="lp-strict-box">
+          <label class="lp-strict-check"><input type="checkbox" id="lpUnderstandCheck" /><span>আমি মূল সূত্র ও ফাঁদটি বুঝেছি।</span></label>
+          <div class="lp-strict-note" id="lpStrictNote">স্ট্রিক্ট মোড চালু আছে: ৫ সেকেন্ড পড়ুন ও টিক দিন।</div>
+        </div>` : '';
+      const actionBtn = LP.isPeeking
+        ? `<button type="button" class="lp-btn lp-btn-primary" id="lpReturnBtn">← প্রশ্নে ফিরে যান</button>`
+        : `<button type="button" class="lp-btn lp-btn-primary" id="lpNextBtn">${item.isRedirect ? 'সত্য/মিথ্যা যাচাই করুন →' : 'পরবর্তী ধাপ →'}</button>`;
+
+      bodyHtml = `${banner}${cardContent}${strictHtml}<div class="lp-footer">${actionBtn}</div>`;
+      overlay.innerHTML = `<div class="lp-shell">${headerHtml}<div class="lp-body">${bodyHtml}</div></div>`;
+      if (useStrict) startStrictCountdown();
+      else { LP.strictSecLeft = 0; LP.strictChecked = true; }
+      bindCardInteractiveButtons(overlay, card.id);
+    } else if (item.type === 'mcq') {
+      const disp = item.display;
+      const optsHtml = disp.opts.map((o, di) => {
+        let cls = 'lp-opt';
+        if (LP.answered) {
+          if (di === disp.correctDisplayIdx) cls += ' lp-opt-correct';
+          else if (di === LP.selectedOpt) cls += ' lp-opt-wrong';
+          else cls += ' lp-opt-dim';
+        }
+        return `<button type="button" class="${cls}" data-lp-opt="${di}" ${LP.answered ? 'disabled' : ''}><span class="lp-opt-key">${OPT_KEYS[di] || di + 1}</span><span class="lp-opt-txt">${esc(o.text)}</span></button>`;
+      }).join('');
+
+      let feedbackHtml = '';
+      if (LP.answered) {
+        const ok = LP.selectedOpt === disp.correctDisplayIdx;
+        const trap = item.mcq.trapNote ? `<div class="lp-trap">⚠️ ${esc(item.mcq.trapNote)}</div>` : '';
+        const steps = Array.isArray(item.mcq.steps) && item.mcq.steps.length
+          ? `<ul class="lp-steps">${item.mcq.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ul>` : '';
+        feedbackHtml = `<div class="lp-feedback ${ok ? 'ok' : 'bad'}"><div class="lp-fb-title">${ok ? '✓ সঠিক উত্তর!' : '✗ ভুল উত্তর — ব্যাখ্যা দেখে নাও'}</div>${trap}${steps}</div>`;
+      }
+      const vLabel = item.variantIdx === 2 ? 'V3 রিট্রাই' : (item.variantIdx === 1 ? 'V2 যাচাই' : 'V1 যাচাই');
+      const footerBtn = LP.answered
+        ? `<button type="button" class="lp-btn lp-btn-primary" id="lpNextBtn">পরবর্তী ধাপ (Enter) →</button>`
+        : `<button type="button" class="lp-btn lp-btn-ghost" id="lpPeekBtn">👁️ কার্ড দেখে নিন (পিক)</button>`;
+
+      bodyHtml = `<div class="lp-mcq-wrap"><div class="lp-chip">${esc(vLabel)}</div><div class="lp-q">${esc(item.mcq.q)}</div>${item.mcq.svg ? renderSvgBox(item.mcq.svg) : ''}<div class="lp-opts">${optsHtml}</div>${feedbackHtml}</div><div class="lp-footer">${footerBtn}</div>`;
+      overlay.innerHTML = `<div class="lp-shell">${headerHtml}<div class="lp-body">${bodyHtml}</div></div>`;
+    } else if (item.type === 'myth') {
+      const mb = item.card?.mythBuster || { statement: '', isTrue: false, why: '' };
+      const trueCls = LP.mythAnswered ? (mb.isTrue ? 'lp-opt-correct' : (LP.mythChoice === true ? 'lp-opt-wrong' : 'lp-opt-dim')) : '';
+      const falseCls = LP.mythAnswered ? (!mb.isTrue ? 'lp-opt-correct' : (LP.mythChoice === false ? 'lp-opt-wrong' : 'lp-opt-dim')) : '';
+      const fbHtml = LP.mythAnswered
+        ? `<div class="lp-feedback ${LP.mythChoice === mb.isTrue ? 'ok' : 'bad'}"><div class="lp-fb-title">${LP.mythChoice === mb.isTrue ? '✓ সঠিক!' : '✗ ভুল!'} (সঠিক উত্তর: ${mb.isTrue ? 'সত্য' : 'মিথ্যা'})</div><div>${esc(mb.why)}</div></div>`
+        : '';
+      bodyHtml = `<div class="lp-myth-wrap"><div class="lp-chip lp-chip-amber">🔍 মিথ বাস্টার · সত্য না মিথ্যা?</div><div class="lp-q">${esc(mb.statement)}</div><div class="lp-tf-row"><button type="button" class="lp-opt lp-tf ${trueCls}" data-lp-myth="true" ${LP.mythAnswered ? 'disabled' : ''}>সত্য (True)</button><button type="button" class="lp-opt lp-tf ${falseCls}" data-lp-myth="false" ${LP.mythAnswered ? 'disabled' : ''}>মিথ্যা (False)</button></div>${fbHtml}</div><div class="lp-footer">${LP.mythAnswered ? `<button type="button" class="lp-btn lp-btn-primary" id="lpNextBtn">পরবর্তী ধাপ →</button>` : ''}</div>`;
+      overlay.innerHTML = `<div class="lp-shell">${headerHtml}<div class="lp-body">${bodyHtml}</div></div>`;
+    }
+
+    bindStepEvents(overlay);
+    renderMathEl(overlay);
+  }
+
+  function renderLessonComplete(overlay) {
+    S.learnProgress[LP.chId] = { chId: LP.chId, cardIdx: 0, queueIdx: 0, completed: true, savedAt: Date.now() };
+    saveState(true);
+    overlay.innerHTML = `
+      <div class="lp-shell">
+        <div class="lp-header">
+          <button type="button" class="lp-close" id="lpCloseBtn" aria-label="বন্ধ করুন">✕</button>
+          <div class="lp-prog-wrap"><div class="lp-prog-meta"><span>পাঠ সম্পন্ন!</span><span>১০০%</span></div><div class="lp-prog-bar"><div class="lp-prog-fill" style="width:100%"></div></div></div>
+        </div>
+        <div class="lp-body lp-done">
+          <div style="font-size:38px;margin-bottom:8px;">🎉</div>
+          <h3 style="margin:0 0 8px;">চমৎকার! অধ্যায়টি শেষ হয়েছে</h3>
+          <div class="lp-stats">
+            <div>পঠিত কার্ড: <strong>${bn(LP.stats.cardsRead)}</strong></div>
+            <div>সঠিক MCQ: <strong>${bn(LP.stats.mcqRight)}</strong></div>
+            <div>ভুল MCQ: <strong>${bn(LP.stats.mcqMiss)}</strong></div>
+            <div>মিথ বাস্টার: <strong>${bn(LP.stats.mythRight)}/${bn(LP.stats.mythRight + LP.stats.mythMiss)}</strong></div>
+          </div>
+          <div class="lp-footer"><button type="button" class="lp-btn lp-btn-primary" id="lpDoneBtn">সমাপ্ত করুন</button></div>
+        </div>
+      </div>`;
+    document.getElementById('lpCloseBtn')?.addEventListener('click', closeLearnPlayer);
+    document.getElementById('lpDoneBtn')?.addEventListener('click', closeLearnPlayer);
+  }
+
+  function bindStepEvents(overlay) {
+    document.getElementById('lpCloseBtn')?.addEventListener('click', closeLearnPlayer);
+    document.getElementById('lpStrictToggle')?.addEventListener('change', (e) => {
+      S.strictMode = Boolean(e.target.checked);
+      saveState(true);
+      renderLearnStep();
+    });
+    document.getElementById('lpUnderstandCheck')?.addEventListener('change', (e) => {
+      LP.strictChecked = Boolean(e.target.checked);
+      setStrictGateState();
+    });
+    document.getElementById('lpNextBtn')?.addEventListener('click', advanceLearnStep);
+    document.getElementById('lpReturnBtn')?.addEventListener('click', returnFromPeek);
+    document.getElementById('lpPeekBtn')?.addEventListener('click', () => {
+      const cur = LP.queue[LP.idx];
+      if (cur && cur.cardId) peekLearnCard(cur.cardId);
+    });
+    overlay.querySelectorAll('[data-lp-opt]').forEach(btn => {
+      btn.addEventListener('click', () => submitLearnMcq(Number(btn.getAttribute('data-lp-opt'))));
+    });
+    overlay.querySelectorAll('[data-lp-myth]').forEach(btn => {
+      btn.addEventListener('click', () => submitLearnMyth(btn.getAttribute('data-lp-myth') === 'true'));
+    });
+  }
+
+  function submitLearnMcq(optIdx) {
+    const item = LP.queue[LP.idx];
+    if (!item || item.type !== 'mcq' || LP.answered) return;
+    LP.answered = true;
+    LP.selectedOpt = optIdx;
+    const isCorrect = optIdx === item.display.correctDisplayIdx;
+    if (isCorrect) {
+      LP.stats.mcqRight += 1;
+      item.streakMiss = 0;
+    } else {
+      LP.stats.mcqMiss += 1;
+      const newStreak = (item.streakMiss || 0) + 1;
+      item.streakMiss = newStreak;
+      recordMistake('drill', item.drillId, item.variantIdx);
+      const drill = DRILL_MAP[item.drillId];
+      const card = DATA.learnById[item.cardId] || null;
+      if (newStreak === 1) {
+        const hasV3 = drill && Array.isArray(drill.variants) && drill.variants[2];
+        const retryVIdx = hasV3 ? 2 : (drill?.variants?.[1] ? 1 : item.variantIdx);
+        const retryMcq = hasV3 ? drill.variants[2] : item.mcq;
+        LP.queue.splice(LP.idx + 1, 0, {
+          type: 'mcq', cardId: item.cardId, drillId: item.drillId,
+          variantIdx: retryVIdx, mcq: retryMcq, display: buildShuffledDisplay(retryMcq), streakMiss: newStreak
+        });
+        toast(hasV3 ? 'আরেকটি অনুরূপ প্রশ্ন (V3) যুক্ত করা হলো' : 'আবার চেষ্টা করতে প্রশ্নটি পুনরায় যুক্ত হলো');
+      } else if (newStreak >= 2 && card) {
+        const injectItems = [{
+          type: 'card', card, chunkNum: findCurrentChunkCardIdx() + 1,
+          chunkTotal: getChapterLearnCards(LP.chId).length, isRedirect: true
+        }];
+        if (card.mythBuster && card.mythBuster.statement) {
+          injectItems.push({ type: 'myth', cardId: card.id, card });
+        }
+        LP.queue.splice(LP.idx + 1, 0, ...injectItems);
+        toast('পরপর ২ ভুল! কার্ড রিডাইরেক্ট ও মিথ বাস্টার যুক্ত হলো');
+      }
+    }
+    renderLearnStep();
+    saveLearnProgress();
+  }
+
+  function submitLearnMyth(choiceBool) {
+    const item = LP.queue[LP.idx];
+    if (!item || item.type !== 'myth' || LP.mythAnswered) return;
+    LP.mythAnswered = true;
+    LP.mythChoice = Boolean(choiceBool);
+    if (LP.mythChoice === Boolean(item.card?.mythBuster?.isTrue)) LP.stats.mythRight += 1;
+    else LP.stats.mythMiss += 1;
+    renderLearnStep();
+    saveLearnProgress();
+  }
+
+  function peekLearnCard(cardId) {
+    const card = DATA.learnById[cardId];
+    if (!card) return;
+    if (!LP.isPeeking) {
+      LP.returnIdx = LP.idx;
+      LP.isPeeking = true;
+      LP.queue.splice(LP.idx, 0, {
+        type: 'card', card, chunkNum: findCurrentChunkCardIdx() + 1,
+        chunkTotal: getChapterLearnCards(LP.chId).length, isRedirect: false, isPeekCopy: true
+      });
+    }
+    renderLearnStep();
+  }
+
+  function returnFromPeek() {
+    if (!LP.isPeeking) return;
+    const cur = LP.queue[LP.idx];
+    if (cur && cur.isPeekCopy) LP.queue.splice(LP.idx, 1);
+    LP.isPeeking = false;
+    if (typeof LP.returnIdx === 'number') LP.idx = Math.min(LP.returnIdx, Math.max(0, LP.queue.length - 1));
+    LP.returnIdx = null;
+    renderLearnStep();
+  }
+
+  function advanceLearnStep() {
+    const cur = LP.queue[LP.idx];
+    if (!cur) return;
+    if (cur.type === 'card' && !cur.isPeekCopy) {
+      if (markCardRead(cur.card.id)) LP.stats.cardsRead += 1;
+    }
+    LP.idx += 1;
+    LP.answered = false; LP.selectedOpt = -1; LP.mythAnswered = false; LP.mythChoice = null;
+    saveLearnProgress();
+    renderLearnStep();
+  }
+
+  function saveLearnProgress() {
+    if (!LP.chId) return;
+    S.learnProgress[LP.chId] = {
+      chId: LP.chId,
+      cardIdx: findCurrentChunkCardIdx(),
+      queueIdx: LP.isPeeking && typeof LP.returnIdx === 'number' ? LP.returnIdx : LP.idx,
+      completed: LP.idx >= LP.queue.length,
+      savedAt: Date.now()
+    };
+    saveState(true);
+  }
+
+  function closeLearnPlayer() {
+    stopStrictTimer();
+    if (LP.isPeeking) returnFromPeek();
+    if (LP.active) saveLearnProgress();
+    LP.active = false;
+    const overlay = document.getElementById('learnOverlay');
+    if (overlay) {
+      overlay.classList.remove('open');
+      overlay.setAttribute('aria-hidden', 'true');
+      delete overlay.dataset.mode;
+    }
+    if (UI.tab === 'learn') render();
+  }
+
+  /* ---- Read-Only Cross-Tab Micro-Card Preview (Zero Progress Side Effects) ---- */
+  function renderPreviewOverlay() {
+    const overlay = document.getElementById('learnOverlay');
+    if (!overlay) return;
+    const card = CARD_PREVIEW.cards[CARD_PREVIEW.idx];
+    const total = CARD_PREVIEW.cards.length;
+    const idx = CARD_PREVIEW.idx;
+    const chName = CH_MAP[card?.chapterId]?.name || card?.chapterId || '';
+
+    const cardHtml = card
+      ? renderLearnCardHtml(card, { chunkNum: idx + 1, chunkTotal: total, strict: false, isPreview: true, alreadyRead: true })
+      : `<div class="card" style="text-align:center;padding:24px;">মাইক্রো-কার্ড লোড হয়নি।</div>`;
+
+    overlay.innerHTML = `
+      <div class="lp-shell">
+        <div class="lp-header">
+          <button type="button" class="lp-close" id="previewCloseBtn" aria-label="বন্ধ করুন">✕</button>
+          <div class="lp-prog-wrap">
+            <div class="lp-prog-meta">
+              <span>👁️ প্রিভিউ · ${esc(chName)}</span>
+              <span>${bn(idx + 1)} / ${bn(total)}</span>
+            </div>
+            <div class="lp-prog-bar"><div class="lp-prog-fill" style="width:${Math.round(((idx + 1) / Math.max(1, total)) * 100)}%"></div></div>
+          </div>
+        </div>
+        <div class="lp-body">
+          ${cardHtml}
+          <div class="lp-footer">
+            <button type="button" class="lp-btn lp-btn-ghost" id="previewPrevBtn" ${idx <= 0 ? 'disabled' : ''}>← আগের</button>
+            <span class="muted" style="font-size:11.5px;">প্রগ্রেস অপরিবর্তিত থাকে</span>
+            <button type="button" class="lp-btn lp-btn-ghost" id="previewNextBtn" ${idx >= total - 1 ? 'disabled' : ''}>পরের →</button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.getElementById('previewCloseBtn')?.addEventListener('click', closeMicroCardPreview);
+    document.getElementById('previewPrevBtn')?.addEventListener('click', () => stepMicroCardPreview(-1));
+    document.getElementById('previewNextBtn')?.addEventListener('click', () => stepMicroCardPreview(1));
+    if (card) bindCardInteractiveButtons(overlay, card.id);
+    renderMathEl(overlay);
+  }
+
+  function openMicroCardDirect(chId, cardId) {
+    const cid = resolveCardId(cardId);
+    const cardObj = cid ? DATA.learnById[cid] : null;
+    const resolvedCh = chId || cardObj?.chapterId || null;
+    const chCards = resolvedCh ? getChapterLearnCards(resolvedCh) : DATA.learn.slice();
+    let startIdx = cid ? chCards.findIndex(c => c.id === cid) : 0;
+    if (startIdx < 0) {
+      CARD_PREVIEW.cards = cardObj ? [cardObj] : chCards;
+      startIdx = 0;
+    } else {
+      CARD_PREVIEW.cards = chCards;
+    }
+    CARD_PREVIEW.active = true;
+    CARD_PREVIEW.chId = resolvedCh;
+    CARD_PREVIEW.idx = Math.max(0, startIdx);
+    CARD_PREVIEW.prevFocusEl = document.activeElement;
+
+    const overlay = document.getElementById('learnOverlay');
+    if (overlay) {
+      overlay.dataset.mode = 'card_preview';
+      overlay.classList.add('open');
+      overlay.setAttribute('aria-hidden', 'false');
+      renderPreviewOverlay();
+    }
+  }
+
+  function stepMicroCardPreview(delta) {
+    if (!CARD_PREVIEW.active) return;
+    const next = CARD_PREVIEW.idx + delta;
+    if (next < 0 || next >= CARD_PREVIEW.cards.length) return;
+    CARD_PREVIEW.idx = next;
+    renderPreviewOverlay();
+  }
+
+  function closeMicroCardPreview() {
+    CARD_PREVIEW.active = false;
+    const overlay = document.getElementById('learnOverlay');
+    if (overlay) {
+      overlay.classList.remove('open');
+      overlay.setAttribute('aria-hidden', 'true');
+      delete overlay.dataset.mode;
+    }
+    if (CARD_PREVIEW.prevFocusEl && typeof CARD_PREVIEW.prevFocusEl.focus === 'function') {
+      try { CARD_PREVIEW.prevFocusEl.focus(); } catch (_) {}
+    }
+    CARD_PREVIEW.prevFocusEl = null;
+  }
+
+  function closeLearnOverlayAny() {
+    if (LP.active) closeLearnPlayer();
+    if (CARD_PREVIEW.active) closeMicroCardPreview();
+  }
+
+  function jumpToDrillFromCard(drillId) {
+    if (!drillId) return;
+    closeLearnOverlayAny();
+    window.app.startSingleConceptDrill(drillId);
+  }
+
+  function jumpToReflexFromCard(refId) {
+    if (!refId) return;
+    closeLearnOverlayAny();
+    window.app.jumpToReflex(refId);
+  }
+
+  /* ---- Per-Card Inline AI Tutor & Saved Notes ---- */
+  function openCardAi(cardId) {
+    const card = DATA.learnById[cardId];
+    if (!card) return;
+    if (!Array.isArray(S.cardChats[cardId])) S.cardChats[cardId] = [];
+    UI.aiKey = cardId;
+    UI.aiCardId = cardId;
+    const ins = card.intuitionStructured || {};
+    UI.aiCtx = {
+      subject: 'HSC Physics — Agri Cluster (ACAS 2026-27), 20 MCQ, 36s/Q, no-calculator',
+      type: 'Conceptual Micro-Card',
+      id: card.id,
+      title: card.title || '',
+      intuitionStructured: { tldr: ins.tldr || '', points: (ins.points || []).slice(0, 2), hook: ins.hook || '' },
+      formulas: (card.formulas || []).map(f => ({ label: f.label || '', latex: f.latex || '', whenToUse: f.whenToUse || '' })),
+      tip: card.tip || ''
+    };
+    const previewEl = document.getElementById('aiContextPreview');
+    if (previewEl) previewEl.textContent = ins.tldr ? `${card.title}: ${ins.tldr}` : (card.title || '');
+    const quickRow = document.getElementById('aiQuickRow');
+    if (quickRow) {
+      quickRow.innerHTML = CARD_AI_PROMPTS.map(p => `<button class="chip" type="button" onclick="app.sendAi('${esc(p)}')">${esc(p)}</button>`).join('');
+    }
+    renderAiLog();
+    openModal('aiModal');
+    renderMathEl(document.getElementById('aiModal'));
+  }
+
+  function deleteCardAiNote(cardId, startIdx, count) {
+    const hist = Array.isArray(S.cardChats[cardId]) ? S.cardChats[cardId] : [];
+    if (!hist.length || startIdx < 0 || startIdx >= hist.length) return;
+    hist.splice(startIdx, count || 2);
+    S.cardChats[cardId] = hist;
+    saveState(true);
+    renderCardSavedAiNotes(cardId);
+    if (UI.aiKey === cardId) renderAiLog();
+  }
+
+  function renderCardSavedAiNotes(cardId) {
+    const wrap = document.getElementById('cardSavedAiWrap');
+    if (!wrap) return;
+    const hist = Array.isArray(S.cardChats[cardId]) ? S.cardChats[cardId] : [];
+    const pairs = [];
+    for (let i = 0; i < hist.length; i++) {
+      if (hist[i]?.role === 'user' && hist[i + 1]?.role === 'assistant') {
+        pairs.push({ startIdx: i, count: 2, q: hist[i].content || '', a: hist[i + 1].content || '' });
+        i++;
+      }
+    }
+    if (!pairs.length) { wrap.innerHTML = ''; wrap.style.display = 'none'; return; }
+    wrap.style.display = '';
+    wrap.innerHTML =
+      `<div style="font-weight:700;font-size:13px;margin-bottom:6px;color:var(--accent);">🤖 সংরক্ষিত AI নোট (${bn(pairs.length)})</div>` +
+      pairs.map(p => `
+        <div class="card-ai-note" style="padding:9px 11px;border:1px solid var(--border);border-radius:10px;margin-bottom:7px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+            <div style="font-weight:600;font-size:13px;">প্রশ্ন: ${esc(p.q)}</div>
+            <button type="button" class="btn-del-ai-note" style="flex-shrink:0;font-size:11.5px;padding:2px 8px;border-radius:6px;cursor:pointer;" onclick="app.deleteCardAiNote('${esc(cardId)}',${p.startIdx},${p.count})">মুছুন</button>
+          </div>
+          <div style="margin-top:5px;font-size:13px;line-height:1.5;">${esc(p.a).replace(/\n/g, '<br>')}</div>
+        </div>
+      `).join('');
+    renderMathEl(wrap);
+  }
+
   function render() {
     const main = document.getElementById('appMain');
     if (!main) return;
     document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.tab === UI.tab));
     if (UI.tab !== 'drill') stopDrillTimer();
-    main.innerHTML = UI.tab === 'mock' ? renderMockTab() : UI.tab === 'drill' ? renderDrillTab() : UI.tab === 'reflex' ? renderReflexTab() : renderWeakTab();
+    main.innerHTML = UI.tab === 'learn' ? renderLearnTab() : UI.tab === 'mock' ? renderMockTab() : UI.tab === 'drill' ? renderDrillTab() : UI.tab === 'reflex' ? renderReflexTab() : renderWeakTab();
     renderMathChunked(main); updateBadges();
   }
 
@@ -1401,9 +2437,10 @@
     revealReflex() { UI.reflex.revealed = true; render(); },
     rateReflex,
     openExp,
-    jumpToReflex(srsId) { closeModal('expModal'); UI.tab = 'reflex'; UI.reflex.focusId = srsId; buildReflexQueue(); render(); },
+    jumpToReflex(srsId) { closeModal('expModal'); closeLearnOverlayAny(); UI.tab = 'reflex'; UI.reflex.focusId = srsId; buildReflexQueue(); render(); },
     jumpToLinkedDrill(drillId) {
       const c = DRILL_MAP[drillId]; if (!c) return;
+      closeLearnOverlayAny();
       UI.tab = 'mock'; UI.qbSource = 'drill'; UI.dqView = 'concept'; UI.dqPaper = 'all';
       UI.dqCh = c.chapterId; UI.dqTier = 'all'; UI.dqPyqOnly = false; UI.dqQuery = c.title; UI.dqLimit = 20;
       render();
@@ -1413,12 +2450,41 @@
     clearWeakItem(kind, id, vIdx) { clearMistake(kind, id, vIdx); render(); toast('আয়ত্ত তালিকায় সরানো হয়েছে'); },
     startWeakDrill() { UI.drill.weakOnly = true; UI.tab = 'drill'; buildDrillQueue(); render(); },
     openAi,
-    sendAi
+    sendAi,
+    setLearnPaperFilter,
+    toggleLearnStrictMode,
+    toggleCardBookmark,
+    openChapterCardIndex,
+    handleCardIndexPick,
+    startLearnLesson,
+    openMicroCardDirect,
+    stepMicroCardPreview,
+    closeMicroCardPreview,
+    closeLearnPlayer,
+    jumpToDrillFromCard,
+    jumpToReflexFromCard,
+    openCardAi,
+    deleteCardAiNote
   };
 
   document.addEventListener('keydown', (e) => {
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
     if (document.querySelector('.modal-backdrop.open')) return;
+    const learnOv = document.getElementById('learnOverlay');
+    if (learnOv && learnOv.classList.contains('open')) {
+      if (e.key === 'Escape') { e.preventDefault(); closeLearnOverlayAny(); return; }
+      if (CARD_PREVIEW.active) {
+        if (e.key === 'ArrowLeft') { e.preventDefault(); stepMicroCardPreview(-1); }
+        else if (e.key === 'ArrowRight') { e.preventDefault(); stepMicroCardPreview(1); }
+        return;
+      }
+      if (LP.active) {
+        if (e.key === 'ArrowLeft') { const b = document.getElementById('lpReturnBtn'); if (b && !b.disabled) { e.preventDefault(); b.click(); } return; }
+        if (e.key === 'ArrowRight' || e.key === 'Enter') { const b = document.getElementById('lpNextBtn'); if (b && !b.disabled) { e.preventDefault(); b.click(); } return; }
+        if (['1','2','3','4'].includes(e.key)) { const b = learnOv.querySelector(`[data-lp-opt="${Number(e.key)-1}"]`); if (b && !b.disabled) { e.preventDefault(); b.click(); } return; }
+      }
+      return;
+    }
     if (UI.tab === 'mock' && UI.mock && !UI.mock.finished) {
       if (['1','2','3','4'].includes(e.key)) syncMockTabSelectionInPlace(Number(e.key) - 1);
       else if (e.key === 'ArrowRight') app.mockGoto(UI.mock.idx + 1);
@@ -1474,14 +2540,38 @@
     document.getElementById('aiInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendAi(); });
 
     try {
-      const [pyqRes, drillRes, srsRes] = await Promise.all([fetch('./data/pyq.json'), fetch('./data/drills.json'), fetch('./data/srs.json')]);
-      const [pyqJson, drillJson, srsJson] = await Promise.all([pyqRes.json(), drillRes.json(), srsRes.json()]);
+      const [pyqRes, drillRes, srsRes, learnRes] = await Promise.all([
+        fetch('./data/pyq.json'),
+        fetch('./data/drills.json'),
+        fetch('./data/srs.json'),
+        fetch('./data/learn.json').catch(() => null)
+      ]);
+      const [pyqJson, drillJson, srsJson, learnJson] = await Promise.all([
+        pyqRes.json(),
+        drillRes.json(),
+        srsRes.json(),
+        learnRes && learnRes.ok ? learnRes.json().catch(() => []) : []
+      ]);
       DATA.pyq = pyqJson.items || []; DATA.analytics = pyqJson.analytics || null;
       DATA.drills = drillJson.items || []; DATA.srs = srsJson.items || [];
+      DATA.learn = Array.isArray(learnJson) ? learnJson : (learnJson?.items || []);
+      CH_MAP = {}; PYQ_MAP = {}; DRILL_MAP = {}; SRS_MAP = {};
+      DATA.learnById = {}; DATA.learnByChapter = {}; DATA.learnByDrill = {}; DATA.learnByRef = {};
+      DATA.drillsById = {}; DATA.srsById = {};
       for (const ch of (DATA.analytics?.chapters || [])) CH_MAP[ch.id] = ch;
       for (const q of DATA.pyq) PYQ_MAP[q.id] = q;
-      for (const c of DATA.drills) DRILL_MAP[c.id] = c;
-      for (const s of DATA.srs) SRS_MAP[s.id] = s;
+      for (const c of DATA.drills) { DRILL_MAP[c.id] = c; DATA.drillsById[c.id] = c; }
+      for (const s of DATA.srs) { SRS_MAP[s.id] = s; DATA.srsById[s.id] = s; }
+      for (const card of DATA.learn) {
+        if (!card || !card.id) continue;
+        DATA.learnById[card.id] = card;
+        if (card.chapterId) {
+          if (!DATA.learnByChapter[card.chapterId]) DATA.learnByChapter[card.chapterId] = [];
+          DATA.learnByChapter[card.chapterId].push(card);
+        }
+        if (card.drillId) DATA.learnByDrill[card.drillId] = card;
+        if (card.refId) DATA.learnByRef[card.refId] = card;
+      }
       buildDrillQueue(); buildReflexQueue(); render();
       if (S.phone) pullCloud();
     } catch (err) {
