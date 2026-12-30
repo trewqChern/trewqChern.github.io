@@ -1359,3 +1359,50 @@ html.light .learn-footer {
   display: flex;
   flex-direction: column;
 }
+
+
+/* === Per-Formula Hidden Impl & Examples Buttons (Pass 5) === */
+.mc-formula-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px dashed var(--border);
+}
+.mc-f-btn {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  border-radius: 8px;
+  padding: 4px 9px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+.mc-f-btn:hover, .mc-f-btn.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(56, 189, 248, 0.1);
+}
+.mc-f-drawer {
+  margin-top: 7px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 12.8px;
+  line-height: 1.5;
+}
+.mc-f-ex-list {
+  margin: 0;
+  padding-left: 17px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mc-f-ex-q { font-weight: 600; color: var(--text); }
+.mc-f-ex-s { color: var(--muted); margin-top: 2px; }
+.mc-f-ex-a { color: var(--green); font-weight: 700; margin-top: 2px; }
