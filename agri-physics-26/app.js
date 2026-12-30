@@ -2573,7 +2573,7 @@
         fetch('./data/pyq.json'),
         fetch('./data/drills.json'),
         fetch('./data/srs.json'),
-        fetch('./data/learn.json').catch(() => null)
+        fetch('./data/learn.json?v=11', { cache: 'no-cache' }).catch(() => null)
       ]);
       const [pyqJson, drillJson, srsJson, learnJson] = await Promise.all([
         pyqRes.json(),
@@ -2606,7 +2606,17 @@
     } catch (err) {
       document.getElementById('appMain').innerHTML = `<div class="card" style="color:var(--red);">ডেটা লোড ব্যর্থ হয়েছে: ${esc(err.message)}</div>`;
     }
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+    if ('serviceWorker' in navigator) {
+      let swReloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (swReloaded) return;
+        swReloaded = true;
+        window.location.reload();
+      });
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+        .then((reg) => { reg.update().catch(() => {}); })
+        .catch(() => {});
+    }
   }
 
   boot();
