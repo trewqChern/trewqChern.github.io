@@ -1683,7 +1683,8 @@
       <div class="mc-formulas">
         ${formulas.map((f, fi) => {
           const tex = stripOuterDollars(f.latex || '');
-          const hasImpl = Boolean(f.impl && String(f.impl).trim());
+          const derivTxt = (f.derivation || f.impl || '').trim();
+          const hasImpl = Boolean(derivTxt);
           const exs = Array.isArray(f.examples) ? f.examples.filter(e => e && e.q) : [];
           const hasBtns = hasImpl || exs.length > 0;
           return `
@@ -1693,10 +1694,10 @@
               ${f.whenToUse ? `<div class="mc-formula-when"><strong class="ctx-tag">🎯 কখন বসবে:</strong> ${esc(f.whenToUse)}</div>` : ''}
               ${hasBtns ? `
                 <div class="mc-formula-actions">
-                  ${hasImpl ? `<button type="button" class="mc-f-btn" data-ftoggle="impl" aria-expanded="false">🛠️ প্রয়োগ</button>` : ''}
+                  ${hasImpl ? `<button type="button" class="mc-f-btn" data-ftoggle="impl" aria-expanded="false">📐 উৎপত্তি</button>` : ''}
                   ${exs.length ? `<button type="button" class="mc-f-btn" data-ftoggle="ex" aria-expanded="false">📝 উদাহরণ (${bn(exs.length)})</button>` : ''}
                 </div>
-                ${hasImpl ? `<div class="mc-f-drawer mc-f-impl" hidden><strong class="ctx-tag">🛠️ প্রয়োগ:</strong> ${esc(f.impl)}</div>` : ''}
+                ${hasImpl ? `<div class="mc-f-drawer mc-f-impl" hidden><strong class="ctx-tag">📐 কীভাবে এলো:</strong> ${esc(derivTxt)}</div>` : ''}
                 ${exs.length ? `<div class="mc-f-drawer mc-f-ex" hidden><ol class="mc-f-ex-list">${exs.map(ex => `<li><div class="mc-f-ex-q">${esc(ex.q)}</div><div class="mc-f-ex-s">${esc(ex.s)}</div><div class="mc-f-ex-a">✓ উত্তর: ${esc(ex.a)}</div></li>`).join('')}</ol></div>` : ''}
               ` : ''}
             </div>`;
