@@ -1681,13 +1681,24 @@
     const formulas = Array.isArray(card.formulas) ? card.formulas : [];
     const formulasHtml = formulas.length ? `
       <div class="mc-formulas">
-        ${formulas.map(f => {
+        ${formulas.map((f, fi) => {
           const tex = stripOuterDollars(f.latex || '');
+          const hasImpl = Boolean(f.impl && String(f.impl).trim());
+          const exs = Array.isArray(f.examples) ? f.examples.filter(e => e && e.q) : [];
+          const hasBtns = hasImpl || exs.length > 0;
           return `
-            <div class="mc-formula-box">
+            <div class="mc-formula-box" data-fi="${fi}">
               ${f.label ? `<div class="mc-formula-lbl">${esc(f.label)}</div>` : ''}
               ${tex ? `<div class="mc-formula-math">$$${esc(tex)}$$</div>` : ''}
               ${f.whenToUse ? `<div class="mc-formula-when"><strong class="ctx-tag">🎯 কখন বসবে:</strong> ${esc(f.whenToUse)}</div>` : ''}
+              ${hasBtns ? `
+                <div class="mc-formula-actions">
+                  ${hasImpl ? `<button type="button" class="mc-f-btn" data-ftoggle="impl" aria-expanded="false">🛠️ প্রয়োগ</button>` : ''}
+                  ${exs.length ? `<button type="button" class="mc-f-btn" data-ftoggle="ex" aria-expanded="false">📝 উদাহরণ (${bn(exs.length)})</button>` : ''}
+                </div>
+                ${hasImpl ? `<div class="mc-f-drawer mc-f-impl" hidden><strong class="ctx-tag">🛠️ প্রয়োগ:</strong> ${esc(f.impl)}</div>` : ''}
+                ${exs.length ? `<div class="mc-f-drawer mc-f-ex" hidden><ol class="mc-f-ex-list">${exs.map(ex => `<li><div class="mc-f-ex-q">${esc(ex.q)}</div><div class="mc-f-ex-s">${esc(ex.s)}</div><div class="mc-f-ex-a">✓ উত্তর: ${esc(ex.a)}</div></li>`).join('')}</ol></div>` : ''}
+              ` : ''}
             </div>`;
         }).join('')}
       </div>
@@ -1783,6 +1794,23 @@
         renderMathEl(chkAns);
       });
     }
+    root.querySelectorAll('.mc-f-btn[data-ftoggle]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const box = btn.closest('.mc-formula-box');
+        if (!box) return;
+        const kind = btn.getAttribute('data-ftoggle');
+        const target = box.querySelector(kind === 'impl' ? '.mc-f-impl' : '.mc-f-ex');
+        if (!target) return;
+        const opening = target.hidden;
+        target.hidden = !opening;
+        btn.classList.toggle('active', opening);
+        btn.setAttribute('aria-expanded', opening ? 'true' : 'false');
+        if (opening && !target.dataset.mathDone) {
+          renderMathEl(target);
+          target.dataset.mathDone = '1';
+        }
+      });
+    });
     if (cardId) renderCardSavedAiNotes(cardId);
   }
 
