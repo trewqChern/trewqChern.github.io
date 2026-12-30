@@ -1,11 +1,11 @@
-const CACHE_NAME = 'agri-phy-26-v10';
+const CACHE_NAME = 'agri-phy-26-v11';
 const PRECACHE = [
   './',
   './index.html',
-  './styles.css',
-  './app.js',
+  './styles.css?v=11',
+  './app.js?v=11',
   './manifest.json',
-  './data/learn.json',
+  './data/learn.json?v=11',
   './data/pyq.json',
   './data/drills.json',
   './data/srs.json'
@@ -32,8 +32,11 @@ self.addEventListener('fetch', (e) => {
   if (url.hostname.includes('workers.dev') || url.pathname.startsWith('/sync/') || url.pathname.startsWith('/ai/')) {
     return;
   }
+  const isSameOrigin = url.origin === self.location.origin;
   const isHtml = req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/');
-  if (isHtml) {
+
+  // Network-first for all same-origin files (HTML, JS, CSS, JSON) so updates appear immediately online
+  if (isSameOrigin || isHtml) {
     e.respondWith(
       fetch(req, { cache: 'no-cache' })
         .then((res) => {
@@ -43,15 +46,17 @@ self.addEventListener('fetch', (e) => {
           }
           return res;
         })
-        .catch(() => caches.match(req).then((r) => r || caches.match('./index.html')))
+        .catch(() => caches.match(req).then((r) => r || (isHtml ? caches.match('./index.html') : undefined)))
     );
     return;
   }
+
+  // Cache-first for CDN assets (KaTeX, Google Fonts)
   e.respondWith(
     caches.match(req).then((cached) => {
       if (cached) return cached;
       return fetch(req).then((res) => {
-        if (res && res.ok && (url.origin === self.location.origin || url.hostname.includes('jsdelivr') || url.hostname.includes('gstatic') || url.hostname.includes('googleapis'))) {
+        if (res && res.ok && (url.hostname.includes('jsdelivr') || url.hostname.includes('gstatic') || url.hostname.includes('googleapis'))) {
           const copy = res.clone();
           caches.open(CACHE_NAME).then((c) => c.put(req, copy));
         }
