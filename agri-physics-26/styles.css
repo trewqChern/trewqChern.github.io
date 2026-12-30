@@ -93,7 +93,7 @@ button { cursor: pointer; border: none; background: none; }
   position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
   background: var(--surface);
   border-top: 1px solid var(--border);
-  display: grid; grid-template-columns: repeat(4, 1fr);
+  display: grid; grid-template-columns: repeat(5, 1fr);
   padding: 6px 6px calc(6px + var(--safe-b));
 }
 .nav-item {
@@ -302,7 +302,7 @@ button { cursor: pointer; border: none; background: none; }
   font-size: 16px; line-height: 1.65;
 }
 .rate-dock {
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px;
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 12px;
 }
 .rate-btn {
   padding: 10px 4px; border-radius: 10px; font-weight: 700; font-size: 13px;
@@ -1406,3 +1406,67 @@ html.light .learn-footer {
 .mc-f-ex-q { font-weight: 600; color: var(--text); }
 .mc-f-ex-s { color: var(--muted); margin-top: 2px; }
 .mc-f-ex-a { color: var(--green); font-weight: 700; margin-top: 2px; }
+
+
+/* === UX Audit Fixes + Font Size Scaling (v12) === */
+:root { --fs: 1; }
+body.overlay-open { overflow: hidden; touch-action: none; }
+
+/* Fix #1: 5-tab bottom nav mobile fit */
+.bottom-nav { grid-template-columns: repeat(5, 1fr) !important; gap: 2px; }
+.nav-item { font-size: 10.8px; padding: 6px 2px; white-space: nowrap; }
+
+/* Fix #2: Modals & Toast MUST sit above #learnOverlay (z-index 90) */
+.modal-backdrop { z-index: 105 !important; }
+.toast { z-index: 120 !important; }
+
+/* Fix #3: Eliminate double-border/double-padding on nested svg.srs-svg */
+svg.srs-svg {
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  width: 100%;
+  max-width: 350px;
+  height: auto;
+  display: block;
+}
+
+/* Fix #4: Truncate long chapter titles in Learn Overlay header cleanly */
+.lp-prog-meta { gap: 8px; }
+.lp-prog-meta span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.lp-body { overscroll-behavior: contain; }
+
+/* Step-by-step derivation ordered list */
+.mc-f-deriv-list {
+  margin: 5px 0 0;
+  padding-left: 19px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.mc-f-deriv-list li {
+  line-height: 1.55;
+}
+
+/* Persistent Font Size Scaling (--fs: 1 | 1.12 | 1.25 | 1.38) */
+.app-main, .learn-overlay, .modal-sheet {
+  font-size: calc(14px * var(--fs, 1));
+}
+.mc-title { font-size: calc(17px * var(--fs, 1)); }
+.mc-tldr { font-size: calc(14.5px * var(--fs, 1)); }
+.mc-points, .mc-ex-problem, .mc-ex-ans, .mc-check-q, .mc-check-a, .mc-tip, .lp-feedback {
+  font-size: calc(13.8px * var(--fs, 1));
+}
+.mc-hook, .mc-formula-when, .mc-ex-steps, .mc-f-drawer, .sym-pill {
+  font-size: calc(13px * var(--fs, 1));
+}
+.lp-q, .q-stem { font-size: calc(15.5px * var(--fs, 1)); }
+.lp-opt, .opt-row, .sol-box, .chat-msg { font-size: calc(14px * var(--fs, 1)); }
+.katex { font-size: calc(1.06em * var(--fs, 1)); }

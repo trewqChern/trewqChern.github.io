@@ -15,6 +15,7 @@
       updatedAt: 0,
       phone: '',
       theme: 'dark',
+      fontScale: 1,
       examDate: '2027-04-10',
       srs: {},
       mistakes: {},
@@ -245,6 +246,7 @@
     const out = Object.assign(defaultState(), local);
     out.phone = local.phone || remote.phone || '';
     out.theme = (remote.updatedAt > local.updatedAt && remote.theme) ? remote.theme : (local.theme || 'dark');
+    out.fontScale = (remote.updatedAt > local.updatedAt && typeof remote.fontScale === 'number') ? remote.fontScale : (typeof local.fontScale === 'number' ? local.fontScale : 1);
     out.examDate = (remote.updatedAt > local.updatedAt && remote.examDate) ? remote.examDate : local.examDate;
     out.kvBlockedUntil = Math.max(local.kvBlockedUntil || 0, remote.kvBlockedUntil || 0);
 
@@ -1298,6 +1300,7 @@
   }
 
   function openExp(kind, id, vIdx = 0) {
+    const em = document.getElementById('expModal'); if (em) delete em.dataset.indexChId;
     let qText = '', ansText = '', rule = '', steps = [], trapNote = '', trapKey = '', keyConflict = '', refId = '', title = '📖 সমাধান ও রিফ্লেক্স';
     if (kind === 'pyq' && PYQ_MAP[id]) {
       const q = PYQ_MAP[id];
@@ -1351,7 +1354,7 @@
   }
 
   function openModal(id) { document.getElementById(id)?.classList.add('open'); }
-  window.closeModal = function(id) { document.getElementById(id)?.classList.remove('open'); };
+  window.closeModal = function(id) { const el = document.getElementById(id); if (el) { el.classList.remove('open'); if (id === 'expModal') delete el.dataset.indexChId; } };
 
   function openSyncModal() {
     document.getElementById('phoneInput').value = S.phone || '';
@@ -1683,8 +1686,9 @@
       <div class="mc-formulas">
         ${formulas.map((f, fi) => {
           const tex = stripOuterDollars(f.latex || '');
+          const derivSteps = Array.isArray(f.derivationSteps) ? f.derivationSteps.filter(Boolean) : [];
           const derivTxt = (f.derivation || f.impl || '').trim();
-          const hasImpl = Boolean(derivTxt);
+          const hasImpl = derivSteps.length > 0 || Boolean(derivTxt);
           const exs = Array.isArray(f.examples) ? f.examples.filter(e => e && e.q) : [];
           const hasBtns = hasImpl || exs.length > 0;
           return `
@@ -1697,7 +1701,7 @@
                   ${hasImpl ? `<button type="button" class="mc-f-btn" data-ftoggle="impl" aria-expanded="false">📐 উৎপত্তি</button>` : ''}
                   ${exs.length ? `<button type="button" class="mc-f-btn" data-ftoggle="ex" aria-expanded="false">📝 উদাহরণ (${bn(exs.length)})</button>` : ''}
                 </div>
-                ${hasImpl ? `<div class="mc-f-drawer mc-f-impl" hidden><strong class="ctx-tag">📐 কীভাবে এলো:</strong> ${esc(derivTxt)}</div>` : ''}
+                ${hasImpl ? `<div class="mc-f-drawer mc-f-impl" hidden><strong class="ctx-tag">📐 ধাপে ধাপে উৎপত্তি:</strong>${derivSteps.length ? `<ol class="mc-f-deriv-list">${derivSteps.map(st => `<li>${esc(st)}</li>`).join('')}</ol>` : ` ${esc(derivTxt)}`}</div>` : ''}
                 ${exs.length ? `<div class="mc-f-drawer mc-f-ex" hidden><ol class="mc-f-ex-list">${exs.map(ex => `<li><div class="mc-f-ex-q">${esc(ex.q)}</div><div class="mc-f-ex-s">${esc(ex.s)}</div><div class="mc-f-ex-a">✓ উত্তর: ${esc(ex.a)}</div></li>`).join('')}</ol></div>` : ''}
               ` : ''}
             </div>`;
@@ -1916,6 +1920,7 @@
       overlay.dataset.mode = 'player';
       overlay.classList.add('open');
       overlay.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('overlay-open');
     }
     renderLearnStep();
     saveLearnProgress();
@@ -2020,6 +2025,7 @@
 
     bindStepEvents(overlay);
     renderMathEl(overlay);
+    const lb = overlay.querySelector('.lp-body'); if (lb) lb.scrollTop = 0;
   }
 
   function renderLessonComplete(overlay) {
@@ -2181,6 +2187,7 @@
     if (overlay) {
       overlay.classList.remove('open');
       overlay.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('overlay-open');
       delete overlay.dataset.mode;
     }
     if (UI.tab === 'learn') render();
@@ -2226,6 +2233,7 @@
     document.getElementById('previewNextBtn')?.addEventListener('click', () => stepMicroCardPreview(1));
     if (card) bindCardInteractiveButtons(overlay, card.id);
     renderMathEl(overlay);
+    const lb = overlay.querySelector('.lp-body'); if (lb) lb.scrollTop = 0;
   }
 
   function openMicroCardDirect(chId, cardId) {
@@ -2250,6 +2258,7 @@
       overlay.dataset.mode = 'card_preview';
       overlay.classList.add('open');
       overlay.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('overlay-open');
       renderPreviewOverlay();
     }
   }
@@ -2268,6 +2277,7 @@
     if (overlay) {
       overlay.classList.remove('open');
       overlay.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('overlay-open');
       delete overlay.dataset.mode;
     }
     if (CARD_PREVIEW.prevFocusEl && typeof CARD_PREVIEW.prevFocusEl.focus === 'function') {
@@ -2545,6 +2555,32 @@
       document.documentElement.classList.toggle('light');
       S.theme = document.documentElement.classList.contains('light') ? 'light' : 'dark';
       document.getElementById('themeBtn').textContent = S.theme === 'light' ? '🌙' : '☀️';
+    const FONT_STEPS = [
+      { scale: 1, label: 'অ', name: 'স্বাভাবিক (১০০%)' },
+      { scale: 1.12, label: 'অ+', name: 'বড় (১১২%)' },
+      { scale: 1.25, label: 'অ++', name: 'আরও বড় (১২৫%)' },
+      { scale: 1.38, label: 'অ+++', name: 'সর্বোচ্চ (১৩৮%)' }
+    ];
+    function applyFontScale(scale) {
+      const idx = FONT_STEPS.findIndex(x => Math.abs(x.scale - Number(scale)) < 0.02);
+      const step = FONT_STEPS[idx >= 0 ? idx : 0];
+      S.fontScale = step.scale;
+      document.documentElement.style.setProperty('--fs', String(step.scale));
+      const fb = document.getElementById('fontBtn');
+      if (fb) fb.textContent = step.label;
+      return step;
+    }
+    applyFontScale(S.fontScale || 1);
+    document.getElementById('fontBtn')?.addEventListener('click', () => {
+      const curIdx = FONT_STEPS.findIndex(x => Math.abs(x.scale - (S.fontScale || 1)) < 0.02);
+      const next = FONT_STEPS[(curIdx + 1) % FONT_STEPS.length];
+      applyFontScale(next.scale);
+      saveState(false);
+      toast('ফন্ট সাইজ: ' + next.name);
+    });
+    document.querySelectorAll('.modal-backdrop').forEach(mb => {
+      mb.addEventListener('click', (e) => { if (e.target === mb) closeModal(mb.id); });
+    });
       saveState(false);
     });
     document.getElementById('themeBtn').textContent = S.theme === 'light' ? '🌙' : '☀️';
@@ -2573,7 +2609,7 @@
         fetch('./data/pyq.json'),
         fetch('./data/drills.json'),
         fetch('./data/srs.json'),
-        fetch('./data/learn.json?v=11', { cache: 'no-cache' }).catch(() => null)
+        fetch('./data/learn.json?v=12', { cache: 'no-cache' }).catch(() => null)
       ]);
       const [pyqJson, drillJson, srsJson, learnJson] = await Promise.all([
         pyqRes.json(),
