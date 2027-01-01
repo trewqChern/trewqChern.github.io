@@ -615,6 +615,13 @@
           time: '09:00',
         },
         {
+          id: 'ju-iba-26',
+          shortLabel: 'IBA-JU',
+          label: 'JU IBA (BBA) 2026–27 — 80 MCQs • 55 min',
+          date: '2027-01-12',
+          time: '09:00',
+        },
+        {
           id: 'du-b-unit',
           shortLabel: 'DU B Unit',
           label: 'DU B Unit — Arts, Law & Social Science',
@@ -625,6 +632,25 @@
 
       // Tags drive multi-axis unit + subject filtering: 'du-c', 'du-b', 'bangla', 'gk', 'math-sci', 'tools'
       const CORE_PROJECTS = [
+        {
+          id: 'ju-iba-vocab-anki',
+          title: 'JU IBA English Vocab — Anki MCQ Sprint',
+          badge: 'JU IBA Priority',
+          version: 'v3',
+          category: 'admission',
+          tags: ['du-b', 'du-c'],
+          accent: 'sky',
+          accentBg: 'bg-sky-500/15 text-sky-400 border-sky-500/30',
+          tagText: '809 Cards • 100% Barron\'s 333 • 127 PYQ • All-Words Wiki',
+          url: 'https://ju-iba-vocab-anki.treytrewq61.workers.dev/',
+          repo: 'https://github.com/trewqChern/trewqChern.github.io/tree/main/ju-iba-vocab-anki',
+          description: 'জাবি আইবিএ (IBA-JU ২০২৬–২৭) ইংলিশ ভোকাবুলারি Anki Sprint v3 — ৬ ডেকের ৮০৯ কার্ড (১০০% Barron\'s 333 + ১২৭টি আসল ২০১০–২৪ JU IBA PYQ + Idioms, Spellings, Prepositions & Analogies), ৩ দিনে সিলেবাস শেষ + ৭ দিন মক রিভিশন রোডম্যাপ, প্রতিটি প্রশ্নের সব শব্দের ইন-অ্যাপ Wiki/Dictionary উইন্ডো, IBA-JU (+১.১২৫/−০.২০) টাইমড মক ও ৪২৯-সেফ KV ফোন সিঙ্ক।',
+          icon: 'cards',
+          sublinks: [
+            { label: 'GitHub Pages Mirror', url: 'https://trewqchern.github.io/ju-iba-vocab-anki/' },
+            { label: 'Barron\'s 333 OCR (Drive)', url: 'https://docs.google.com/document/d/16xxdmcACjaa5fOm4tQXAxKTmWzBPTQ_fkq0T-LJHdS8/edit?usp=drivesdk&ouid=106255288438467782827' },
+          ],
+        },
         {
           id: 'agri-physics-26',
           title: 'Agri Physics ২৬–২৭ — Full-Syllabus 36s Sprint',

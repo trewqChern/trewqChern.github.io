@@ -360,6 +360,7 @@
           <div id="prebakedExpBox" class="rounded-xl bg-slate-950/90 border border-indigo-500/25 p-3.5 space-y-2 text-xs sm:text-sm leading-relaxed">
             <div class="text-slate-200" id="cardExpText"></div>
             <div class="text-emerald-300/95 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-3 py-2 text-xs" id="cardFunText"></div>
+            <div id="cardWikiLinksStrip" class="hidden pt-1.5 border-t border-slate-800/80 flex flex-wrap items-center gap-1.5 text-[11px]"></div>
           </div>
 
           <!-- On-Demand Bakkha o Chobi Button + Cached/Streamed Panel -->
@@ -487,7 +488,7 @@
 
     <footer class="mt-10 pt-4 border-t border-slate-800/50 flex flex-col items-center gap-2 text-[11px] text-slate-500 select-none">
       <div class="flex flex-wrap items-center justify-center gap-3">
-        <span id="tierStatusLabel">JU-IBA Vocab v2 (3-Day + Wiki) • Tier 1+2 সক্রিয়</span>
+        <span id="tierStatusLabel">JU-IBA Vocab v3 (3-Day + All-Words Wiki) • Tier 1+2 সক্রিয়</span>
         <button type="button" id="btnOpenDeletedModal" class="hidden px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/25 font-semibold transition">🗑️ বাদ দেওয়া কার্ড (<span id="deletedCountFooter">0</span>)</button>
       </div>
     </footer>
@@ -763,7 +764,7 @@
         2: `⚡ Tier 1+2 Barron's 333 + PYQ (${CARDS.length.toLocaleString('en-US')} কার্ড)`,
         3: `🛡️ Tier 1+2+3 ফুল (${CARDS.length.toLocaleString('en-US')} কার্ড)`
       };
-      if (lbl) lbl.textContent = `JU-IBA Vocab v2 • ${tierNames[activeTier] || tierNames[2]}`;
+      if (lbl) lbl.textContent = `JU-IBA Vocab v3 • ${tierNames[activeTier] || tierNames[2]}`;
       if (badge) badge.textContent = tierNames[activeTier] || tierNames[2];
       document.querySelectorAll('.tier-btn').forEach(b => {
         const t = Number(b.dataset.tier);
@@ -1567,6 +1568,7 @@
       const funEl = document.getElementById('cardFunText');
       if (c[9] && c[9].trim()) { funEl.textContent = `💡 ${c[9]}`; funEl.classList.remove('hidden'); }
       else { funEl.textContent = ''; funEl.classList.add('hidden'); }
+      renderCardWikiStrip(c);
 
       // If cached Bakkha o Chobi exists in localStorage, show it right away
       const cached = bakkhaCache[c[0]];
@@ -2920,28 +2922,72 @@
     let wikiCache = {};
     try { wikiCache = JSON.parse(localStorage.getItem(WIKI_CACHE_KEY) || '{}'); } catch (e) { wikiCache = {}; }
 
+    const WIKI_STOPWORDS = new Set([
+      'the','of','is','are','was','were','be','been','being','in','on','at','to','for','from','by','with','as','into','about','than','that','this','these','those','it','its','he','she','they','we','you','his','her','their','our','your','my','me','him','us','them','a','an','and','or','but','not','no','nor','so','if','do','does','did','has','have','had','will','would','shall','should','can','could','may','might','must',
+      'what','which','who','whom','whose','where','when','why','how','all','any','both','each','more','most','other','some','such','only','own','same','very','just','also',
+      'choose','find','out','select','pick','identify','determine','best','most','nearly','closest','similar','opposite','synonym','antonym','word','words','meaning','means','idiom','phrase','expression','spelt','spelled','spelling','correctly','incorrectly','misspelt','misspelled','correct','incorrect','following','pair','lettered','expresses','relationship','original','blank','fill','appropriate','preposition','completes','analogy','underlined','sentence','given','one','below','above','option','iba','gre','bcs','ju'
+    ]);
+
     function extractLookupTerms(card) {
       const q = String(card[3] || '');
-      const opts = card[4] || [];
-      const ans = String(opts[card[5]] || '').trim();
+      const opts = Array.isArray(card[4]) ? card[4] : [];
       const terms = [];
-      const addTerm = (t) => {
-        const clean = String(t || '').replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, '').trim();
-        if (clean.length >= 2 && !terms.some(x => x.toLowerCase() === clean.toLowerCase())) terms.push(clean);
+      const seen = new Set();
+      const addTerm = (raw) => {
+        const clean = String(raw || '').replace(/^[^A-Za-z]+|[^A-Za-z]+$/g, '').trim();
+        const low = clean.toLowerCase();
+        if (clean.length < 2 || seen.has(low)) return;
+        if (!clean.includes(' ') && WIKI_STOPWORDS.has(low)) return;
+        seen.add(low);
+        terms.push(clean);
       };
-      // 1. Quoted headword or idiom
-      const qm = q.match(/['"‘“]([A-Za-z][A-Za-z\s\-']{1,42})['"’”]/);
-      if (qm) addTerm(qm[1]);
-      // 2. ALL-CAPS word in stem (e.g. AUGUR, SCALPEL : SURGEON)
-      const caps = q.match(/\b[A-Z]{3,}\b/g) || [];
-      caps.filter(w => !['THE','AND','FOR','NOT','WHICH','WHAT','IBA','GRE','BCS'].includes(w)).slice(0, 2).forEach(w => addTerm(w.toLowerCase()));
-      // 3. Correct answer option (clean first word if analogy pair)
-      if (ans.includes(':')) {
-        ans.split(':').forEach(p => addTerm(p.trim()));
-      } else {
-        addTerm(ans);
+      // 1. Any quoted idiom/phrase or target word first
+      const qMatches = q.matchAll(/['"‘“]([A-Za-z][A-Za-z\s\-']{1,45})['"’”]/g);
+      for (const m of qMatches) {
+        addTerm(m[1]);
       }
-      return terms.slice(0, 4);
+      // 2. Every meaningful English word in the question stem
+      const qWords = q.match(/[A-Za-z][A-Za-z\-']{1,}/g) || [];
+      for (const w of qWords) addTerm(w);
+      // 3. Every meaningful English word across ALL 4 options (A/B/C/D)
+      for (const opt of opts) {
+        const s = String(opt || '').trim();
+        if (s.includes(':')) {
+          s.split(':').forEach(part => {
+            const ws = part.match(/[A-Za-z][A-Za-z\-']{1,}/g) || [];
+            ws.forEach(addTerm);
+          });
+        } else {
+          const ws = s.match(/[A-Za-z][A-Za-z\-']{1,}/g) || [];
+          if (ws.length === 1) {
+            addTerm(ws[0]);
+          } else {
+            ws.forEach(addTerm);
+          }
+        }
+      }
+      return terms;
+    }
+
+    function renderCardWikiStrip(card) {
+      const strip = document.getElementById('cardWikiLinksStrip');
+      if (!strip) return;
+      const terms = extractLookupTerms(card);
+      if (!terms.length) {
+        strip.classList.add('hidden');
+        strip.innerHTML = '';
+        return;
+      }
+      strip.innerHTML = '<span class="text-sky-300 font-bold shrink-0">📖 Wiki:</span>';
+      terms.forEach((t) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'px-2 py-0.5 rounded-md bg-sky-500/15 hover:bg-sky-500/30 text-sky-200 border border-sky-500/30 font-medium transition';
+        btn.textContent = t;
+        btn.addEventListener('click', () => openWikiWindow(t));
+        strip.appendChild(btn);
+      });
+      strip.classList.remove('hidden');
     }
 
     async function loadWikiTerm(term) {
@@ -3026,18 +3072,20 @@
       body.innerHTML = htmlOut;
     }
 
-    function openWikiWindow() {
+    function openWikiWindow(initialTerm) {
       if (session.currentCardIdx === null || !CARDS[session.currentCardIdx]) return;
       const card = CARDS[session.currentCardIdx];
       const terms = extractLookupTerms(card);
       const modal = document.getElementById('wikiModal');
       const pills = document.getElementById('wikiTermPills');
       if (!modal || !pills) return;
+      const startTerm = (typeof initialTerm === 'string' && initialTerm) ? initialTerm : (terms[0] || '');
       pills.innerHTML = '';
-      terms.forEach((t, idx) => {
+      terms.forEach((t) => {
+        const isActive = t.toLowerCase() === startTerm.toLowerCase();
         const b = document.createElement('button');
         b.type = 'button';
-        b.className = idx === 0
+        b.className = isActive
           ? 'wiki-pill px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-600 text-white'
           : 'wiki-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300';
         b.textContent = t;
@@ -3051,10 +3099,10 @@
         pills.appendChild(b);
       });
       modal.classList.remove('hidden');
-      if (terms.length) loadWikiTerm(terms[0]);
+      if (startTerm) loadWikiTerm(startTerm);
     }
 
-    document.getElementById('btnWikiLookup')?.addEventListener('click', openWikiWindow);
+    document.getElementById('btnWikiLookup')?.addEventListener('click', () => openWikiWindow());
     document.getElementById('btnCloseWikiModal')?.addEventListener('click', () => document.getElementById('wikiModal')?.classList.add('hidden'));
     document.getElementById('wikiModal')?.addEventListener('click', (e) => { if (e.target.id === 'wikiModal') e.target.classList.add('hidden'); });
     document.addEventListener('keydown', (e) => {
